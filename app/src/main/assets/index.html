@@ -1072,7 +1072,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=72;
+const APP_VER=73;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1463,7 +1463,7 @@ function trSweep(){if(!S.trees)return;const ty=ymd(NOW());Object.keys(S.trees).f
 function trTick(){const r=S.run||S.brk||S.pz;if(!r)return;const t=S.trees&&S.trees[r.id];if(!t)return;const now=Date.now();if(S.trId!==r.id){S.trId=r.id;t.last=now}const dt=Math.max(0,now-(t.last||now));t.last=now;
  if(S.run)t.g+=dt;else if((S.brk&&!S.brk.pzAt)||S.pz)t.b+=dt;
  if(t.b>trAllow(t)){const id=t.id,sp=t.sp;trPlant(id,false);S.trees[id]=trNew(id,sp);S.trId=id;save()}}
-function trOpen(){if(TM)return;if($('trOv'))return trDraw();const o=document.createElement('div');o.id='trOv';o.style.cssText='position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#0f3d2e,#1f6b4a 55%,#9bd3a8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center';document.body.appendChild(o);trDraw()}
+function trOpen(){if($('trOv'))return trDraw();const o=document.createElement('div');o.id='trOv';o.style.cssText='position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#0f3d2e,#1f6b4a 55%,#9bd3a8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center';document.body.appendChild(o);trDraw()}
 function trClose(){const o=$('trOv');if(o)o.remove()}
 function trDots(d){return d.length>1?`<div id="trDots" style="font-size:20px;letter-spacing:4px">${d.map(x=>x?'🟢':'⚪').join('')}</div>`:''}
 function trDraw(){const o=$('trOv');if(!o)return;const r=S.run,b=S.brk;if(!r&&!b){trClose();return}
@@ -1475,8 +1475,8 @@ function trMore(){const b=S.brk;if(!b)return;b.cap=(b.cap||900000)+900000;b.al=0
 function trUpd(){const o=$('trOv');if(!o)return;if(!S.run&&!S.brk){trClose();return}const t=trCur(),{p,gold,dots}=trProg(t),sv=$('trSv'),tt=$('trT');
  if(sv){const k=Math.round(p*40)+'|'+Math.round(trHealth(t)*20)+'|'+gold+'|'+(t?t.sp:0)+'|'+dots.join('');if(sv.dataset.k!==k){sv.dataset.k=k;sv.innerHTML=trSvg(t?t.sp:0,p,trHealth(t),false,gold&&!!S.run,190);const dd=$('trDots');if(dd)dd.innerHTML=dots.map(x=>x?'🟢':'⚪').join('')}}
  if(tt){if(S.run){const x=tmGet(S.run.id,S.run.i,S.run.j);if(x)tt.textContent=tmTxt(x)}else if(S.brk){const left=(S.brk.cap||900000)-brkMs(S.brk);tt.textContent=left>0?fmtMS(left):'+'+fmtMS(-left)}}}
-function trLoop(){try{trTick();trSweep();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)&&!TM){b.al=1;save();ringOn(true);trOpen();trDraw()}
- const r=S.run;if(r&&!TM){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
+function trLoop(){try{trTick();trSweep();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)){b.al=1;save();ringOn(true);trOpen();trDraw()}
+ const r=S.run;if(r){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
  trUpd()}catch(e){}}
 function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
  v.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';

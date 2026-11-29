@@ -39,6 +39,8 @@ import java.util.Calendar;
 // نوافذ بتظهر فوق أي تطبيق (محتاجة إذن الظهور فوق التطبيقات)
 public class OverlayUi {
     static volatile boolean checkShown = false;
+    // آخر مرة اتحلّ فيها التحدي لتطبيق معين: لو السؤال رجع بعدها بدقيقتين ما نطلبش التحدي من الأول
+    static final java.util.Map<String, Long> chalDone = new java.util.concurrent.ConcurrentHashMap<String, Long>();
     static volatile boolean pauseShown = false;
     static volatile String checkPkg = null;
     static View checkView = null;
@@ -300,7 +302,8 @@ public class OverlayUi {
             });
 
             final SharedPreferences wp = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE);
-            final boolean needGate = wp.getBoolean("ch", true);
+            final Long cdn = chalDone.get(pkg);
+            final boolean needGate = wp.getBoolean("ch", true) && !(cdn != null && System.currentTimeMillis() - cdn.longValue() < 120000L);
             final int chn = Math.max(1, Math.min(4, wp.getInt("chn", 1)));
             final boolean[] gate = new boolean[]{true};
             final boolean[] timeUp = new boolean[]{true};
@@ -397,6 +400,7 @@ public class OverlayUi {
                         ix[0]++;
                         if (ix[0] >= chn) {
                             gate[0] = true;
+                            chalDone.put(pkg, Long.valueOf(System.currentTimeMillis()));
                             stopRing();
                             upd.run();
                         } else {
@@ -499,7 +503,8 @@ public class OverlayUi {
                     @Override
                     public void run() {
                         int m = sel[0] > 0 ? sel[0] : parseInt2(em);
-                        boolean need = m > 15;
+                        Long cd2 = chalDone.get(pkg);
+                        boolean need = m > 15 && !(cd2 != null && System.currentTimeMillis() - cd2.longValue() < 120000L);
                         boolean shown = box.getVisibility() == View.VISIBLE;
                         if (need && !shown) {
                             ix[0] = 0;

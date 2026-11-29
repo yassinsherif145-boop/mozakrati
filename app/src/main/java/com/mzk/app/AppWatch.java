@@ -219,9 +219,10 @@ public class AppWatch extends Service {
         // لو خرجت من التطبيق (أو قفلت الشاشة) وشاشة السؤال لسه ظاهرة: تتقفل لوحدها
         String cp = OverlayUi.checkPkg;
         if (OverlayUi.checkShown && cp != null && !"__test".equals(cp)) {
-            if (!on || !cp.equals(cur)) {
+            // بنعتبره «خرج» بس لو الشاشة اتقفلت أو دخل تطبيق تاني فعلاً لمدة ~3 ثواني (مش مجرد حدث وقتي من الكيبورد/النافذة)
+            if (!on || (cur.length() > 0 && !cp.equals(cur))) {
                 away++;
-                if (away >= 2) {
+                if (away >= 6) {
                     away = 0;
                     fresh.add(cp);
                     OverlayUi.dismissCheck(this);
