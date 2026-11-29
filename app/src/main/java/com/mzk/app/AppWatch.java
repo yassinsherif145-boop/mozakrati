@@ -49,6 +49,18 @@ public class AppWatch extends Service {
     // الوقت المسموح المتبقي (بالملي) لكل تطبيق: بينقص بس وانت جوه التطبيق والشاشة شغالة
     Map<String, Long> left = new HashMap<String, Long>();
     long lastStep = 0;
+    long lastSaveLeft = 0;
+
+    void saveLeft() {
+        try {
+            JSONObject o = new JSONObject();
+            for (Map.Entry<String, Long> e : left.entrySet()) {
+                if (e.getValue().longValue() > 0) o.put(e.getKey(), e.getValue().longValue());
+            }
+            sp().edit().putString("left", o.toString()).putString("leftDay", dayKey(System.currentTimeMillis())).apply();
+        } catch (Exception e) {
+        }
+    }
     Map<String, Long> lastCommit = new HashMap<String, Long>();
 
     SharedPreferences sp() {
@@ -171,6 +183,15 @@ public class AppWatch extends Service {
             }
         } catch (Exception e) {
         }
+        try {
+            JSONObject lo = new JSONObject(dayKey(System.currentTimeMillis()).equals(sp().getString("leftDay", "")) ? sp().getString("left", "{}") : "{}");
+            java.util.Iterator<String> it = lo.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                left.put(k, Long.valueOf(lo.optLong(k)));
+            }
+        } catch (Exception e) {
+        }
         readCfg();
     }
 
@@ -241,6 +262,10 @@ public class AppWatch extends Service {
         if (rem > 0 && !OverlayUi.checkShown) {
             rem = Math.max(0L, rem - dt);
             left.put(cur, Long.valueOf(rem));
+            if (now - lastSaveLeft > 5000L) {
+                lastSaveLeft = now;
+                saveLeft();
+            }
         }
         if (rem <= 0 && !OverlayUi.checkShown && now - lastPrompt > 4000L && now > guardUntil) {
             lastPrompt = now;
@@ -285,6 +310,7 @@ public class AppWatch extends Service {
                 sp().edit().putString("commits", commits.toString()).apply();
                 until.put(p, Long.valueOf(u));
                 left.put(p, Long.valueOf(Math.max(0L, u - now)));
+                saveLeft();
                 lastCommit.put(p, Long.valueOf(now));
                 lastPrompt = now;
                 fresh.remove(p);
