@@ -1072,7 +1072,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=73;
+const APP_VER=74;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1431,20 +1431,23 @@ function brkBanner(){const b=S.brk;if(!b)return'';return `<div class="brk"><span
 /* ===== شجرة + غابة + وقت متبقي ===== */
 const TREES=[{k:'round',h:130},{k:'cone',h:150},{k:'layer',h:140},{k:'bush',h:105},{k:'tall',h:120},{k:'flower',h:135},{k:'palm',h:95},{k:'autumn',h:25}];
 function trSvg(sp,p,h,dead,gold,w){
- const T0=TREES[((sp%8)+8)%8];p=Math.max(.06,Math.min(1,p));h=Math.max(0,Math.min(1,h));
- const th=8+36*p,ty=92-th,r=5+27*p,hue=gold?46:T0.k==='autumn'?Math.round(8+17*h):Math.round(35+(T0.h-35)*h),sat=gold?85:Math.round(30+32*h),lt=gold?52:Math.round(30+14*h);
- const lc=`hsl(${hue},${sat}%,${lt}%)`,lc2=`hsl(${hue},${sat}%,${lt+9}%)`,tk=dead?'#6b5a4a':'#7a5230';
- let s=`<svg viewBox="0 0 100 100" width="${w}" height="${w}"><ellipse cx="50" cy="93" rx="${14+14*p}" ry="3.5" fill="rgba(0,0,0,.18)"/><path d="M47 92 L48.5 ${ty} L51.5 ${ty} L53 92Z" fill="${tk}"/>`;
- if(dead)s+=`<path d="M50 ${ty+6} L${50-r*.6} ${ty-r*.3} M50 ${ty+2} L${50+r*.6} ${ty-r*.5} M50 ${ty} L50 ${ty-r*.7}" stroke="${tk}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
- else if(p<.16)s+=`<ellipse cx="${50-5}" cy="${ty-2}" rx="6" ry="3" fill="${lc}" transform="rotate(-25 45 ${ty})"/><ellipse cx="${55}" cy="${ty-3}" rx="6" ry="3" fill="${lc2}" transform="rotate(25 55 ${ty})"/>`;
- else{const k=T0.k;
-  if(k==='round'||k==='flower'||k==='autumn'){s+=`<circle cx="${50-r*.55}" cy="${ty+r*.1}" r="${r*.62}" fill="${lc2}"/><circle cx="${50+r*.55}" cy="${ty+r*.1}" r="${r*.62}" fill="${lc2}"/><circle cx="50" cy="${ty-r*.3}" r="${r}" fill="${lc}"/>`;if(k==='flower'&&p>.5)for(let i=0;i<5;i++){const a=i*1.26+.4;s+=`<circle cx="${50+Math.cos(a)*r*.7}" cy="${ty-r*.3+Math.sin(a)*r*.7}" r="2.4" fill="hsl(330,${Math.round(30+40*h)}%,72%)"/>`}}
-  else if(k==='cone'){for(let i=0;i<3;i++){const bw=r*(1.1-i*.28),by=ty+r*.3-i*r*.55,tp=by-r*.95;s+=`<polygon points="50,${tp} ${50-bw},${by} ${50+bw},${by}" fill="${i%2?lc2:lc}"/>`}}
-  else if(k==='layer'){for(let i=0;i<3;i++)s+=`<ellipse cx="50" cy="${ty+r*.2-i*r*.55}" rx="${r*(1.2-i*.28)}" ry="${r*.42}" fill="${i%2?lc2:lc}"/>`}
-  else if(k==='bush'){s+=`<ellipse cx="50" cy="${ty+r*.15}" rx="${r*1.35}" ry="${r*.8}" fill="${lc}"/><circle cx="${50-r*.7}" cy="${ty-r*.1}" r="${r*.5}" fill="${lc2}"/><circle cx="${50+r*.7}" cy="${ty-r*.1}" r="${r*.5}" fill="${lc2}"/>`}
-  else if(k==='tall'){s+=`<ellipse cx="50" cy="${ty-r*.4}" rx="${r*.65}" ry="${r*1.3}" fill="${lc}"/><ellipse cx="50" cy="${ty-r*.2}" rx="${r*.38}" ry="${r*.9}" fill="${lc2}"/>`}
-  else{for(let i=-2;i<=2;i++){const dx=i*r*.55;s+=`<path d="M50 ${ty} Q${50+dx*.6} ${ty-r*.9} ${50+dx*1.3} ${ty+r*.25}" stroke="${i%2?lc2:lc}" stroke-width="4" fill="none" stroke-linecap="round"/>`}}}
- return s+'</svg>'}
+ /* شجرة حقيقية بتتفرّع: كل جيل من الفروع بيطلع ويكبر مع التقدّم (p) */
+ const SP=[{a:.42,r:.74,md:6,L:[[112,45,38],[98,50,48]],t:'#6b4423',lr:5.5},{a:.30,r:.78,md:6,L:[[150,42,26],[140,45,34]],t:'#4a3220',lr:4.5},{a:.50,r:.72,md:6,L:[[28,85,50],[14,80,46]],t:'#6b4423',lr:5.5},{a:.55,r:.72,md:6,L:[[335,60,76],[345,70,84]],t:'#5a3b2a',lr:5},{a:.38,r:.76,md:6,L:[[85,55,48],[95,55,58]],t:'#7a5230',lr:5},{a:.46,r:.74,md:6,L:[[165,40,40],[175,45,50]],t:'#5e4630',lr:5},{a:.62,r:.70,md:5,L:[[70,45,42],[60,50,52]],t:'#6e5a3a',lr:6.5},{a:.36,r:.80,md:6,L:[[4,70,46],[14,75,52]],t:'#5b3a29',lr:5}];
+ const Q=SP[((sp%8)+8)%8];p=Math.max(.06,Math.min(1,p));h=Math.max(0,Math.min(1,h));
+ let sd=(sp*7919+13)>>>0;const rnd=()=>{sd+=0x6D2B79F5;let t=sd;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ const MD=Q.md,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const lc=k=>{const c=Q.L[k];if(gold)return `hsl(${46+k*4},88%,${52+k*6}%)`;const hue=Math.round(c[0]*h+36*(1-h));return `hsl(${hue},${Math.round(c[1]*(.35+.65*h))}%,${Math.round(c[2]*(.8+.2*h))}%)`};
+ let br='',lv='';const G=p*(MD+1.15);
+ const gen=(x,y,a,len,d,wd)=>{const g=cl(G-d,0,1);if(g<=0)return;const l=len*g,x2=x+Math.sin(a)*l,y2=y-Math.cos(a)*l;
+  br+=`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${dead?'#5b4a3c':Q.t}" stroke-width="${Math.max(.7,wd*(.55+.45*g)).toFixed(1)}" stroke-linecap="round"/>`;
+  if(!dead&&d>=MD-2){const n=d===MD?3:1;for(let k=0;k<n;k++){const ox=(rnd()-.5)*6*g,oy=(rnd()-.5)*5*g;lv+=`<circle cx="${(x2+ox).toFixed(1)}" cy="${(y2+oy).toFixed(1)}" r="${(Q.lr*(.55+.45*cl(G-d-1,0,1))*(d===MD?1:.8)*Math.min(1,.4+p)).toFixed(1)}" fill="${lc((d+k)%2)}" opacity=".93"/>`}}
+  if(d>=MD)return;
+  if(g<.15)return;
+  const sp1=Q.a*(.85+rnd()*.3),dr=dead?.25:0,n=(d>=1&&d<MD-1&&rnd()<.28)?3:2;
+  for(let k=0;k<n;k++){const off=n===2?(k?1:-1):(k-1);gen(x2,y2,a+off*sp1+(rnd()-.5)*.18+dr*(k?1:-1),len*(Q.r+(rnd()-.5)*.08),d+1,wd*.68)}};
+ const L0=12.5+6.5*p;gen(50,90,(rnd()-.5)*.06,L0,0,2+4.2*p);
+ const gcol=dead?'#6b5a4a':'rgba(0,0,0,.18)';
+ return `<svg viewBox="0 0 100 100" width="${w||60}" height="${w||60}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="92" rx="${(10+16*p).toFixed(0)}" ry="3" fill="${gcol}"/>${br}${lv}</svg>`}
 const trD=(it,s)=>s===it?!!it.done:!!s.d;
 function trParts(it){const T=mid(NOW()),ty=ymd(T),o=[];if(it.subs&&it.subs.length)it.subs.forEach((s,i)=>{if(!s.t)return;let ok=true;try{ok=planned(it,i)<=T}catch(e){}if(ok&&(!s.d||s.on===ty))o.push(s)});return o.length?o:[it]}
 function trWork(it){return trParts(it).reduce((a,s)=>{const e=(tmPartEst(s)||0)*60000;return a+(trD(it,s)?e:Math.min(tmPartMs(s),e))},0)}
@@ -1478,8 +1481,8 @@ function trUpd(){const o=$('trOv');if(!o)return;if(!S.run&&!S.brk){trClose();ret
 function trLoop(){try{trTick();trSweep();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)){b.al=1;save();ringOn(true);trOpen();trDraw()}
  const r=S.run;if(r){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
  trUpd()}catch(e){}}
-function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
- v.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';
+function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding:70px 20px 20px;pointer-events:none';
+ v.innerHTML='<div style="pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.4);background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';
  document.body.appendChild(v);$('txF').onclick=()=>{v.remove();ringOn(false);tmStop()}}
 function trExt(m){m=Math.round(m);if(!(m>0)||m>240){toast('اكتب دقايق من 1 لـ 240');return}const v=$('txOv');if(v)v.style.display='none';
  const c=CH('t'),qs=mkQsFor(c.ty,c.n,c.l,'q6'),ov=document.createElement('div');ov.id='tsOv';ov.style.cssText='position:fixed;inset:0;z-index:99;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow:auto';document.body.appendChild(ov);
