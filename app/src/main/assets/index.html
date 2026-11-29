@@ -433,13 +433,13 @@ function delSub(id,i){const s=find(id).subs[i];tmStopFor(id,i,null);(s.c||[]).fo
 function addSubj(){const n=$('sn').value.trim();if(!n)return;S.subjects.push({id:uid(),name:n,code:$('sc').value.trim()||n[0],days:nd.slice()});nd=[];$('sn').value='';$('sc').value='';save();draw()}
 function setType(k){type=k;pd=null;pdT=false;pdE=false;sizeT=false;if(k==='exam'){size='s'}else{exDate='';kwSel=null;kwOff=false}draw()}
 function togDay(id,d){const s=S.subjects.find(x=>x.id===id);s.days=s.days.includes(d)?s.days.filter(x=>x!==d):s.days.concat(d);save();draw()}
-function expo(){S.lastBackup=ymd(NOW());save();if(window.Android&&Android.saveText){const p=Android.saveText('mozakrati-backup.json',JSON.stringify(S));toast('اتحفظ في: '+p);draw();return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='mozakrati-backup.json';a.click();draw()}
+function expo(){S.lastBackup=ymd(NOW());save();if(window.Android&&Android.saveText){const p=Android.saveText('mozakrati-backup-'+ymd(NOW())+'.json',JSON.stringify(S));toast('اتحفظ في: '+p);draw();return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='mozakrati-backup.json';a.click();draw()}
 function impo(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(o.subjects&&o.items){S=o;norm();save();draw();msg('')}}catch(e){msg('الملف مش صالح')}};r.readAsText(f)}
 function delSubj(id){S.subjects=S.subjects.filter(x=>x.id!==id);Object.keys(S.tt.c).forEach(k=>{if(S.tt.c[k]===id)delete S.tt.c[k]});if(subj===id)subj=null;save();draw()}
 
-const planned=(it,i)=>{const sx=it.subs[i];if(sx&&sx.ad){const q=prs(sx.ad),m0=addD(prs(it.due),-1);return q>m0?m0:q}const R=(S.al&&S.al.rest!=null)?S.al.rest:4,m=addD(prs(it.due),-1),xd=it.xd||[],rs=q=>q.getDay()===R&&xd.indexOf(ymd(q))<0;let p=prs(it.type==='hw'&&it.big?it.created:(it.start||it.show));if(it.type==='exam'){if(rs(p))p=addD(p,1);for(let k=0;k<i&&p<m;k++){p=addD(p,1);if(rs(p))p=addD(p,1)}}else p=addD(p,i);return p>m?m:p};
-function wdays(a,b,inc){const R=(S.al&&S.al.rest!=null)?S.al.rest:4;let n=0;for(let d=mid(a);d<mid(b);d=addD(d,1))if(inc||d.getDay()!==R)n++;return n}
-function restDates(a,b){const R=(S.al&&S.al.rest!=null)?S.al.rest:4,o=[];for(let d=mid(a);d<mid(b);d=addD(d,1))if(d.getDay()===R)o.push(ymd(d));return o}
+const planned=(it,i)=>{const sx=it.subs[i];if(sx&&sx.ad){const q=prs(sx.ad),m0=addD(prs(it.due),-1);return q>m0?m0:q}const R=RD(),m=addD(prs(it.due),-1),xd=it.xd||[],rs=q=>q.getDay()===R&&xd.indexOf(ymd(q))<0;let p=prs(it.type==='hw'&&it.big?it.created:(it.start||it.show));if(it.type==='exam'){if(rs(p))p=addD(p,1);for(let k=0;k<i&&p<m;k++){p=addD(p,1);if(rs(p))p=addD(p,1)}}else p=addD(p,i);return p>m?m:p};
+function wdays(a,b,inc){const R=RD();let n=0;for(let d=mid(a);d<mid(b);d=addD(d,1))if(inc||d.getDay()!==R)n++;return n}
+function restDates(a,b){const R=RD(),o=[];for(let d=mid(a);d<mid(b);d=addD(d,1))if(d.getDay()===R)o.push(ymd(d));return o}
 const rdOff=D=>D.getDay()===RD()&&!S.items.some(i=>(i.xd||[]).indexOf(ymd(D))>=0);
 function xdOpts(it){const R=RD(),T=mid(NOW()),m=prs(it.due),o=[];for(let d=T;d<m;d=addD(d,1))if(d.getDay()===R&&(it.xd||[]).indexOf(ymd(d))<0)o.push(ymd(d));return o}
 function daysLeft(it){const T=mid(NOW()),m=prs(it.due),x=it.xd||[];let n=0;for(let d=T;d<m;d=addD(d,1))if(d.getDay()!==RD()||x.indexOf(ymd(d))>=0)n++;return n}
@@ -448,7 +448,7 @@ function exFit(it){if(!it.subs.length)return true;const need=it.subs.filter(s=>!
 function xdDel(id,d){const it=find(id);if(!it)return;const old=it.xd||[];it.xd=old.filter(x=>x!==d);if(!exFit(it)){it.xd=old;toast('فيه جزء مكتوب في اليوم ده. امسح الجزء الأول');return}save();draw();toast('اتشال '+DN[prs(d).getDay()])}
 function xdChip(it){if(it.type!=='exam'||it.done||it.m||!acc(it))return'';const o=xdOpts(it);if(!o.length)return'';const n=daysLeft(it);return `<div class="xd"><span>فاضل ${n} ${n===1?'يوم':'أيام'}</span><button class="ch" onclick="event.preventDefault();event.stopPropagation();xdAdd('${it.id}','${o[0]}')">＋ أضف ${DN[prs(o[0]).getDay()]} (يبقى ${n+1})</button></div>`}
 function xdBtns(it){if(it.type!=='exam')return'';let h='';const o=xdOpts(it);if(o.length&&!it.done&&!it.m)h+=`<button class="ch" onclick="xdAdd('${it.id}','${o[0]}')">＋ ${DN[prs(o[0]).getDay()]}</button>`;(it.xd||[]).filter(d=>prs(d)>=mid(NOW())).forEach(d=>{h+=`<button class="ch" onclick="xdDel('${it.id}','${d}')">− شيل ${DN[prs(d).getDay()]} ${fd(d)}</button>`});return h}
-function backWd(due,k,inc){const R=(S.al&&S.al.rest!=null)?S.al.rest:4;let d=addD(due,-1),c=0;while(true){if(inc||d.getDay()!==R){c++;if(c>=k)return d}d=addD(d,-1)}}
+function backWd(due,k,inc){const R=RD();let d=addD(due,-1),c=0;while(true){if(inc||d.getDay()!==R){c++;if(c>=k)return d}d=addD(d,-1)}}
 const acc=it=>{const T=mid(NOW()),cut=(S.al&&S.al.cut)||20;if(it.done||it.m)return 0;if(it.subs.some(s=>s.t))return it.subs.filter((s,i)=>!s.d&&s.t&&isLate(it,i,T)).length;return vis(it,T)&&(prs(it.show)<T||(prs(it.due)>T&&hr()>=cut))?1:0};
 const sr=(it,s,i,tg,nodel)=>`<div class="sb ${s.d?'d':''}${!nodel&&s.c&&s.c.length?' hk':''}"><input type="checkbox" ${s.d?'checked':''} onchange="togSub('${it.id}',${i})" aria-label="خلصت"><span class="stx" onclick="editSub('${it.id}',${i})">${esc(s.t)}</span>${tg||''}${nodel?'':`<button class="del" onclick="tmTogP('${it.id}',${i},null)" aria-label="الوقت">⏱</button><button class="del" onclick="togK('${it.id}',${i})" aria-label="قسّم">＋</button><button class="del" onclick="delSub('${it.id}',${i})" aria-label="احذف">×</button>`}</div>${nodel?'':tmPanel(it,s,i,null)+kidsHtml(it,s,i)}`;
 
@@ -514,6 +514,7 @@ const xl=(h,rows)=>`<div style="overflow-x:auto"><table class="xl"><tr>${h.map(x
 function mv(id,to){const e=$(id),t=$(to);if(e.parentNode!==t)t.appendChild(e)}
 function attHtml(){const c=calStats(),r=S.al.rule||'any',rt={any:'اليوم بيتحسب حضور لما تخلّص أي مهمة أو جزء فيه',half:'اليوم بيتحسب حضور لما تخلّص نص مهام اليوم على الأقل',all:'اليوم بيتحسب حضور لما تخلّص كل مهام اليوم'}[r]||'';return `<div class="att"><div><span>✅ حضور <b>${c.c}</b> يوم</span><span>⬜ غياب <b>${c.a}</b> يوم</span></div><div class="attn">${rt} · وده نفس اللي في التقويم · <a onclick="stTab='d';setOpen()">غيّر القاعدة</a></div></div>`}
 function attDraw(){const el=$('attBar');if(el)el.innerHTML=''}
+function RD(){const a=S.al||{};if(a.restSet&&a.rest!=null)return a.rest;const t=S.tt&&S.tt.c;if(t){const sc={};Object.keys(t).forEach(k=>{if(t[k]&&t[k]!=='#x')sc[+k.split('-')[0]]=1});if(Object.keys(sc).length){for(const d of [5,0,4,6,1,2,3])if(!sc[d])return d}}return a.rest!=null?a.rest:5}
 function rvHist(){if(!S.rvh||!S.rvh.length)S.rvh=[{f:'0000-00-00',d:(S.al&&S.al.rvd!=null)?S.al.rvd:1}];return S.rvh}
 function rvOn(k){let r=rvHist()[0].d;rvHist().forEach(e=>{if(e.f<=k)r=e.d});return r}
 function rvDay(){return rvOn(ymd(NOW()))}
@@ -730,7 +731,7 @@ const t12=s=>String(s||'').replace(/(\d{1,2}):(\d{2})/g,(m,h,mi)=>((+h%12)||12)+
 function askDlg(t,fn){const o=document.createElement('div');o.id='qOv';o.className='ov';o.style.cssText='align-items:center;z-index:99';o.innerHTML=`<div class="sheet" style="border-radius:16px;max-width:420px;margin:16px"><div style="font-size:16px;margin-bottom:12px">${esc(t)}</div><div class="row"><button class="go" id="qy">تأكيد</button><button class="ch" onclick="document.getElementById('qOv').remove()">إلغاء</button></div></div>`;document.body.appendChild(o);$('qy').onclick=()=>{o.remove();fn()}}
 function ttDraw(){
  const p=$('ttPanel');if(!p)return;const T0=S.tt,n=T0.n,ds=T0.days;
- let h=`<div class="tth"><b style="font-size:19px">الجدول</b><div class="row" style="margin:0"><button class="ch" onclick="ttTimes()">🕒 الأوقات</button><button class="ch ${ttPaint?'on':''}" onclick="ttPaintTog()">🖌 تعبئة سريعة</button><button class="go" onclick="ttClose()">تم</button></div></div>`;
+ let h=`<div class="tth"><b style="font-size:19px">الجدول</b><div class="row" style="margin:0"><button class="ch" onclick="ttTimes()">🕒 الأوقات</button><button class="go" onclick="ttClose()">تم</button></div></div>`;
  if(ttImg)h+=`<div class="ttimg"><img src="${ttImg}" alt="" style="width:100%;max-height:34vh;object-fit:contain;border-radius:8px"><button class="ch" onclick="ttImg=null;ttDraw()">إخفاء الصورة</button></div>`;
  if(ttPaint)h+=`<div class="stabs">${S.subjects.map(s=>`<button class="ch ${ttBrush===s.id?'on':''}" style="${ttBrush===s.id?'':'border-color:'+s.color}" onclick="ttBrush='${s.id}';ttDraw()">${esc(s.alias||s.name)}</button>`).join('')}<button class="ch ${ttBrush==='#x'?'on':''}" onclick="ttBrush='#x';ttDraw()">⬛ بدون حصة</button><button class="ch ${ttBrush===''?'on':''}" onclick="ttBrush='';ttDraw()">🧽 مسح</button></div>`;
  h+=`<div class="tgrid" style="direction:ltr;grid-template-columns:36px repeat(${n},minmax(0,1fr))"><div></div>`;
@@ -755,9 +756,9 @@ function ttBind(){document.querySelectorAll('#ttPanel .tgc[data-s]').forEach(el=
  el.addEventListener('touchcancel',()=>{if(ttDrag){clearTimeout(ttDrag.tm);ttDrag=null}const gh=$('ttGh');if(gh)gh.remove();ttDraw()},{passive:true})})}
 function ttTimes(){closeSheet();const o=document.createElement('div');o.id='shOv';o.className='ov';o.style.zIndex=90;o.onclick=e=>{if(e.target===o)closeSheet()};o.innerHTML='<div class="sheet" id="ttTs"></div>';document.body.appendChild(o);ttTimesDraw()}
 function ttTimesDraw(){const s=$('ttTs');if(!s)return;const T0=S.tt;
- let h=`<div class="shh"><b>أوقات الحصص</b><button class="ch" onclick="closeSheet()">تم</button></div><div class="sd" style="margin:0 0 6px">كل الأوقات:</div><div class="row">${[-30,-15,-5,5,15,30].map(m=>`<button class="ch" onclick="ttShift(${m})">${m>0?'+':'−'}${Math.abs(m)} د</button>`).join('')}</div>`;
+ let h=`<div class="shh"><b>أوقات الحصص</b><button class="ch" onclick="closeSheet()">تم</button></div>`;
  for(let r=0;r<T0.n;r++){const tm=String(T0.times[r]||'').split(/[–-]/);h+=`<div class="sr"><div class="srt"><span>حصة ${r+1}</span><span class="row" style="margin:0;flex-wrap:nowrap"><input type="time" value="${esc((tm[0]||'').trim())}" onchange="ttSetT(${r},0,this.value)" style="flex:none"><input type="time" value="${esc((tm[1]||'').trim())}" onchange="ttSetT(${r},1,this.value)" style="flex:none"></span></div></div>`}
- h+=`<div class="row" style="margin-top:12px"><label class="ch">📷 صورة الجدول (للمرجع)<input type="file" accept="image/*" hidden onchange="ttPhoto(this.files[0])"></label><button class="ch" onclick="ttLoad()">↩ جدول المدرسة الأصلي</button></div>`;s.innerHTML=h}
+ s.innerHTML=h}
 function ttSetT(r,i,v){const tm=String(S.tt.times[r]||'').split(/[–-]/).map(x=>x.trim());tm[i]=v;S.tt.times[r]=(tm[0]||'00:00')+'–'+(tm[1]||'00:00');ttAfter();ttTimesDraw()}
 function ttShift(m){const T0=S.tt;for(let r=0;r<T0.n;r++){const x=String(T0.times[r]||'').match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/);if(!x)continue;const a=(+x[1]*60+ +x[2]+m+1440)%1440,b=(+x[3]*60+ +x[4]+m+1440)%1440;T0.times[r]=fmtMin(a)+'–'+fmtMin(b)}ttAfter();ttTimesDraw()}
 function ttPhoto(f){if(!f)return;const r=new FileReader();r.onload=()=>{ttImg=r.result;closeSheet();ttDraw()};r.readAsDataURL(f)}
@@ -860,7 +861,7 @@ function setClose(){const o=$('stOv');if(o)o.remove()}
 function setOpen(){setClose();const o=document.createElement('div');o.id='stOv';o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';
  o.innerHTML='<div id="stPanel" style="background:var(--sf);color:var(--tx);border-radius:16px;padding:16px;max-width:640px;width:100%"></div>';document.body.appendChild(o);stDraw()}
 let stTab='t';
-function setAl(k,v){if(window.__ringing&&(k==='stopGate'||k==='stopN'||k==='ringStop')){toast('مينفعش تغيّر ده وقت الرنين');stDraw();return}if(k==='rvd'){const h=rvHist(),t=ymd(NOW()),l=h[h.length-1];if(l.f===t)l.d=v;else h.push({f:t,d:v})}S.al[k]=v;if(k==='nq'&&S.al.types.length>v)S.al.types=S.al.types.slice(0,v);save();nativeSync();stDraw()}
+function setAl(k,v){if(window.__ringing&&(k==='stopGate'||k==='stopN'||k==='ringStop')){toast('مينفعش تغيّر ده وقت الرنين');stDraw();return}if(k==='rest')S.al.restSet=true;if(k==='rvd'){const h=rvHist(),t=ymd(NOW()),l=h[h.length-1];if(l.f===t)l.d=v;else h.push({f:t,d:v})}S.al[k]=v;if(k==='nq'&&S.al.types.length>v)S.al.types=S.al.types.slice(0,v);save();nativeSync();stDraw()}
 const selH=(k,opts,cur)=>`<select class="ch" onchange="setAl('${k}',${typeof opts[0][0]==='number'?'+':''}this.value)">${opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`).join('')}</select>`;
 const sRow=(l,d,c)=>`<div class="sr"><div class="srt"><span>${l}</span>${c}</div>${d?`<div class="sd">${d}</div>`:''}</div>`;
 const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${k}',this.checked)">`;
@@ -890,7 +891,6 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   if(a.scope==='pick')b+=`<div style="padding:6px 0">${S.items.filter(i=>!i.done&&!i.m).map(i=>`<label style="display:block"><input type="checkbox" ${a.pick.includes(i.id)?'checked':''} onchange="togPick('${i.id}')"> ${esc(i.title)}</label>`).join('')||'<div class="tg">مفيش مهام</div>'}</div>`;
   b+=sRow('تحذير الامتحانات','بيظهر بالليل لو عليك أجزاء امتحان متأخرة.',tgl('warn',a.warn!==false));
   b+=sRow('الواجب يظهر قبل ميعاده بـ','بيتطبق على الواجبات الجديدة بس.',selH('hwd',[[1,'يوم'],[2,'يومين'],[3,'3 أيام']],a.hwd));
-  b+=sRow('الامتحان يظهر قبل ميعاده بـ','بيتطبق على الامتحانات الجديدة بس، وبيتقسم على الأيام دي.',selH('exd',[[3,'3 أيام'],[4,'4 أيام'],[5,'5 أيام'],[6,'6 أيام'],[7,'7 أيام']],a.exd));
   b+=sRow('الإشعارات تختفي والمهام تتأجل الساعة','بعد الساعة دي أي جزء ما اتعملش بيتحسب متأخر.',selH('cut',[[19,'7 م'],[20,'8 م'],[21,'9 م'],[22,'10 م']],a.cut));
   if(window.Android&&Android.pickTone){let tn='';try{tn=Android.toneName()}catch(e){}b+=sRow('نغمة المنبه','الصوت بيتعلى لأقصى درجة لوحده حتى لو نزّلته أو كان مقفول.',`<button class="ch" onclick="Android.pickTone()">${esc(tn||'الافتراضية')} ✎</button>`)}
   b+='<div class="row" style="margin-top:10px"><button class="ch" onclick="setClose();showAlarm(true)">معاينة المنبه</button><button class="ch" onclick="setClose();showWarn()">معاينة تحذير الامتحانات</button></div>';
@@ -1072,7 +1072,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=61;
+const APP_VER=62;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1185,7 +1185,7 @@ function draw(){
  if(!TM&&S.al.on&&S.al.warn!==false&&hr()>=S.al.cut&&S.wd!==ty&&examsWeek().some(i=>acc(i)>0)){S.wd=ty;save();showWarn()}
  [szUpdate,calRender,place,wkRender,moRender,yrRender,alInfo,lsPop,nativeSync,drRestore,pendCheck,wkCheck,pzCheck,pzPoll].forEach(sf);
 }
-const RD=()=>(S.al&&S.al.rest!=null)?S.al.rest:4;
+
 /* ===================== helpers ===================== */
 const mdn=a=>{const b=a.slice().sort((x,y)=>x-y),n=b.length;return n?(n%2?b[(n-1)/2]:Math.round((b[n/2-1]+b[n/2])/2)):0};
 const parseClock=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:0};

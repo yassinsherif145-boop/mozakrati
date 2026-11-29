@@ -258,6 +258,7 @@ public class Notifs {
                     .setCustomContentView(small)
                     .setNumber(n)
                     .setShowWhen(false)
+                    .setWhen(System.currentTimeMillis() - 30L * 24 * 3600 * 1000).setShowWhen(false)
                     .setOngoing(n < 2)
                     .setOnlyAlertOnce(true)
                     .setVisibility(Notification.VISIBILITY_PUBLIC)

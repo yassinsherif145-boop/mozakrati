@@ -137,7 +137,21 @@ public class Bridge {
     @JavascriptInterface
     public String saveText(String name, String text) {
         try {
-            File d = c.getExternalFilesDir(null);
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json");
+                v.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+                Uri u = c.getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (u != null) {
+                    java.io.OutputStream o = c.getContentResolver().openOutputStream(u);
+                    o.write(text.getBytes("UTF-8"));
+                    o.close();
+                    return "Downloads/" + name;
+                }
+            }
+            File d = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+            if (d == null || (!d.exists() && !d.mkdirs()) || !d.canWrite()) d = c.getExternalFilesDir(null);
             File f = new File(d, name);
             FileOutputStream o = new FileOutputStream(f);
             o.write(text.getBytes("UTF-8"));
