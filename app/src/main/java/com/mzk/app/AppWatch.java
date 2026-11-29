@@ -46,6 +46,9 @@ public class AppWatch extends Service {
     Set<String> tracked = new HashSet<String>();
     Map<String, Long> until = new HashMap<String, Long>();
     Set<String> fresh = new HashSet<String>();
+    // الوقت المسموح المتبقي (بالملي) لكل تطبيق: بينقص بس وانت جوه التطبيق والشاشة شغالة
+    Map<String, Long> left = new HashMap<String, Long>();
+    long lastStep = 0;
     Map<String, Long> lastCommit = new HashMap<String, Long>();
 
     SharedPreferences sp() {
@@ -163,6 +166,7 @@ public class AppWatch extends Service {
                 if (c == null) continue;
                 String p = c.optString("p");
                 until.put(p, Long.valueOf(c.optLong("u")));
+                left.put(p, Long.valueOf(Math.max(0L, c.optLong("u") - System.currentTimeMillis())));
                 lastCommit.put(p, Long.valueOf(c.optLong("id")));
             }
         } catch (Exception e) {
@@ -228,12 +232,16 @@ public class AppWatch extends Service {
         } else {
             away = 0;
         }
+        long dt = lastStep == 0 ? 0 : Math.min(now - lastStep, 5000L);
+        lastStep = now;
         if (!on || !tracked.contains(cur)) return;
-        long u = 0L;
-        if (until.containsKey(cur)) u = until.get(cur).longValue();
-        Long nu = NU.get(cur);
-        if (nu != null && nu.longValue() > u) u = nu.longValue();
-        if (now >= u && !OverlayUi.checkShown && now - lastPrompt > 4000L && now > guardUntil) {
+        Long lf = left.get(cur);
+        long rem = lf == null ? 0L : lf.longValue();
+        if (rem > 0 && !OverlayUi.checkShown) {
+            rem = Math.max(0L, rem - dt);
+            left.put(cur, Long.valueOf(rem));
+        }
+        if (rem <= 0 && !OverlayUi.checkShown && now - lastPrompt > 4000L && now > guardUntil) {
             lastPrompt = now;
             prompt(cur, now);
         }
@@ -275,6 +283,7 @@ public class AppWatch extends Service {
                 while (commits.length() > 300) commits.remove(0);
                 sp().edit().putString("commits", commits.toString()).apply();
                 until.put(p, Long.valueOf(u));
+                left.put(p, Long.valueOf(Math.max(0L, u - now)));
                 lastCommit.put(p, Long.valueOf(now));
                 lastPrompt = now;
                 fresh.remove(p);
