@@ -137,6 +137,10 @@ public class Bridge {
     @JavascriptInterface
     public String saveText(String name, String text) {
         try {
+            if (c instanceof MainActivity) {
+                ((MainActivity) c).askSave(name, text);
+                return "ASK";
+            }
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 android.content.ContentValues v = new android.content.ContentValues();
                 v.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name);

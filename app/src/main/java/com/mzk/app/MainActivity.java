@@ -115,9 +115,54 @@ public class MainActivity extends Activity {
         });
     }
 
+    static String pendName = null;
+    static String pendText = null;
+
+    // بيفتح شاشة «حفظ كـ» بتاعة أندرويد: بتشتغل على كل الإصدارات من غير أي إذن
+    void askSave(final String name, final String text) {
+        pendName = name;
+        pendText = text;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("application/octet-stream");
+                    i.putExtra(Intent.EXTRA_TITLE, name);
+                    startActivityForResult(i, 9);
+                } catch (Exception e) {
+                    toastJs("ما قدرتش أفتح شاشة الحفظ");
+                }
+            }
+        });
+    }
+
+    void toastJs(final String t) {
+        wv.post(new Runnable() {
+            @Override
+            public void run() {
+                wv.evaluateJavascript("try{toast(" + org.json.JSONObject.quote(t) + ")}catch(e){}", null);
+            }
+        });
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == 9) {
+            if (res == RESULT_OK && data != null && data.getData() != null && pendText != null) {
+                try {
+                    java.io.OutputStream o = getContentResolver().openOutputStream(data.getData());
+                    o.write(pendText.getBytes("UTF-8"));
+                    o.close();
+                    toastJs("اتحفظت النسخة الاحتياطية ✓");
+                } catch (Exception e) {
+                    toastJs("فشل الحفظ: " + e.getMessage());
+                }
+            }
+            pendText = null;
+        }
         if (req == 7 && chooser != null) {
             Uri[] r = null;
             if (res == RESULT_OK && data != null && data.getData() != null) {
