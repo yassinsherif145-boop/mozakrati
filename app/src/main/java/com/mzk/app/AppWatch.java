@@ -276,6 +276,7 @@ public class AppWatch extends Service {
                 sp().edit().putString("commits", commits.toString()).apply();
                 until.put(p, Long.valueOf(u));
                 lastCommit.put(p, Long.valueOf(now));
+                lastPrompt = now;
                 fresh.remove(p);
             } catch (Exception e) {
             }

@@ -41,6 +41,11 @@ public class Notifs {
                 nm.deleteNotificationChannel("alarm");
             } catch (Exception e) {
             }
+            try {
+                ac.setSound(null, null);
+                ac.enableVibration(false);
+            } catch (Exception e) {
+            }
             nm.createNotificationChannel(ac);
             nm.createNotificationChannel(new NotificationChannel("idle", "إشعار الخلفية (صامت)", NotificationManager.IMPORTANCE_MIN));
         }

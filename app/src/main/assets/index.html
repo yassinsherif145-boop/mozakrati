@@ -99,7 +99,7 @@ details.wr{margin:0;border:1px solid var(--ln);border-top:0;background:var(--sf)
 .cd.fu{background:transparent;border:2px dashed var(--ln)}
 .cd.td{outline:3px solid var(--ac)}
 .cd.lg{box-shadow:inset 0 0 0 3px var(--tx)}.cd.lo{background:#16a34a;color:#fff}.cd.lx{background:#ef4444;color:#fff}.cd.ab{background:rgba(239,68,68,.16);color:#b91c1c}
-.cg>*{min-width:0}.wc .cg{gap:4px}.wc .cd{font-size:15px}.rmb{background:rgba(14,116,144,.12);color:#0e7490;border-radius:10px;padding:6px 12px;font-size:13px;margin:6px 0}.rx{border:0;background:none;color:var(--mu);font-size:15px;padding:0 4px}.ctab{display:flex;gap:6px;margin:8px 0}.ctab .ch{padding:4px 12px;font-size:12px}
+.cg>*{min-width:0}.wc .cg{gap:4px}.wc .cd{font-size:15px}.rmb{background:rgba(14,116,144,.12);color:#0e7490;border-radius:10px;padding:6px 12px;font-size:13px;margin:6px 0}.tk.rmx{opacity:.38;filter:grayscale(.6)}.tk.rmx *{pointer-events:none}.tk.rmx .rx{pointer-events:auto}.rx{border:0;background:none;color:var(--mu);font-size:15px;padding:0 4px}.ctab{display:flex;gap:6px;margin:8px 0}.ctab .ch{padding:4px 12px;font-size:12px}
 .tt td{height:46px;min-width:84px;cursor:pointer;padding:3px}
 .tb2{border-radius:8px;color:#fff;padding:5px 7px;font-size:13px;font-weight:700;cursor:grab}
 .tb2 .x{margin-right:8px;cursor:pointer;opacity:.85}
@@ -425,7 +425,7 @@ function kidSync(it,s){const all=s.c.length>0&&s.c.every(x=>x.d);if(all!==!!s.d)
 function togK(id,i){const k='k'+id+':'+i;OP[k]=!OP[k];draw()}
 function togKA(id,i){const k='ka'+id+':'+i;OP[k]=!OP[k];draw();setTimeout(()=>{const e=document.querySelector('[data-k="'+id+':'+i+'"]');if(e)e.focus()},0)}
 function addKid(id,i,el){const v=el.value.trim();if(!v)return;const it=find(id),s=it.subs[i];s.c=s.c||[];s.c.push({t:v,d:false,on:null});if(s.d){s.d=false;s.on=null}OP['k'+id+':'+i]=true;OP['ka'+id+':'+i]=false;OP['t'+kpath(id,i,s.c.length-1)]=true;save();draw()}
-function togKid(id,i,j){const it=find(id),s=it.subs[i],q=s.c[j];if(!q.d&&!q.est){toast('اكتب الوقت المتوقع الأول');OP['t'+kpath(id,i,j)]=true;draw();return}q.d=!q.d;q.on=q.d?ymd(NOW()):null;if(q.d)tmStopFor(id,i,j);kidSync(it,s);save();draw()}
+function togKid(id,i,j){const it=find(id),s=it.subs[i],q=s.c[j];q.d=!q.d;q.on=q.d?ymd(NOW()):null;if(q.d)tmStopFor(id,i,j);kidSync(it,s);save();draw()}
 function delKid(id,i,j){const it=find(id),s=it.subs[i];tmStopFor(id,i,j);s.c.splice(j,1);tmShift(id,i,j);if(s.c.length)kidSync(it,s);save();tmSync();draw()}
 function kidsHtml(it,s,i){const k='k'+it.id+':'+i,open=OP[k]||(s.c&&s.c.length);if(!open)return'';
  return `<div class="kids">${(s.c||[]).map((q,j)=>`<div class="sb ${q.d?'d':''}"><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="stx" onclick="editKid('${it.id}',${i},${j})">${esc(q.t)}</span><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`).join('')}${(!(s.c||[]).length||OP['ka'+it.id+':'+i])?`<div class="sb"><input type="text" data-k="${it.id}:${i}" placeholder="اكتب المهمة الصغيرة واضغط Enter" onkeydown="if(event.key==='Enter')addKid('${it.id}',${i},this)"></div>`:''}</div>`}
@@ -468,11 +468,11 @@ function urg(it){
  if(cap<=1||slack<0||(a>0&&a>=cap)||(a>0&&cap<=2))lv=2;
  else if(a>0||slack<=0||(cap<=2&&!started))lv=1;
  return{lv,R,slack,started}}
-function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.lv]}<span>${UGL[u.lv]}</span>${it.pt?'<span class="pn">نمط</span>':''}${rmTag(it)}</div>`:''}
+function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.lv]}<span>${UGL[u.lv]}</span>${it.pt?'<span class="pn">نمط</span>':''}${rmTag(it)}</div>`:(RMS[it.id]!=null?`<div class="ug">${rmTag(it)}</div>`:'')}
 function dyHtml(it){const n=diff(prs(it.due),mid(NOW())),ex=it.type==='exam';
  return n<0?'<span class="dy">فات</span>':n===0?'<span class="dy">النهاردة</span>':(ex&&n===1)?'<span class="dy">آخر يوم</span>':n===1?'<span class="dy">بكرة</span>':`<span class="dy"><b>${n}</b> أيام</span>`}
 function boxHtml(it,key,tag,subs,tot,dn,st){
- return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}${xdChip(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
+ return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}${xdChip(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
 function card(it,far){
  const T=mid(NOW()),n=diff(prs(it.due),T),l=lbl(n),ex=it.type==='exam',st=it.big?' ++':'';
  const a=ex?acc(it):0;
@@ -1023,7 +1023,7 @@ function firstStart(d){const T0=S.tt;for(let r=0;r<T0.n;r++){const id=T0.c[d+'-'
 function schoolNow(T,nm){try{const d=T.getDay(),a=firstStart(d),b=lastEnd(d);return a!=null&&b!=null&&nm>=a&&nm<b}catch(e){return false}}
 function notifPayload(force){const T=mid(NOW()),ty=ymd(T);const w=n=>n<=0?'النهاردة':n===1?'بكرة':n===2?'بعد يومين':'بعد '+n+' أيام';
  const all=S.items.filter(i=>!i.m&&!i.done).map(i=>({n:diff(prs(i.due),T),t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),d:DN[prs(i.due).getDay()],ty:i.type})).sort((a,b)=>a.n-b.n).map(x=>({t:x.t,w:w(x.n)+' · '+x.d,ty:x.ty}));
- const nm0=nowMin(),inWin=nm0<parseClock(S.al.bed||'22:00');let tk=(inWin||force)?todayTasks():[];if(T.getDay()===RD())tk=tk.filter(x=>{const q=find(x.id);return q&&(q.xd||[]).indexOf(ty)>=0});tk=tk.map(x=>{const q=find(x.id);return q?Object.assign({},x,{dl:diff(prs(q.due),T)}):x});
+ const nm0=nowMin(),inWin=nm0<parseClock(S.al.bed||'22:00');let tk=(inWin||force)?todayTasks():[];if(T.getDay()===RD())tk=tk.filter(x=>{const q=find(x.id);return q&&(q.xd||[]).indexOf(ty)>=0});{const rx=(S.rmEx&&S.rmEx[ty])||[];if(rx.length)tk=tk.filter(x=>rx.indexOf(x.id)<0)}tk=tk.map(x=>{const q=find(x.id);return q?Object.assign({},x,{dl:diff(prs(q.due),T)}):x});
  const hush=!force&&(S.al.ntOff===ty||schoolNow(T,nm0));
  return{tasks:hush?[]:tk,hush,all,rest:T.getDay()===RD()&&!tk.length,nm:S.al.ntMode||'g',dn:S.items.filter(i=>i.done===ty).length}}
 function editDlg(t,val,ok,del){const o=document.createElement('div');o.id='edOv';o.className='ov';o.style.cssText='align-items:center;z-index:99';
@@ -1072,7 +1072,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=65;
+const APP_VER=66;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1361,7 +1361,7 @@ function tmPartEst(s){return s.est||(s.c||[]).reduce((a,q)=>a+(q.est||0),0)}
 function tmTaskMs(it){let t=tmElapsed(it);it.subs.forEach(s=>{t+=tmPartMs(s)});return t}
 const isRun=(id,i,j)=>!!S.run&&S.run.id===id&&S.run.i===(i==null?null:i)&&S.run.j===(j==null?null:j);
 function tmTogP(id,i,j){const k='t'+kpath(id,i,j);OP[k]=!OP[k];draw()}
-function tmEst(id,i,j,box){const o=tmGet(id,i,j);if(!o)return;const q=box.querySelectorAll('input.hm');o.est=Math.min(1439,(Math.max(0,+q[0].value||0))*60+Math.max(0,+q[1].value||0));save();try{const it=find(id),e=tmSumEst(it);document.querySelectorAll('.tsum[data-ts="'+id+'"]').forEach(x=>{x.innerHTML=e?hm(e):'—'})}catch(e){}}
+function tmEst(id,i,j,box){const o=tmGet(id,i,j);if(!o)return;const q=box.querySelectorAll('input.hm');o.est=Math.min(1439,(Math.max(0,+q[0].value||0))*60+Math.max(0,+q[1].value||0));save();try{rmPop(id)}catch(e){}try{const it=find(id),e=tmSumEst(it);document.querySelectorAll('.tsum[data-ts="'+id+'"]').forEach(x=>{x.innerHTML=e?hm(e):'—'})}catch(e){}}
 function tmSumEst(it){return it.subs.reduce((a,s)=>a+tmPartEst(s),0)}
 function brMs(it){return (S.brl||[]).filter(x=>x.task===it.title).reduce((a,x)=>a+x.ms,0)}
 function brTog(id){const it=find(id);if(!it)return;it.brOn=!it.brOn;save();draw()}
@@ -1486,10 +1486,15 @@ function trExt(m){m=Math.round(m);if(!(m>0)||m>240){toast('اكتب دقايق �
  chRun(ov,qs,'عشان تزوّد الوقت',()=>{ov.remove();ringOn(false);const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}if(v)v.remove();save();tmSync();draw();trDraw()},()=>{})}
 /* وقت متبقي */
 function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=Math.max(nm,st);if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed,pre:nm<st}}
+let rmPT=0;
+function rmPop(id){const i=rmInfo();if(!i||i.rem<=0)return;const it=find(id);if(!it)return;rmCalc();const mine=tmSumEst(it)||0,ty=ymd(mid(NOW())),ex=(S.rmEx&&S.rmEx[ty])||[];const left=i.rem-mine,others=Object.keys(RMS).filter(k=>k!==id&&RMS[k]>=0),ws=others.reduce((a,k)=>a+RMS[k],0);
+ let el=$('rmPop');if(!el){el=document.createElement('div');el.id='rmPop';el.style.cssText='position:fixed;left:8px;right:8px;bottom:12px;z-index:97;background:var(--sf);color:var(--tx);border:1.5px solid #0e7490;border-radius:14px;padding:10px 12px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.35)';document.body.appendChild(el)}
+ el.innerHTML=`⏳ باقي لك لحد النوم: <b>${fmtRm(i.rem)}</b><br>المهمة دي: <b>${fmtRm(mine)}</b> ← يفضل: <b style="color:${left<0?'#dc2626':'#16a34a'}">${left<0?'ناقص '+fmtRm(-left):fmtRm(left)}</b>`+(others.length&&left>0?`<br>للباقي (${others.length} مهام): ~${fmtRm(left/others.length)} للواحدة تقريباً`:'');
+ clearTimeout(rmPT);rmPT=setTimeout(()=>{const e=$('rmPop');if(e)e.remove()},5500)}
 function fmtRm(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),x=m%60;return h?(x?h+'س '+x+'د':h+'س'):x+'د'}
 function rmBar(){const i=rmInfo();if(!i)return'';return `<div class="rmb">⏳ ${i.rem>0?'فاضل لك <b>'+fmtRm(i.rem)+'</b>'+(i.pre?' (من وقت الرنة)':'')+' لحد النوم':'وقت النوم قرب أو جه'}</div>`}
 let RMS={};
-function rmCalc(){RMS={};const i=rmInfo();if(!i||i.rem<=0)return;const T=mid(NOW()),ty=ymd(T),ex=(S.rmEx&&S.rmEx[ty])||[];const ls=S.items.filter(x=>!x.m&&!x.done&&vis(x,T)),w=x=>{const u=urg(x);return u?(u.lv===2?3:u.lv===1?2:1):1};let sum=0;ls.forEach(x=>{if(ex.indexOf(x.id)<0)sum+=w(x)});ls.forEach(x=>{RMS[x.id]=ex.indexOf(x.id)>=0?-1:(sum?Math.round(i.rem*w(x)/sum):0)})}
+function rmCalc(){RMS={};const i=rmInfo();const T=mid(NOW()),ty=ymd(T),ex=(S.rmEx&&S.rmEx[ty])||[];if(!i||i.rem<=0){ex.forEach(id=>{RMS[id]=-1});return}const ls=S.items.filter(x=>!x.m&&!x.done&&vis(x,T)&&(T.getDay()!==RD()||diff(prs(x.due),T)<=0||acc(x)>0||(x.xd||[]).indexOf(ty)>=0)),w=x=>{const u=urg(x);return u?(u.lv===2?3:u.lv===1?2:1):1};let sum=0;ls.forEach(x=>{if(ex.indexOf(x.id)<0)sum+=w(x)});ls.forEach(x=>{RMS[x.id]=ex.indexOf(x.id)>=0?-1:(sum?Math.round(i.rem*w(x)/sum):0)})}
 function rmTog(id){S.rmEx=S.rmEx||{};const ty=ymd(NOW()),a=S.rmEx[ty]=S.rmEx[ty]||[],k=a.indexOf(id);if(k>=0)a.splice(k,1);else a.push(id);save();draw()}
 function rmTag(it){const v=RMS[it.id];if(v==null)return'';return `<span class="pn" style="margin-right:auto;background:rgba(14,116,144,.15);color:#0e7490">⏳ ${v<0?'مستثنى':'~'+fmtRm(v)}</span><button class="rx" onclick="event.stopPropagation();rmTog('${it.id}')" aria-label="استثناء">⊘</button>`}
 /* غابة */

@@ -552,7 +552,7 @@ public class OverlayUi {
                     try {
                         if (!"__test".equals(pkg)) {
                         AppWatch.NU.put(pkg, Long.valueOf(System.currentTimeMillis() + dur * 60000L));
-                        AppWatch.guardUntil = System.currentTimeMillis() + 6000L;
+                        AppWatch.guardUntil = System.currentTimeMillis() + 8000L;
                         Intent s = new Intent(ctx, AppWatch.class);
                         s.setAction("COMMIT");
                         s.putExtra("p", pkg);

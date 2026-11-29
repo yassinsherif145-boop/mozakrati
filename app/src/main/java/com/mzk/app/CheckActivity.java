@@ -176,6 +176,8 @@ public class CheckActivity extends Activity {
                 s.putExtra("n", name);
                 s.putExtra("w", w);
                 s.putExtra("u", target());
+                AppWatch.NU.put(pkg, Long.valueOf(target()));
+                AppWatch.guardUntil = System.currentTimeMillis() + 8000L;
                 try {
                     startService(s);
                 } catch (Exception e) {
