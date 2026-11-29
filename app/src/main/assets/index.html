@@ -99,7 +99,7 @@ details.wr{margin:0;border:1px solid var(--ln);border-top:0;background:var(--sf)
 .cd.fu{background:transparent;border:2px dashed var(--ln)}
 .cd.td{outline:3px solid var(--ac)}
 .cd.lg{box-shadow:inset 0 0 0 3px var(--tx)}.cd.lo{background:#16a34a;color:#fff}.cd.lx{background:#ef4444;color:#fff}.cd.ab{background:rgba(239,68,68,.16);color:#b91c1c}
-.cg>*{min-width:0}.wc .cg{gap:4px}.wc .cd{font-size:15px}.ctab{display:flex;gap:6px;margin:8px 0}.ctab .ch{padding:4px 12px;font-size:12px}
+.cg>*{min-width:0}.wc .cg{gap:4px}.wc .cd{font-size:15px}.rmb{background:rgba(14,116,144,.12);color:#0e7490;border-radius:10px;padding:6px 12px;font-size:13px;margin:6px 0}.rx{border:0;background:none;color:var(--mu);font-size:15px;padding:0 4px}.ctab{display:flex;gap:6px;margin:8px 0}.ctab .ch{padding:4px 12px;font-size:12px}
 .tt td{height:46px;min-width:84px;cursor:pointer;padding:3px}
 .tb2{border-radius:8px;color:#fff;padding:5px 7px;font-size:13px;font-weight:700;cursor:grab}
 .tb2 .x{margin-right:8px;cursor:pointer;opacity:.85}
@@ -357,7 +357,7 @@ textarea.ag{overflow:hidden;resize:none}
 <details id="wkBot"><summary>السجل الأسبوعي</summary><div id="wkBotBody"></div></details>
 <details id="yrBot"><summary>السنوي والشهري</summary><div id="yrBody"></div><div id="moBody"></div></details>
 <div id="calBlock" hidden></div>
-<div id="calBtnW" style="display:flex;justify-content:flex-end;margin:24px 0 8px"><button class="ch" id="calBtn" onclick="calV=!calV;draw()">التقويم</button></div>
+<div id="calBtnW" style="display:flex;justify-content:flex-end;margin:24px 0 8px"><button class="ch" onclick="forOpen()" style="margin-left:8px">🌲 الغابة</button><button class="ch" id="calBtn" onclick="calV=!calV;draw()">التقويم</button></div>
 </div>
 </main>
 <script>
@@ -468,7 +468,7 @@ function urg(it){
  if(cap<=1||slack<0||(a>0&&a>=cap)||(a>0&&cap<=2))lv=2;
  else if(a>0||slack<=0||(cap<=2&&!started))lv=1;
  return{lv,R,slack,started}}
-function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.lv]}<span>${UGL[u.lv]}</span>${it.pt?'<span class="pn">نمط</span>':''}</div>`:''}
+function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.lv]}<span>${UGL[u.lv]}</span>${it.pt?'<span class="pn">نمط</span>':''}${rmTag(it)}</div>`:''}
 function dyHtml(it){const n=diff(prs(it.due),mid(NOW())),ex=it.type==='exam';
  return n<0?'<span class="dy">فات</span>':n===0?'<span class="dy">النهاردة</span>':(ex&&n===1)?'<span class="dy">آخر يوم</span>':n===1?'<span class="dy">بكرة</span>':`<span class="dy"><b>${n}</b> أيام</span>`}
 function boxHtml(it,key,tag,subs,tot,dn,st){
@@ -1072,7 +1072,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=63;
+const APP_VER=64;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1164,7 +1164,7 @@ function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[]},now=Date.now()
  return out}
 function nativeSync(){try{if(window.Android&&!TM){if(Android.setTasks)Android.setTasks(JSON.stringify(notifPayload()));if(Android.setSchedule)Android.setSchedule(JSON.stringify(scheduleList()));tmSync();wtSync()}}catch(e){}}
 function draw(){
- tmClean();const T=mid(NOW()),ty=ymd(T);sweep(T);if(S.stopPend&&!$('tsOv'))setTimeout(tmStop,300);setTimeout(patAsk,400);setTimeout(yEnd,700);
+ tmClean();rmCalc();const T=mid(NOW()),ty=ymd(T);sweep(T);if(S.stopPend&&!$('tsOv'))setTimeout(tmStop,300);setTimeout(patAsk,400);setTimeout(yEnd,700);
  $('dt').textContent=DN[T.getDay()]+' '+fd(ty);
  const list=S.items.filter(i=>!i.m&&vis(i,T)&&(!i.done||i.done===ty)&&(T.getDay()!==RD()||i.done||diff(prs(i.due),T)<=0||acc(i)>0||(i.xd||[]).indexOf(ymd(T))>=0)).sort((a,b)=>(!!a.done-!!b.done)||((urg(b)||{lv:0}).lv-(urg(a)||{lv:0}).lv)||diff(prs(a.due),prs(b.due))||(a.type==='exam'?-1:1));
  const pend=list.filter(i=>!i.done&&i.np!=='d'),dn=list.length-pend.length,mt=S.items.filter(i=>i.m&&i.mday===ty).map(i=>({id:i.id,t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),cat:i.type})),tot=list.length+mt.length;
@@ -1179,7 +1179,7 @@ function draw(){
  $('up').innerHTML=far.map(i=>card(i,true)).join('')||'<div class="tg">فاضي</div>';
  $('upl').textContent='القادم ('+far.length+')';
  $('types').innerHTML=[['hw','واجب (compito)'],['exam','امتحان (verifica)']].map(([k,v])=>`<button class="ch ${type===k?'on':''}" onclick="setType('${k}')">${v}</button>`).join('');
- $('bk').innerHTML=runBanner()+brkBanner();
+ $('bk').innerHTML=runBanner()+brkBanner()+rmBar();
  $('tm').innerHTML=TM?`<div style="background:#7c3aed;color:#fff;border-radius:10px;padding:8px 12px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>🧪 وضع التجربة</b><span>التاريخ:</span><input type="date" value="${FAKE}" onchange="fakeSet(this.value)" style="flex:none"><button class="ch" style="background:#fff;color:#4c1d95" onclick="fakeNext()">+ يوم</button><button class="ch" style="background:#fff;color:#4c1d95" onclick="exitTest()">خروج</button></div>`:'';
  $('sqb').hidden=!(type==='hw'||(type==='exam'&&Object.keys(S.exLead||{}).length>0));$('dtb').hidden=type!=='exam';dateBtn();subjBtn();
  if(!TM&&S.al.on&&S.al.warn!==false&&hr()>=S.al.cut&&S.wd!==ty&&examsWeek().some(i=>acc(i)>0)){S.wd=ty;save();showWarn()}
@@ -1353,7 +1353,7 @@ const kpath=(id,i,j)=>id+'|'+(i==null?'':i)+'|'+(j==null?'':j);
 function tmGet(id,i,j){const it=find(id);if(!it)return null;if(i==null)return it;const s=it.subs[i];if(!s)return null;if(j==null)return s;return (s.c||[])[j]||null}
 const fmtRem=ms=>ms>=0?fmtMS(ms):'+'+fmtMS(-ms);
 const brkLen=()=>Math.max(1,S.al.brkLen||15)*60000;
-const tmRem=o=>o&&o.est>0?o.est*60000-tmElapsed(o):null;
+const tmRem=o=>o&&o.est>0?(o.est+(o.xt||0))*60000-tmElapsed(o):null;
 const tmTxt=o=>{const r=tmRem(o);return r==null?fmtMS(tmElapsed(o)):fmtRem(r)};
 function tmElapsed(o){return (o.ac||0)+(o.ts?Date.now()-o.ts:0)}
 function tmPartMs(s){let t=tmElapsed(s);(s.c||[]).forEach(q=>{t+=tmElapsed(q)});return t}
@@ -1376,12 +1376,12 @@ function tmStart(id,i,j){const o=tmGet(id,i,j);if(!o)return;
  if(S.pz){pzShow();return}
  if(S.brk)tmEndBreak();
  if(S.run)tmPauseSilent();
- if(o.ss==null){o.ss=o.ac||0;o.s0=Date.now()}o.ts=Date.now();S.run={id,i:i==null?null:i,j:j==null?null:j};save();tmSync();draw()}
+ if(o.ss==null){o.ss=o.ac||0;o.s0=Date.now()}o.ts=Date.now();S.run={id,i:i==null?null:i,j:j==null?null:j};trEns();save();tmSync();draw();trOpen()}
 function tmPauseSilent(){const r=S.run;if(!r)return;const o=tmGet(r.id,r.i,r.j);if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}S.run=null}
 function tmPause(){const r=S.run;if(!r)return;tmPauseSilent();S.pz={id:r.id,i:r.i,j:r.j};save();tmSync();pzShow();draw()}
 const brkMs=b=>(b.pzAt||Date.now())-b.t0;const brkTxt=b=>fmtMS(brkMs(b));
 function brkTog(){const b=S.brk;if(!b)return;if(b.pzAt){b.t0+=Date.now()-b.pzAt;b.pzAt=null}else b.pzAt=Date.now();save();draw()}
-function tmEndBreak(){const b=S.brk;if(!b)return;const it=find(b.id),o=tmGet(b.id,b.i,b.j);
+function tmEndBreak(){const b=S.brk;if(!b)return;ringOn(false);const it=find(b.id),o=tmGet(b.id,b.i,b.j);
  S.brl=S.brl||[];S.brl.push({id:String(b.t0),t0:b.t0,d:ymd(NOW()),what:b.what,ms:Math.max(0,brkMs(b)),task:it?it.title:'',part:(o&&o!==it&&o.t)?o.t:''});if(S.brl.length>400)S.brl.shift();S.brk=null}
 const ENS_DEF=["Success isn't owned; it's leased, and rent is due every single day.","Well, well... if it isn't the 'one more minute' excuse, again!","Discipline is choosing between what you want now, and what you want most.","\"I'll start later,\" said the student; later never came, did it?","Don't watch the clock; do what it does: keep going, tick by tick.","Focus (n.): saying no to 100 good ideas, to say yes to one - right now!","Small steps, taken daily, beat giant leaps taken rarely; so, sit down.","It's 3:15, the tea is cold, and the exam is still coming: choose wisely."];
 function ringOn(v){window.__ringing=!!v;try{if(window.Android&&Android.ring&&S.al.ringStop!==false)Android.ring(!!v)}catch(e){}}
@@ -1396,13 +1396,13 @@ function tmStop(){const r=tmCur();if(!r){S.stopPend=0;return}if($('saOv'))return
 function stopAsk(r){const o=document.createElement('div');o.id='saOv';o.style.cssText='position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px';
  o.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:340px;width:100%;text-align:center"><div style="font-size:17px;font-weight:800;margin-bottom:6px">خلصت المهمة؟</div><div class="tg" style="margin-bottom:14px">نعم: الوقت يتسجل والمهمة تتعلّم · لا: العداد يقف من غير ما يتسجل حاجة</div><div class="row" style="justify-content:center"><button class="go" id="saY">نعم</button><button class="ch" id="saN">لا</button></div></div>';
  document.body.appendChild(o);
- $('saY').onclick=()=>{o.remove();tmStopDo(r,false);tmMarkDone(r)};
+ $('saY').onclick=()=>{o.remove();trPlant(true);tmStopDo(r,false);tmMarkDone(r)};
  $('saN').onclick=()=>{o.remove();tmStopDo(r,true)}}
 function tmMarkDone(r){const it=find(r.id);if(!it)return;try{if(r.j!=null){const q=it.subs[r.i].c[r.j];if(q&&!q.d)togKid(r.id,r.i,r.j)}else if(r.i!=null){const q=it.subs[r.i];if(q&&!q.d)togSub(r.id,r.i)}else if(!it.done)toggle(r.id)}catch(e){}}
 function tmDiscard(r){const o=tmGet(r.id,r.i,r.j);if(!o)return;if(o.ss!=null)o.ac=o.ss;o.ts=null;if(o.s0){const t=(find(r.id)||{}).title;S.brl=(S.brl||[]).filter(x=>!(x.t0>=o.s0&&x.task===t))}delete o.ss;delete o.s0}
-function tmStopDo(r,disc){r=r||tmCur();if(disc){tmPauseSilent();S.brk=null;if(r)tmDiscard(r)}else{if(S.brk)tmEndBreak();tmPauseSilent();const o=r&&tmGet(r.id,r.i,r.j);if(o){delete o.ss;delete o.s0}}S.pz=null;S.brk=null;const o=$('pzOv');if(o)o.remove();save();tmSync();nativeSync();draw();if(location.hash==='#stop'){location.hash='';nat('closeui')}}
+function tmStopDo(r,disc){r=r||tmCur();if(disc){trTick();trPlant(false);tmPauseSilent();S.brk=null;if(r)tmDiscard(r)}else{if(S.brk)tmEndBreak();tmPauseSilent();const o=r&&tmGet(r.id,r.i,r.j);if(o){delete o.ss;delete o.s0}}S.pz=null;S.brk=null;const o=$('pzOv');if(o)o.remove();save();tmSync();nativeSync();draw();if(location.hash==='#stop'){location.hash='';nat('closeui')}}
 function tmResume(){const b=S.brk;if(!b)return;const id=b.id,i=b.i,j=b.j;tmEndBreak();tmStart(id,i,j)}
-function tmStopFor(id,i,j){const o=tmGet(id,i,j);if(o){delete o.ss;delete o.s0}if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}
+function tmStopFor(id,i,j){const o=tmGet(id,i,j);if(o&&o.ts)trPlant(true);if(o){delete o.ss;delete o.s0}if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}
  if(S.run&&S.run.id===id&&S.run.i===(i==null?null:i)&&S.run.j===(j==null?null:j))S.run=null;
  if(S.pz&&S.pz.id===id&&S.pz.i===(i==null?null:i)&&S.pz.j===(j==null?null:j)){S.pz=null;const e=$('pzOv');if(e)e.remove()}
  if(S.brk&&S.brk.id===id&&S.brk.i===(i==null?null:i)&&S.brk.j===(j==null?null:j))tmEndBreak()}
@@ -1418,7 +1418,7 @@ function pzShow(){if($('pzOv'))return;const o=document.createElement('div');o.id
  o.innerHTML=`<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:18px;max-width:420px;width:100%"><div style="font-size:22px;font-weight:800;margin-bottom:10px">هتعمل إيه؟</div><textarea id="pzIn" rows="3" placeholder="اكتب هتعمل إيه" style="width:100%;font-size:18px;padding:10px;border-radius:10px" oninput="pzChk()"></textarea><button id="pzBtn" class="go" style="width:100%;margin-top:10px;font-size:18px;padding:12px" onclick="pzOk()" disabled>تم</button></div>`;
  document.body.appendChild(o)}
 function pzChk(){const b=$('pzBtn');if(b)b.disabled=($('pzIn').value||'').trim().length<2}
-function pzOk(){const v=($('pzIn').value||'').trim();if(v.length<2||!S.pz)return;S.brk={id:S.pz.id,i:S.pz.i,j:S.pz.j,what:v,t0:Date.now()};S.pz=null;save();const o=$('pzOv');if(o)o.remove();clearInterval(pzI);tmSync();if(location.hash==='#pz')nat('closeui');draw()}
+function pzOk(){const v=($('pzIn').value||'').trim();if(v.length<2||!S.pz)return;S.brk={id:S.pz.id,i:S.pz.i,j:S.pz.j,what:v,t0:Date.now(),cap:900000};S.pz=null;save();setTimeout(trOpen,50);const o=$('pzOv');if(o)o.remove();clearInterval(pzI);tmSync();if(location.hash==='#pz')nat('closeui');draw()}
 function pzCheck(){if(TM||Date.now()<TMX)return;if(S.pz&&!$('pzOv'))pzShow()}
 function pzRoute(){if(S.run)tmPause();else pzCheck()}
 function tmSync(){try{if(!window.Android||!Android.setTimer)return;
@@ -1426,8 +1426,72 @@ function tmSync(){try{if(!window.Android||!Android.setTimer)return;
  else if(S.brk)Android.setTimer(JSON.stringify({k:'break',l:S.brk.what,s:S.brk.t0,e:0,fz:S.brk.pzAt?brkMs(S.brk):-1,bub:false,sz:S.al.bubSz||'m',rp:S.al.bubRp||0,rs:S.al.ringStop!==false}));
  else Android.setTimer('');
  if(!TM&&Android.setTasks)Android.setTasks(JSON.stringify(notifPayload()))}catch(e){}}
-function runBanner(){const r=S.run;if(!r)return'';const o=tmGet(r.id,r.i,r.j),it=find(r.id);if(!o||!it)return'';return `<div class="brk"><span>شغال: ${esc(it.title)}${o!==it&&o.t?' — '+esc(o.t):''}</span><b id="rnT">${tmTxt(o)}</b><button class="ch" onclick="tmPause()">⏸ راحة</button><button class="del" onclick="tmStop()" aria-label="إلغاء">⏹</button></div>`}
-function brkBanner(){const b=S.brk;if(!b)return'';return `<div class="brk"><span>استراحة: ${esc(b.what)}</span><b id="bkT">${brkTxt(b)}</b><button class="del" onclick="brkTog()" aria-label="إيقاف العد">${b.pzAt?'▶':'⏸'}</button><button class="ch" onclick="tmResume()">استكمال</button><button class="del" onclick="tmStop()" aria-label="إلغاء">⏹</button></div>`}
+function runBanner(){const r=S.run;if(!r)return'';const o=tmGet(r.id,r.i,r.j),it=find(r.id);if(!o||!it)return'';return `<div class="brk"><span>شغال: ${esc(it.title)}${o!==it&&o.t?' — '+esc(o.t):''}</span><b id="rnT">${tmTxt(o)}</b><button class="ch" onclick="trOpen()">🌳</button><button class="ch" onclick="tmPause()">⏸ راحة</button><button class="del" onclick="tmStop()" aria-label="إلغاء">⏹</button></div>`}
+function brkBanner(){const b=S.brk;if(!b)return'';return `<div class="brk"><span>استراحة: ${esc(b.what)}</span><b id="bkT">${brkTxt(b)}</b><button class="del" onclick="brkTog()" aria-label="إيقاف العد">${b.pzAt?'▶':'⏸'}</button><button class="ch" onclick="trOpen()">🌳</button><button class="ch" onclick="tmResume()">استكمال</button><button class="del" onclick="tmStop()" aria-label="إلغاء">⏹</button></div>`}
+/* ===== شجرة + غابة + وقت متبقي ===== */
+const TREES=[{k:'round',h:130},{k:'cone',h:150},{k:'layer',h:140},{k:'bush',h:105},{k:'tall',h:120},{k:'flower',h:135},{k:'palm',h:95},{k:'autumn',h:25}];
+function trSvg(sp,p,h,dead,gold,w){
+ const T0=TREES[((sp%8)+8)%8];p=Math.max(.06,Math.min(1,p));h=Math.max(0,Math.min(1,h));
+ const th=8+36*p,ty=92-th,r=5+27*p,hue=gold?46:T0.k==='autumn'?Math.round(8+17*h):Math.round(35+(T0.h-35)*h),sat=gold?85:Math.round(30+32*h),lt=gold?52:Math.round(30+14*h);
+ const lc=`hsl(${hue},${sat}%,${lt}%)`,lc2=`hsl(${hue},${sat}%,${lt+9}%)`,tk=dead?'#6b5a4a':'#7a5230';
+ let s=`<svg viewBox="0 0 100 100" width="${w}" height="${w}"><ellipse cx="50" cy="93" rx="${14+14*p}" ry="3.5" fill="rgba(0,0,0,.18)"/><path d="M47 92 L48.5 ${ty} L51.5 ${ty} L53 92Z" fill="${tk}"/>`;
+ if(dead)s+=`<path d="M50 ${ty+6} L${50-r*.6} ${ty-r*.3} M50 ${ty+2} L${50+r*.6} ${ty-r*.5} M50 ${ty} L50 ${ty-r*.7}" stroke="${tk}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+ else if(p<.16)s+=`<ellipse cx="${50-5}" cy="${ty-2}" rx="6" ry="3" fill="${lc}" transform="rotate(-25 45 ${ty})"/><ellipse cx="${55}" cy="${ty-3}" rx="6" ry="3" fill="${lc2}" transform="rotate(25 55 ${ty})"/>`;
+ else{const k=T0.k;
+  if(k==='round'||k==='flower'||k==='autumn'){s+=`<circle cx="${50-r*.55}" cy="${ty+r*.1}" r="${r*.62}" fill="${lc2}"/><circle cx="${50+r*.55}" cy="${ty+r*.1}" r="${r*.62}" fill="${lc2}"/><circle cx="50" cy="${ty-r*.3}" r="${r}" fill="${lc}"/>`;if(k==='flower'&&p>.5)for(let i=0;i<5;i++){const a=i*1.26+.4;s+=`<circle cx="${50+Math.cos(a)*r*.7}" cy="${ty-r*.3+Math.sin(a)*r*.7}" r="2.4" fill="hsl(330,${Math.round(30+40*h)}%,72%)"/>`}}
+  else if(k==='cone'){for(let i=0;i<3;i++){const bw=r*(1.1-i*.28),by=ty+r*.3-i*r*.55,tp=by-r*.95;s+=`<polygon points="50,${tp} ${50-bw},${by} ${50+bw},${by}" fill="${i%2?lc2:lc}"/>`}}
+  else if(k==='layer'){for(let i=0;i<3;i++)s+=`<ellipse cx="50" cy="${ty+r*.2-i*r*.55}" rx="${r*(1.2-i*.28)}" ry="${r*.42}" fill="${i%2?lc2:lc}"/>`}
+  else if(k==='bush'){s+=`<ellipse cx="50" cy="${ty+r*.15}" rx="${r*1.35}" ry="${r*.8}" fill="${lc}"/><circle cx="${50-r*.7}" cy="${ty-r*.1}" r="${r*.5}" fill="${lc2}"/><circle cx="${50+r*.7}" cy="${ty-r*.1}" r="${r*.5}" fill="${lc2}"/>`}
+  else if(k==='tall'){s+=`<ellipse cx="50" cy="${ty-r*.4}" rx="${r*.65}" ry="${r*1.3}" fill="${lc}"/><ellipse cx="50" cy="${ty-r*.2}" rx="${r*.38}" ry="${r*.9}" fill="${lc2}"/>`}
+  else{for(let i=-2;i<=2;i++){const dx=i*r*.55;s+=`<path d="M50 ${ty} Q${50+dx*.6} ${ty-r*.9} ${50+dx*1.3} ${ty+r*.25}" stroke="${i%2?lc2:lc}" stroke-width="4" fill="none" stroke-linecap="round"/>`}}}
+ return s+'</svg>'}
+function trNew(need,id,tt){const l=S.tree?S.tree.sp:-1;let sp;do{sp=Math.floor(Math.random()*8)}while(sp===l);return{sp,need:Math.max(0,need||0),g:0,b:0,last:Date.now(),id:id||'',tt:tt||'',d:ymd(NOW())}}
+function trEns(){const r=S.run;if(!r)return;if(S.tree&&S.tree.d!==ymd(NOW()))S.tree=null;if(S.tree)return;const o=tmGet(r.id,r.i,r.j),it=find(r.id),rem=o?tmRem(o):0;S.tree=trNew(rem==null?0:rem,r.id,it?it.title:'')}
+const trAllow=t=>Math.max(t.g,300000);
+function trHealth(t){return t?Math.max(0,1-t.b/trAllow(t)):1}
+function trPlant(alive){const t=S.tree;if(!t)return;S.tree=null;if(t.g<30000)return;S.fst=S.fst||[];const d=ymd(NOW());
+ if(!alive){const q=S.fst.find(x=>!x.ok&&x.id===t.id&&x.d===d);if(q){q.n=(q.n||1)+1;return}}
+ S.fst.push({d,sp:t.sp,ok:!!alive,m:Math.round(t.g/60000),id:t.id,tt:t.tt,n:1});if(S.fst.length>800)S.fst.shift()}
+function trTick(){const t=S.tree;if(!t)return;const now=Date.now(),dt=Math.max(0,now-(t.last||now));t.last=now;
+ if(S.run)t.g+=dt;else if((S.brk&&!S.brk.pzAt)||S.pz)t.b+=dt;
+ if(t.b>trAllow(t)){const id=t.id,tt=t.tt,r=S.run?tmGet(S.run.id,S.run.i,S.run.j):(S.brk?tmGet(S.brk.id,S.brk.i,S.brk.j):null),rem=r?tmRem(r):0;trPlant(false);S.tree=trNew(rem==null?0:rem,id,tt);save()}}
+function trProg(){const t=S.tree;if(!t)return{p:.06,gold:false};const r=S.run||S.brk,o=r&&tmGet(r.id,r.i,r.j),over=o&&o.est>0&&tmRem(o)<=0;return{p:t.need>0?Math.min(1,t.g/t.need):1,gold:!!over||t.need===0}}
+function trOpen(){if(TM)return;if($('trOv'))return trDraw();const o=document.createElement('div');o.id='trOv';o.style.cssText='position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#0f3d2e,#1f6b4a 55%,#9bd3a8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center';document.body.appendChild(o);trDraw()}
+function trClose(){const o=$('trOv');if(o)o.remove()}
+function trDraw(){const o=$('trOv');if(!o)return;const r=S.run,b=S.brk;if(!r&&!b){trClose();return}
+ let h='';const t=S.tree,{p,gold}=trProg();
+ if(r){const x=tmGet(r.id,r.i,r.j),it=find(r.id);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,gold,190)}</div><div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${x?tmTxt(x):''}</div><div style="font-size:18px;opacity:.9">${esc(it?it.title:'')}${x&&x!==it&&x.t?' — '+esc(x.t):''}</div>${gold?'<div style="font-size:13px;background:rgba(255,200,0,.25);padding:3px 10px;border-radius:10px">وقت زيادة بيتخصم من وقت اليوم</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmPause()">⏸ استراحة</button><button class="ch" style="color:#fff;border-color:#fff" onclick="tmStop()">⏹ إيقاف</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
+ else{const cap=b.cap||900000,left=cap-brkMs(b);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,false,190)}</div><div style="font-size:15px;opacity:.9">استراحة: ${esc(b.what||'')}</div><div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${left>0?fmtMS(left):'+'+fmtMS(-left)}</div>${left<=0?'<div style="font-size:16px;background:rgba(255,120,0,.35);padding:6px 14px;border-radius:12px">الاستراحة خلصت ⏰</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmResume()">▶ استكمال</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trMore()">+15 د</button><button class="ch" style="color:#fff;border-color:#fff" onclick="brkTog()">${b.pzAt?'▶ كمّل العد':'⏸ وقف العد'}</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
+ o.innerHTML=h}
+function trMore(){const b=S.brk;if(!b)return;b.cap=(b.cap||900000)+900000;b.al=0;ringOn(false);save();trDraw()}
+function trUpd(){const o=$('trOv');if(!o)return;if(!S.run&&!S.brk){trClose();return}const t=S.tree,{p,gold}=trProg(),sv=$('trSv'),tt=$('trT');
+ if(sv){const k=Math.round(p*40)+'|'+Math.round(trHealth(t)*20)+'|'+gold+'|'+(t?t.sp:0);if(sv.dataset.k!==k){sv.dataset.k=k;sv.innerHTML=trSvg(t?t.sp:0,p,trHealth(t),false,gold&&!!S.run,190)}}
+ if(tt){if(S.run){const x=tmGet(S.run.id,S.run.i,S.run.j);if(x)tt.textContent=tmTxt(x)}else if(S.brk){const left=(S.brk.cap||900000)-brkMs(S.brk);tt.textContent=left>0?fmtMS(left):'+'+fmtMS(-left)}}}
+function trLoop(){try{trTick();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)&&!TM){b.al=1;save();ringOn(true);trOpen();trDraw()}
+ const r=S.run;if(r&&!TM){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
+ trUpd()}catch(e){}}
+function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
+ v.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';
+ document.body.appendChild(v);$('txF').onclick=()=>{v.remove();ringOn(false);tmStop()}}
+function trExt(m){m=Math.round(m);if(!(m>0)||m>240){toast('اكتب دقايق من 1 لـ 240');return}const v=$('txOv');if(v)v.style.display='none';
+ const c=CH('t'),qs=mkQsFor(c.ty,c.n,c.l,'q6'),ov=document.createElement('div');ov.id='tsOv';ov.style.cssText='position:fixed;inset:0;z-index:99;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow:auto';document.body.appendChild(ov);
+ chRun(ov,qs,'عشان تزوّد الوقت',()=>{ov.remove();ringOn(false);const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}if(v)v.remove();save();tmSync();draw();trDraw()},()=>{})}
+/* وقت متبقي */
+function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=Math.max(nm,st);if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed,pre:nm<st}}
+function fmtRm(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),x=m%60;return h?(x?h+'س '+x+'د':h+'س'):x+'د'}
+function rmBar(){const i=rmInfo();if(!i)return'';return `<div class="rmb">⏳ ${i.rem>0?'فاضل لك <b>'+fmtRm(i.rem)+'</b>'+(i.pre?' (من وقت الرنة)':'')+' لحد النوم':'وقت النوم قرب أو جه'}</div>`}
+let RMS={};
+function rmCalc(){RMS={};const i=rmInfo();if(!i||i.rem<=0)return;const T=mid(NOW()),ty=ymd(T),ex=(S.rmEx&&S.rmEx[ty])||[];const ls=S.items.filter(x=>!x.m&&!x.done&&vis(x,T)),w=x=>{const u=urg(x);return u?(u.lv===2?3:u.lv===1?2:1):1};let sum=0;ls.forEach(x=>{if(ex.indexOf(x.id)<0)sum+=w(x)});ls.forEach(x=>{RMS[x.id]=ex.indexOf(x.id)>=0?-1:(sum?Math.round(i.rem*w(x)/sum):0)})}
+function rmTog(id){S.rmEx=S.rmEx||{};const ty=ymd(NOW()),a=S.rmEx[ty]=S.rmEx[ty]||[],k=a.indexOf(id);if(k>=0)a.splice(k,1);else a.push(id);save();draw()}
+function rmTag(it){const v=RMS[it.id];if(v==null)return'';return `<span class="pn" style="margin-right:auto;background:rgba(14,116,144,.15);color:#0e7490">⏳ ${v<0?'مستثنى':'~'+fmtRm(v)}</span><button class="rx" onclick="event.stopPropagation();rmTog('${it.id}')" aria-label="استثناء">⊘</button>`}
+/* غابة */
+function forOpen(){const o=document.createElement('div');o.id='foOv';o.style.cssText='position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--tx);overflow:auto;padding:14px';const f=(S.fst||[]).slice().reverse(),al=f.filter(x=>x.ok).length,de=f.filter(x=>!x.ok).reduce((a,x)=>a+(x.n||1),0),days={};f.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});
+ let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">🌲 الغابة</b><button class="go" onclick="document.getElementById('foOv').remove()">تم</button></div><div class="tg" style="margin:8px 0">🌳 ${al} شجرة عايشة · 🥀 ${de} ماتت</div>`;
+ if(!f.length)h+='<div class="tg">لسه مفيش أشجار. ابدأ عداد وخلّص مهمة.</div>';
+ Object.keys(days).sort().reverse().forEach(d=>{h+=`<div style="margin:10px 0 4px;font-weight:700">${fd(d)}</div><div style="display:flex;flex-wrap:wrap;gap:2px">${days[d].map(x=>`<div title="${esc(x.tt||'')} · ${x.m}د" style="text-align:center">${trSvg(x.sp,Math.min(1,.35+x.m/60),x.ok?1:0,!x.ok,false,x.ok?54:40)}</div>`).join('')}</div>`});
+ o.innerHTML=h;document.body.appendChild(o)}
+
+setInterval(trLoop,1000);
 setInterval(()=>{document.querySelectorAll('[data-tm]').forEach(e=>{const p=e.dataset.tm.split('|'),o=tmGet(p[0],p[1]===''?null:+p[1],p[2]===''?null:+p[2]);if(o)e.textContent=tmTxt(o)});
  const b=S.brk,e=$('bkT');if(b&&e)e.textContent=brkTxt(b);const r=S.run,e2=$('rnT');if(r&&e2){const o=tmGet(r.id,r.i,r.j);if(o)e2.textContent=tmTxt(o)}},1000);
 /* ===================== weekly: times, breaks, apps ===================== */
