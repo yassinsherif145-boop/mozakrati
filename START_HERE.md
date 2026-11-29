@@ -244,3 +244,7 @@ Cards/parts/sub-parts, big hw split, exam auto slots, keywords, per-subject exam
 - تذكير الأسباب صامت تماماً (القناة بدون صوت/اهتزاز)
 - AppWatch: حماية من تكرار السؤال بعد التحدي (CheckActivity كمان)
 Next release = 67
+
+## v67
+- حساب الوقت المتبقي بيتعمل على نفس الكروت المعروضة بالظبط (الواجب مش بيطلع من الحساب)
+Next release = 68

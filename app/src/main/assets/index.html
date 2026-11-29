@@ -1072,7 +1072,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=66;
+const APP_VER=67;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1167,7 +1167,7 @@ function draw(){
  tmClean();rmCalc();const T=mid(NOW()),ty=ymd(T);sweep(T);if(S.stopPend&&!$('tsOv'))setTimeout(tmStop,300);setTimeout(patAsk,400);setTimeout(yEnd,700);
  $('dt').textContent=DN[T.getDay()]+' '+fd(ty);
  const list=S.items.filter(i=>!i.m&&vis(i,T)&&(!i.done||i.done===ty)&&(T.getDay()!==RD()||i.done||diff(prs(i.due),T)<=0||acc(i)>0||(i.xd||[]).indexOf(ymd(T))>=0)).sort((a,b)=>(!!a.done-!!b.done)||((urg(b)||{lv:0}).lv-(urg(a)||{lv:0}).lv)||diff(prs(a.due),prs(b.due))||(a.type==='exam'?-1:1));
- const pend=list.filter(i=>!i.done&&i.np!=='d'),dn=list.length-pend.length,mt=S.items.filter(i=>i.m&&i.mday===ty).map(i=>({id:i.id,t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),cat:i.type})),tot=list.length+mt.length;
+ rmCalc(list.filter(i=>!i.done));const pend=list.filter(i=>!i.done&&i.np!=='d'),dn=list.length-pend.length,mt=S.items.filter(i=>i.m&&i.mday===ty).map(i=>({id:i.id,t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),cat:i.type})),tot=list.length+mt.length;
  const lg=logToday(pend,dn,T,ty,{p:mt,d:[]}),sc=tot?Math.round(dn/tot*100)/10:0;
  let h=T.getDay()===RD()?`<div class="ok" style="color:var(--mu);padding:8px">${DN[T.getDay()]} راحة</div>`:'';
  if(tot){h+=`<div class="scr"><span class="sc10" dir="ltr">${sc}/10</span><span class="tg">خلصت ${dn} من ${tot}</span>${lg&&lg.st?`<span class="stc"><i>${'★'.repeat(Math.min(lg.st,10))}</i></span>`:''}</div><div class="bar"><i style="width:${dn/tot*100}%;background:${scCol(sc)}"></i></div>${dn===tot?`<div class="ok" style="padding:6px">🎉 خلصت كل قايمة النهاردة${lg&&lg.st?' ومعاها نجوم من الإضافية':''}</div>`:''}`+'<div class="cgrid">'+list.map(i=>card(i)).join('')+'</div>'}
@@ -1494,7 +1494,7 @@ function rmPop(id){const i=rmInfo();if(!i||i.rem<=0)return;const it=find(id);if(
 function fmtRm(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),x=m%60;return h?(x?h+'س '+x+'د':h+'س'):x+'د'}
 function rmBar(){const i=rmInfo();if(!i)return'';return `<div class="rmb">⏳ ${i.rem>0?'فاضل لك <b>'+fmtRm(i.rem)+'</b>'+(i.pre?' (من وقت الرنة)':'')+' لحد النوم':'وقت النوم قرب أو جه'}</div>`}
 let RMS={};
-function rmCalc(){RMS={};const i=rmInfo();const T=mid(NOW()),ty=ymd(T),ex=(S.rmEx&&S.rmEx[ty])||[];if(!i||i.rem<=0){ex.forEach(id=>{RMS[id]=-1});return}const ls=S.items.filter(x=>!x.m&&!x.done&&vis(x,T)&&(T.getDay()!==RD()||diff(prs(x.due),T)<=0||acc(x)>0||(x.xd||[]).indexOf(ty)>=0)),w=x=>{const u=urg(x);return u?(u.lv===2?3:u.lv===1?2:1):1};let sum=0;ls.forEach(x=>{if(ex.indexOf(x.id)<0)sum+=w(x)});ls.forEach(x=>{RMS[x.id]=ex.indexOf(x.id)>=0?-1:(sum?Math.round(i.rem*w(x)/sum):0)})}
+function rmCalc(L){RMS={};const i=rmInfo();const T=mid(NOW()),ty=ymd(T),ex=(S.rmEx&&S.rmEx[ty])||[];if(!i||i.rem<=0){ex.forEach(id=>{RMS[id]=-1});return}const ls=L||S.items.filter(x=>!x.m&&!x.done&&vis(x,T)&&(T.getDay()!==RD()||diff(prs(x.due),T)<=0||acc(x)>0||(x.xd||[]).indexOf(ty)>=0)),w=x=>{const u=urg(x);return u?(u.lv===2?3:u.lv===1?2:1):1};let sum=0;ls.forEach(x=>{if(ex.indexOf(x.id)<0)sum+=w(x)});ls.forEach(x=>{RMS[x.id]=ex.indexOf(x.id)>=0?-1:(sum?Math.round(i.rem*w(x)/sum):0)})}
 function rmTog(id){S.rmEx=S.rmEx||{};const ty=ymd(NOW()),a=S.rmEx[ty]=S.rmEx[ty]||[],k=a.indexOf(id);if(k>=0)a.splice(k,1);else a.push(id);save();draw()}
 function rmTag(it){const v=RMS[it.id];if(v==null)return'';return `<span class="pn" style="margin-right:auto;background:rgba(14,116,144,.15);color:#0e7490">⏳ ${v<0?'مستثنى':'~'+fmtRm(v)}</span><button class="rx" onclick="event.stopPropagation();rmTog('${it.id}')" aria-label="استثناء">⊘</button>`}
 /* غابة */
