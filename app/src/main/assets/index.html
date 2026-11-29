@@ -1072,7 +1072,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=64;
+const APP_VER=65;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1376,7 +1376,7 @@ function tmStart(id,i,j){const o=tmGet(id,i,j);if(!o)return;
  if(S.pz){pzShow();return}
  if(S.brk)tmEndBreak();
  if(S.run)tmPauseSilent();
- if(o.ss==null){o.ss=o.ac||0;o.s0=Date.now()}o.ts=Date.now();S.run={id,i:i==null?null:i,j:j==null?null:j};trEns();save();tmSync();draw();trOpen()}
+ if(o.ss==null){o.ss=o.ac||0;o.s0=Date.now()}o.ts=Date.now();S.run={id,i:i==null?null:i,j:j==null?null:j};trEns(id);save();tmSync();draw();trOpen()}
 function tmPauseSilent(){const r=S.run;if(!r)return;const o=tmGet(r.id,r.i,r.j);if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}S.run=null}
 function tmPause(){const r=S.run;if(!r)return;tmPauseSilent();S.pz={id:r.id,i:r.i,j:r.j};save();tmSync();pzShow();draw()}
 const brkMs=b=>(b.pzAt||Date.now())-b.t0;const brkTxt=b=>fmtMS(brkMs(b));
@@ -1396,13 +1396,13 @@ function tmStop(){const r=tmCur();if(!r){S.stopPend=0;return}if($('saOv'))return
 function stopAsk(r){const o=document.createElement('div');o.id='saOv';o.style.cssText='position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px';
  o.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:340px;width:100%;text-align:center"><div style="font-size:17px;font-weight:800;margin-bottom:6px">خلصت المهمة؟</div><div class="tg" style="margin-bottom:14px">نعم: الوقت يتسجل والمهمة تتعلّم · لا: العداد يقف من غير ما يتسجل حاجة</div><div class="row" style="justify-content:center"><button class="go" id="saY">نعم</button><button class="ch" id="saN">لا</button></div></div>';
  document.body.appendChild(o);
- $('saY').onclick=()=>{o.remove();trPlant(true);tmStopDo(r,false);tmMarkDone(r)};
+ $('saY').onclick=()=>{o.remove();tmStopDo(r,false);tmMarkDone(r);trSweep()};
  $('saN').onclick=()=>{o.remove();tmStopDo(r,true)}}
 function tmMarkDone(r){const it=find(r.id);if(!it)return;try{if(r.j!=null){const q=it.subs[r.i].c[r.j];if(q&&!q.d)togKid(r.id,r.i,r.j)}else if(r.i!=null){const q=it.subs[r.i];if(q&&!q.d)togSub(r.id,r.i)}else if(!it.done)toggle(r.id)}catch(e){}}
 function tmDiscard(r){const o=tmGet(r.id,r.i,r.j);if(!o)return;if(o.ss!=null)o.ac=o.ss;o.ts=null;if(o.s0){const t=(find(r.id)||{}).title;S.brl=(S.brl||[]).filter(x=>!(x.t0>=o.s0&&x.task===t))}delete o.ss;delete o.s0}
-function tmStopDo(r,disc){r=r||tmCur();if(disc){trTick();trPlant(false);tmPauseSilent();S.brk=null;if(r)tmDiscard(r)}else{if(S.brk)tmEndBreak();tmPauseSilent();const o=r&&tmGet(r.id,r.i,r.j);if(o){delete o.ss;delete o.s0}}S.pz=null;S.brk=null;const o=$('pzOv');if(o)o.remove();save();tmSync();nativeSync();draw();if(location.hash==='#stop'){location.hash='';nat('closeui')}}
+function tmStopDo(r,disc){r=r||tmCur();if(disc){trTick();const tr0=r&&S.trees&&S.trees[r.id];if(tr0&&tr0.g>=60000)trPlant(r.id,false);tmPauseSilent();S.brk=null;if(r)tmDiscard(r)}else{if(S.brk)tmEndBreak();tmPauseSilent();const o=r&&tmGet(r.id,r.i,r.j);if(o){delete o.ss;delete o.s0}}S.pz=null;S.brk=null;const o=$('pzOv');if(o)o.remove();save();tmSync();nativeSync();draw();if(location.hash==='#stop'){location.hash='';nat('closeui')}}
 function tmResume(){const b=S.brk;if(!b)return;const id=b.id,i=b.i,j=b.j;tmEndBreak();tmStart(id,i,j)}
-function tmStopFor(id,i,j){const o=tmGet(id,i,j);if(o&&o.ts)trPlant(true);if(o){delete o.ss;delete o.s0}if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}
+function tmStopFor(id,i,j){const o=tmGet(id,i,j);if(o){delete o.ss;delete o.s0}if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}
  if(S.run&&S.run.id===id&&S.run.i===(i==null?null:i)&&S.run.j===(j==null?null:j))S.run=null;
  if(S.pz&&S.pz.id===id&&S.pz.i===(i==null?null:i)&&S.pz.j===(j==null?null:j)){S.pz=null;const e=$('pzOv');if(e)e.remove()}
  if(S.brk&&S.brk.id===id&&S.brk.i===(i==null?null:i)&&S.brk.j===(j==null?null:j))tmEndBreak()}
@@ -1445,29 +1445,37 @@ function trSvg(sp,p,h,dead,gold,w){
   else if(k==='tall'){s+=`<ellipse cx="50" cy="${ty-r*.4}" rx="${r*.65}" ry="${r*1.3}" fill="${lc}"/><ellipse cx="50" cy="${ty-r*.2}" rx="${r*.38}" ry="${r*.9}" fill="${lc2}"/>`}
   else{for(let i=-2;i<=2;i++){const dx=i*r*.55;s+=`<path d="M50 ${ty} Q${50+dx*.6} ${ty-r*.9} ${50+dx*1.3} ${ty+r*.25}" stroke="${i%2?lc2:lc}" stroke-width="4" fill="none" stroke-linecap="round"/>`}}}
  return s+'</svg>'}
-function trNew(need,id,tt){const l=S.tree?S.tree.sp:-1;let sp;do{sp=Math.floor(Math.random()*8)}while(sp===l);return{sp,need:Math.max(0,need||0),g:0,b:0,last:Date.now(),id:id||'',tt:tt||'',d:ymd(NOW())}}
-function trEns(){const r=S.run;if(!r)return;if(S.tree&&S.tree.d!==ymd(NOW()))S.tree=null;if(S.tree)return;const o=tmGet(r.id,r.i,r.j),it=find(r.id),rem=o?tmRem(o):0;S.tree=trNew(rem==null?0:rem,r.id,it?it.title:'')}
+const trD=(it,s)=>s===it?!!it.done:!!s.d;
+function trParts(it){const T=mid(NOW()),ty=ymd(T),o=[];if(it.subs&&it.subs.length)it.subs.forEach((s,i)=>{if(!s.t)return;let ok=true;try{ok=planned(it,i)<=T}catch(e){}if(ok&&(!s.d||s.on===ty))o.push(s)});return o.length?o:[it]}
+function trWork(it){return trParts(it).reduce((a,s)=>{const e=(tmPartEst(s)||0)*60000;return a+(trD(it,s)?e:Math.min(tmPartMs(s),e))},0)}
+function trTot(it){return trParts(it).reduce((a,s)=>a+(tmPartEst(s)||0)*60000,0)}
+function trNew(id,old){const it=find(id);let sp;do{sp=Math.floor(Math.random()*8)}while(old!=null&&sp===old);return{sp,g:0,b:0,last:Date.now(),id,tt:it?it.title:'',d:ymd(NOW()),base:it?trWork(it):0}}
+function trEns(id){S.trees=S.trees||{};delete S.tree;let t=S.trees[id];if(t&&t.d!==ymd(NOW())){trPlant(id,true,false);t=null}if(!t)t=S.trees[id]=trNew(id);return t}
+function trCur(){const r=S.run||S.brk||S.pz;return r&&S.trees?S.trees[r.id]||null:null}
 const trAllow=t=>Math.max(t.g,300000);
 function trHealth(t){return t?Math.max(0,1-t.b/trAllow(t)):1}
-function trPlant(alive){const t=S.tree;if(!t)return;S.tree=null;if(t.g<30000)return;S.fst=S.fst||[];const d=ymd(NOW());
- if(!alive){const q=S.fst.find(x=>!x.ok&&x.id===t.id&&x.d===d);if(q){q.n=(q.n||1)+1;return}}
- S.fst.push({d,sp:t.sp,ok:!!alive,m:Math.round(t.g/60000),id:t.id,tt:t.tt,n:1});if(S.fst.length>800)S.fst.shift()}
-function trTick(){const t=S.tree;if(!t)return;const now=Date.now(),dt=Math.max(0,now-(t.last||now));t.last=now;
+function trProg(t){const it=t&&find(t.id);if(!it)return{p:.06,gold:false,dots:[]};const tot=trTot(it)-t.base,w=trWork(it)-t.base,r=S.run||S.brk,o=r&&r.id===t.id&&tmGet(r.id,r.i,r.j),over=!!(o&&o.est>0&&tmRem(o)<=0);return{p:tot>0?Math.max(.06,Math.min(1,w/tot)):1,gold:over||tot<=0,dots:trParts(it).map(s=>trD(it,s))}}
+function trPlant(id,alive,full){const t=S.trees&&S.trees[id];if(!t)return;delete S.trees[id];S.fst=S.fst||[];const d=ymd(NOW());
+ if(!alive){const q=S.fst.find(x=>!x.ok&&x.id===id&&x.d===d);if(q){q.n=(q.n||1)+1;return}S.fst.push({d,sp:t.sp,ok:false,m:Math.round(t.g/60000),id,tt:t.tt,n:1,p:.3});}
+ else{if(t.g<30000&&!full)return;const p=full?1:trProg(t).p;S.fst.push({d:t.d,sp:t.sp,ok:true,m:Math.round(t.g/60000),id,tt:t.tt,n:1,p})}
+ if(S.fst.length>800)S.fst.shift()}
+function trSweep(){if(!S.trees)return;const ty=ymd(NOW());Object.keys(S.trees).forEach(id=>{const t=S.trees[id],it=find(id);if(!it){delete S.trees[id];return}if(t.d!==ty){trPlant(id,true,false);return}if(trParts(it).every(s=>trD(it,s))&&(it.done||t.g>=30000))trPlant(id,true,true)})}
+function trTick(){const r=S.run||S.brk||S.pz;if(!r)return;const t=S.trees&&S.trees[r.id];if(!t)return;const now=Date.now();if(S.trId!==r.id){S.trId=r.id;t.last=now}const dt=Math.max(0,now-(t.last||now));t.last=now;
  if(S.run)t.g+=dt;else if((S.brk&&!S.brk.pzAt)||S.pz)t.b+=dt;
- if(t.b>trAllow(t)){const id=t.id,tt=t.tt,r=S.run?tmGet(S.run.id,S.run.i,S.run.j):(S.brk?tmGet(S.brk.id,S.brk.i,S.brk.j):null),rem=r?tmRem(r):0;trPlant(false);S.tree=trNew(rem==null?0:rem,id,tt);save()}}
-function trProg(){const t=S.tree;if(!t)return{p:.06,gold:false};const r=S.run||S.brk,o=r&&tmGet(r.id,r.i,r.j),over=o&&o.est>0&&tmRem(o)<=0;return{p:t.need>0?Math.min(1,t.g/t.need):1,gold:!!over||t.need===0}}
+ if(t.b>trAllow(t)){const id=t.id,sp=t.sp;trPlant(id,false);S.trees[id]=trNew(id,sp);S.trId=id;save()}}
 function trOpen(){if(TM)return;if($('trOv'))return trDraw();const o=document.createElement('div');o.id='trOv';o.style.cssText='position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#0f3d2e,#1f6b4a 55%,#9bd3a8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center';document.body.appendChild(o);trDraw()}
 function trClose(){const o=$('trOv');if(o)o.remove()}
+function trDots(d){return d.length>1?`<div id="trDots" style="font-size:20px;letter-spacing:4px">${d.map(x=>x?'🟢':'⚪').join('')}</div>`:''}
 function trDraw(){const o=$('trOv');if(!o)return;const r=S.run,b=S.brk;if(!r&&!b){trClose();return}
- let h='';const t=S.tree,{p,gold}=trProg();
- if(r){const x=tmGet(r.id,r.i,r.j),it=find(r.id);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,gold,190)}</div><div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${x?tmTxt(x):''}</div><div style="font-size:18px;opacity:.9">${esc(it?it.title:'')}${x&&x!==it&&x.t?' — '+esc(x.t):''}</div>${gold?'<div style="font-size:13px;background:rgba(255,200,0,.25);padding:3px 10px;border-radius:10px">وقت زيادة بيتخصم من وقت اليوم</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmPause()">⏸ استراحة</button><button class="ch" style="color:#fff;border-color:#fff" onclick="tmStop()">⏹ إيقاف</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
- else{const cap=b.cap||900000,left=cap-brkMs(b);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,false,190)}</div><div style="font-size:15px;opacity:.9">استراحة: ${esc(b.what||'')}</div><div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${left>0?fmtMS(left):'+'+fmtMS(-left)}</div>${left<=0?'<div style="font-size:16px;background:rgba(255,120,0,.35);padding:6px 14px;border-radius:12px">الاستراحة خلصت ⏰</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmResume()">▶ استكمال</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trMore()">+15 د</button><button class="ch" style="color:#fff;border-color:#fff" onclick="brkTog()">${b.pzAt?'▶ كمّل العد':'⏸ وقف العد'}</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
+ let h='';const t=trCur(),{p,gold,dots}=trProg(t);
+ if(r){const x=tmGet(r.id,r.i,r.j),it=find(r.id);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,gold,190)}</div>${trDots(dots)}<div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${x?tmTxt(x):''}</div><div style="font-size:18px;opacity:.9">${esc(it?it.title:'')}${x&&x!==it&&x.t?' — '+esc(x.t):''}</div>${gold?'<div style="font-size:13px;background:rgba(255,200,0,.25);padding:3px 10px;border-radius:10px">وقت زيادة بيتخصم من وقت اليوم</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmPause()">⏸ استراحة</button><button class="ch" style="color:#fff;border-color:#fff" onclick="tmStop()">⏹ إيقاف</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
+ else{const cap=b.cap||900000,left=cap-brkMs(b);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,false,190)}</div>${trDots(dots)}<div style="font-size:15px;opacity:.9">استراحة: ${esc(b.what||'')}</div><div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${left>0?fmtMS(left):'+'+fmtMS(-left)}</div>${left<=0?'<div style="font-size:16px;background:rgba(255,120,0,.35);padding:6px 14px;border-radius:12px">الاستراحة خلصت ⏰</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmResume()">▶ استكمال</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trMore()">+15 د</button><button class="ch" style="color:#fff;border-color:#fff" onclick="brkTog()">${b.pzAt?'▶ كمّل العد':'⏸ وقف العد'}</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
  o.innerHTML=h}
 function trMore(){const b=S.brk;if(!b)return;b.cap=(b.cap||900000)+900000;b.al=0;ringOn(false);save();trDraw()}
-function trUpd(){const o=$('trOv');if(!o)return;if(!S.run&&!S.brk){trClose();return}const t=S.tree,{p,gold}=trProg(),sv=$('trSv'),tt=$('trT');
- if(sv){const k=Math.round(p*40)+'|'+Math.round(trHealth(t)*20)+'|'+gold+'|'+(t?t.sp:0);if(sv.dataset.k!==k){sv.dataset.k=k;sv.innerHTML=trSvg(t?t.sp:0,p,trHealth(t),false,gold&&!!S.run,190)}}
+function trUpd(){const o=$('trOv');if(!o)return;if(!S.run&&!S.brk){trClose();return}const t=trCur(),{p,gold,dots}=trProg(t),sv=$('trSv'),tt=$('trT');
+ if(sv){const k=Math.round(p*40)+'|'+Math.round(trHealth(t)*20)+'|'+gold+'|'+(t?t.sp:0)+'|'+dots.join('');if(sv.dataset.k!==k){sv.dataset.k=k;sv.innerHTML=trSvg(t?t.sp:0,p,trHealth(t),false,gold&&!!S.run,190);const dd=$('trDots');if(dd)dd.innerHTML=dots.map(x=>x?'🟢':'⚪').join('')}}
  if(tt){if(S.run){const x=tmGet(S.run.id,S.run.i,S.run.j);if(x)tt.textContent=tmTxt(x)}else if(S.brk){const left=(S.brk.cap||900000)-brkMs(S.brk);tt.textContent=left>0?fmtMS(left):'+'+fmtMS(-left)}}}
-function trLoop(){try{trTick();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)&&!TM){b.al=1;save();ringOn(true);trOpen();trDraw()}
+function trLoop(){try{trTick();trSweep();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)&&!TM){b.al=1;save();ringOn(true);trOpen();trDraw()}
  const r=S.run;if(r&&!TM){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
  trUpd()}catch(e){}}
 function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
@@ -1486,9 +1494,9 @@ function rmTog(id){S.rmEx=S.rmEx||{};const ty=ymd(NOW()),a=S.rmEx[ty]=S.rmEx[ty]
 function rmTag(it){const v=RMS[it.id];if(v==null)return'';return `<span class="pn" style="margin-right:auto;background:rgba(14,116,144,.15);color:#0e7490">⏳ ${v<0?'مستثنى':'~'+fmtRm(v)}</span><button class="rx" onclick="event.stopPropagation();rmTog('${it.id}')" aria-label="استثناء">⊘</button>`}
 /* غابة */
 function forOpen(){const o=document.createElement('div');o.id='foOv';o.style.cssText='position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--tx);overflow:auto;padding:14px';const f=(S.fst||[]).slice().reverse(),al=f.filter(x=>x.ok).length,de=f.filter(x=>!x.ok).reduce((a,x)=>a+(x.n||1),0),days={};f.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});
- let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">🌲 الغابة</b><button class="go" onclick="document.getElementById('foOv').remove()">تم</button></div><div class="tg" style="margin:8px 0">🌳 ${al} شجرة عايشة · 🥀 ${de} ماتت</div>`;
+ let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">🌲 الغابة</b><button class="go" onclick="document.getElementById('foOv').remove()">تم</button></div><div class="tg" style="margin:8px 0">🌳 ${al} شجرة عايشة · 🥀 ${de} دبلت</div>`;
  if(!f.length)h+='<div class="tg">لسه مفيش أشجار. ابدأ عداد وخلّص مهمة.</div>';
- Object.keys(days).sort().reverse().forEach(d=>{h+=`<div style="margin:10px 0 4px;font-weight:700">${fd(d)}</div><div style="display:flex;flex-wrap:wrap;gap:2px">${days[d].map(x=>`<div title="${esc(x.tt||'')} · ${x.m}د" style="text-align:center">${trSvg(x.sp,Math.min(1,.35+x.m/60),x.ok?1:0,!x.ok,false,x.ok?54:40)}</div>`).join('')}</div>`});
+ Object.keys(days).sort().reverse().forEach(d=>{h+=`<div style="margin:10px 0 4px;font-weight:700">${fd(d)}</div><div style="display:flex;flex-wrap:wrap;gap:2px">${days[d].map(x=>`<div title="${esc(x.tt||'')} · ${x.m}د" style="text-align:center">${trSvg(x.sp,x.ok?Math.max(.25,x.p||1):.4,x.ok?1:0,!x.ok,false,x.ok?54:36)}</div>`).join('')}</div>`});
  o.innerHTML=h;document.body.appendChild(o)}
 
 setInterval(trLoop,1000);
