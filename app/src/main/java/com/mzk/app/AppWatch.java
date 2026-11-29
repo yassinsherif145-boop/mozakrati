@@ -49,7 +49,21 @@ public class AppWatch extends Service {
     // الوقت المسموح المتبقي (بالملي) لكل تطبيق: بينقص بس وانت جوه التطبيق والشاشة شغالة
     Map<String, Long> left = new HashMap<String, Long>();
     long lastStep = 0;
+    String lastCur = "";
     long lastSaveLeft = 0;
+
+    // سجل تشخيص بسيط (آخر ~60 سطر) عشان نعرف ليه السؤال رجع
+    static synchronized void log(Context c, String m) {
+        try {
+            SharedPreferences s = c.getSharedPreferences("watch", Context.MODE_PRIVATE);
+            String old = s.getString("wlog", "");
+            String line = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + " " + m + "\n";
+            String all = old + line;
+            if (all.length() > 7000) all = all.substring(all.length() - 6000);
+            s.edit().putString("wlog", all).apply();
+        } catch (Exception e) {
+        }
+    }
 
     void saveLeft() {
         try {
@@ -132,6 +146,7 @@ public class AppWatch extends Service {
 
     @Override
     public int onStartCommand(Intent i, int flags, int startId) {
+        log(this, "service cmd=" + (i == null ? "null" : i.getAction()) + " running=" + running);
         startFg();
         if (!running) {
             running = true;
@@ -246,6 +261,7 @@ public class AppWatch extends Service {
                 if (away >= 6) {
                     away = 0;
                     fresh.add(cp);
+                    log(this, "DISMISS away pkg=" + cp + " cur=" + cur + " screenOn=" + on);
                     OverlayUi.dismissCheck(this);
                 }
             } else {
@@ -256,6 +272,10 @@ public class AppWatch extends Service {
         }
         long dt = lastStep == 0 ? 0 : Math.min(now - lastStep, 5000L);
         lastStep = now;
+        if (!cur.equals(lastCur)) {
+            lastCur = cur;
+            log(this, "app=" + (cur.isEmpty() ? "-" : cur) + " tracked=" + tracked.contains(cur));
+        }
         if (!on || !tracked.contains(cur)) return;
         Long lf = left.get(cur);
         long rem = lf == null ? 0L : lf.longValue();
@@ -284,6 +304,8 @@ public class AppWatch extends Service {
 
     void prompt(String p, long now) {
         try {
+            Long lf0 = left.get(p);
+            log(this, "PROMPT " + p + " left=" + (lf0 == null ? -1 : lf0.longValue() / 1000) + "s");
             Long lc = lastCommit.get(p);
             boolean again = !fresh.contains(p) && lc != null && dayKey(lc.longValue()).equals(dayKey(now));
             OverlayUi.showCheck(getApplicationContext(), p, nameOf(p), again ? wait : 0);
@@ -313,6 +335,7 @@ public class AppWatch extends Service {
                 saveLeft();
                 lastCommit.put(p, Long.valueOf(now));
                 lastPrompt = now;
+                log(this, "COMMIT " + p + " for " + Math.max(0L, u - now) / 60000 + "min");
                 fresh.remove(p);
             } catch (Exception e) {
             }

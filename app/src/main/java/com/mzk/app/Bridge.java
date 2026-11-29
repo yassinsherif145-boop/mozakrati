@@ -306,6 +306,15 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public String watchLog() {
+        try {
+            return c.getSharedPreferences("watch", Context.MODE_PRIVATE).getString("wlog", "");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    @JavascriptInterface
     public void ring(boolean on) {
         try {
             if (on) OverlayUi.startRing(c);
