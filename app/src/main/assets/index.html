@@ -428,7 +428,7 @@ function addKid(id,i,el){const v=el.value.trim();if(!v)return;const it=find(id),
 function togKid(id,i,j){const it=find(id),s=it.subs[i],q=s.c[j];q.d=!q.d;q.on=q.d?ymd(NOW()):null;if(q.d)tmStopFor(id,i,j);kidSync(it,s);save();draw()}
 function delKid(id,i,j){const it=find(id),s=it.subs[i];tmStopFor(id,i,j);s.c.splice(j,1);tmShift(id,i,j);if(s.c.length)kidSync(it,s);save();tmSync();draw()}
 function kidsHtml(it,s,i){const k='k'+it.id+':'+i,open=OP[k]||(s.c&&s.c.length);if(!open)return'';
- return `<div class="kids">${(s.c||[]).map((q,j)=>`<div class="sb ${q.d?'d':''}"><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="stx" onclick="editKid('${it.id}',${i},${j})">${esc(q.t)}</span><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`).join('')}${(!(s.c||[]).length||OP['ka'+it.id+':'+i])?`<div class="sb"><input type="text" data-k="${it.id}:${i}" placeholder="اكتب المهمة الصغيرة واضغط Enter" onkeydown="if(event.key==='Enter')addKid('${it.id}',${i},this)"></div>`:''}</div>`}
+ return `<div class="kids">${(s.c||[]).map((q,j)=>`<div class="sb ${q.d?'d':''}"><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="stx" onclick="editKid('${it.id}',${i},${j})">${esc(q.t)}</span><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`).join('')}${(!(s.c||[]).length||OP['ka'+it.id+':'+i])?`<div class="sb"><input type="text" data-k="${it.id}:${i}" placeholder="اكتب المهمة الصغيرة واضغط Enter" onkeydown="if(event.key==='Enter'||event.keyCode===13)addKid('${it.id}',${i},this)"><button class="del" onclick="addKid('${it.id}',${i},this.previousElementSibling)" aria-label="أضف">＋</button></div>`:''}</div>`}
 function delSub(id,i){const s=find(id).subs[i];tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j));if(s.a){s.t='';s.d=false;s.on=null;s.c=[]}else{find(id).subs.splice(i,1);tmShift(id,i,null)}save();tmSync();draw()}
 function addSubj(){const n=$('sn').value.trim();if(!n)return;S.subjects.push({id:uid(),name:n,code:$('sc').value.trim()||n[0],days:nd.slice()});nd=[];$('sn').value='';$('sc').value='';save();draw()}
 function setType(k){type=k;pd=null;pdT=false;pdE=false;sizeT=false;if(k==='exam'){size='s'}else{exDate='';kwSel=null;kwOff=false}draw()}
@@ -1072,7 +1072,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=67;
+const APP_VER=68;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
