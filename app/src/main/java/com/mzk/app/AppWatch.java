@@ -47,7 +47,7 @@ public class AppWatch extends Service {
     Map<String, Long> until = new HashMap<String, Long>();
     Set<String> fresh = new HashSet<String>();
     // الوقت المسموح المتبقي (بالملي) لكل تطبيق: بينقص بس وانت جوه التطبيق والشاشة شغالة
-    Map<String, Long> left = new HashMap<String, Long>();
+    static final java.util.concurrent.ConcurrentHashMap<String, Long> left = new java.util.concurrent.ConcurrentHashMap<String, Long>();
     long lastStep = 0;
     String lastCur = "";
     long lastSaveLeft = 0;
