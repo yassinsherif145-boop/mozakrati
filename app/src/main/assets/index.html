@@ -166,6 +166,19 @@ input::placeholder{color:var(--mu);opacity:1}
 .kids .sb{border:0!important;background:none!important}
 .kids .sb span::before{content:'↳ ';color:#a855f7;font-weight:800}
 .kids .sb span{font-size:12px}
+.kids{margin:2px 14px 4px 0!important;padding:2px 8px 2px 0;border-right:2px solid #a855f7;display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:4px!important;align-items:flex-start}
+.kc{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:3px;background:rgba(168,85,247,.11);border-radius:7px;padding:2px 6px;max-width:48%;font-size:11px}
+.kc::before{content:'';position:absolute;right:-10px;top:50%;width:8px;border-top:2px solid #a855f7}
+.kc input[type=checkbox]{width:14px!important;height:14px!important;min-width:0!important;margin:0!important;border-radius:3px!important;padding:0!important}
+.kc .kt{font-size:11px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
+.kc.d .kt{text-decoration:line-through;opacity:.6}
+.kc.on{max-width:100%;flex-basis:100%;background:rgba(168,85,247,.16)}
+.kc.on .kt{white-space:normal;max-width:none;flex:1}
+.kc .kb{display:flex;gap:2px;width:100%}
+.kc .del{font-size:13px;padding:0 5px}
+.kc.kin input[type=text]{font-size:11px;padding:1px 6px;flex:1}
+.kc.kp{background:none;color:#a855f7;font-weight:800;cursor:pointer;padding:0 6px;font-size:14px}
+.kc.kp::before{display:none}
 [hidden]{display:none!important}
 h1{font-size:22px}
 input[type=time]{border:1px solid var(--ln);background:var(--bg);border-radius:6px;padding:5px 6px}
@@ -355,6 +368,7 @@ textarea.ag{overflow:hidden;resize:none}
 <details><summary id="upl">القادم</summary><div id="up"></div></details>
 </div></div>
 <details id="wkBot"><summary>السجل الأسبوعي</summary><div id="wkBotBody"></div></details>
+<div id="verTag" style="text-align:center;font-size:11px;opacity:.45;margin:10px 0 24px"></div>
 <details id="yrBot"><summary>السنوي والشهري</summary><div id="yrBody"></div><div id="moBody"></div></details>
 <div id="calBlock" hidden></div>
 <div id="calBtnW" style="display:flex;justify-content:flex-end;margin:24px 0 8px"><button class="ch" onclick="forOpen()" style="margin-left:8px">🌲 الغابة</button><button class="ch" id="calBtn" onclick="calV=!calV;draw()">التقويم</button></div>
@@ -427,8 +441,12 @@ function togKA(id,i){const k='ka'+id+':'+i;OP[k]=!OP[k];draw();setTimeout(()=>{c
 function addKid(id,i,el){const v=el.value.trim();if(!v)return;const it=find(id),s=it.subs[i];s.c=s.c||[];s.c.push({t:v,d:false,on:null});if(s.d){s.d=false;s.on=null}OP['k'+id+':'+i]=true;OP['ka'+id+':'+i]=false;OP['t'+kpath(id,i,s.c.length-1)]=true;save();draw()}
 function togKid(id,i,j){const it=find(id),s=it.subs[i],q=s.c[j];q.d=!q.d;q.on=q.d?ymd(NOW()):null;if(q.d)tmStopFor(id,i,j);kidSync(it,s);save();draw()}
 function delKid(id,i,j){const it=find(id),s=it.subs[i];tmStopFor(id,i,j);s.c.splice(j,1);tmShift(id,i,j);if(s.c.length)kidSync(it,s);save();tmSync();draw()}
+function kcTog(id,i,j){const k='kc'+id+':'+i+':'+j;OP[k]=!OP[k];draw()}
 function kidsHtml(it,s,i){const k='k'+it.id+':'+i,open=OP[k]||(s.c&&s.c.length);if(!open)return'';
- return `<div class="kids">${(s.c||[]).map((q,j)=>`<div class="sb ${q.d?'d':''}"><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="stx" onclick="editKid('${it.id}',${i},${j})">${esc(q.t)}</span><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`).join('')}${(!(s.c||[]).length||OP['ka'+it.id+':'+i])?`<div class="sb"><input type="text" data-k="${it.id}:${i}" placeholder="اكتب المهمة الصغيرة واضغط Enter" onkeydown="if(event.key==='Enter'||event.keyCode===13)addKid('${it.id}',${i},this)"><button class="del" onclick="addKid('${it.id}',${i},this.previousElementSibling)" aria-label="أضف">＋</button></div>`:''}</div>`}
+ const ch=(s.c||[]).map((q,j)=>{const ko='kc'+it.id+':'+i+':'+j,on=OP[ko];
+  return `<div class="kc ${q.d?'d':''} ${on?'on':''}"><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="kt" onclick="kcTog('${it.id}',${i},${j})">${esc(q.t)}</span>${on?`<div class="kb"><button class="del" onclick="editKid('${it.id}',${i},${j})" aria-label="عدّل">✎</button><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`:''}</div>`}).join('');
+ const inp=(!(s.c||[]).length||OP['ka'+it.id+':'+i])?`<div class="kc on kin"><input type="text" data-k="${it.id}:${i}" placeholder="مهمة صغيرة" onkeydown="if(event.key==='Enter'||event.keyCode===13)addKid('${it.id}',${i},this)"><button class="del" onclick="addKid('${it.id}',${i},this.previousElementSibling)" aria-label="أضف">＋</button></div>`:`<div class="kc kp" onclick="togKA('${it.id}',${i})">＋</div>`;
+ return `<div class="kids">${ch}${inp}</div>`}
 function delSub(id,i){const s=find(id).subs[i];tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j));if(s.a){s.t='';s.d=false;s.on=null;s.c=[]}else{find(id).subs.splice(i,1);tmShift(id,i,null)}save();tmSync();draw()}
 function addSubj(){const n=$('sn').value.trim();if(!n)return;S.subjects.push({id:uid(),name:n,code:$('sc').value.trim()||n[0],days:nd.slice()});nd=[];$('sn').value='';$('sc').value='';save();draw()}
 function setType(k){type=k;pd=null;pdT=false;pdE=false;sizeT=false;if(k==='exam'){size='s'}else{exDate='';kwSel=null;kwOff=false}draw()}
@@ -459,6 +477,7 @@ function adderHtml(it){return `<div class="sb"><input type="text" data-i="${it.i
 const UGL=['على المسار','من الأفضل أن تبدأ دلوقتي','لا يوجد وقت آخر'];
 const UGI=['<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.6v.4"/></svg>'];
 function urg(it){
+ return null;
  if(it.done||it.m)return null;
  const T=mid(NOW()),n=diff(prs(it.due),T);
  let R=it.subs.filter(s=>!s.d&&(s.t||s.a)).length;if(!R)R=1;
@@ -468,7 +487,7 @@ function urg(it){
  if(cap<=1||slack<0||(a>0&&a>=cap)||(a>0&&cap<=2))lv=2;
  else if(a>0||slack<=0||(cap<=2&&!started))lv=1;
  return{lv,R,slack,started}}
-function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.lv]}<span>${UGL[u.lv]}</span>${it.pt?'<span class="pn">نمط</span>':''}${rmTag(it)}</div>`:(RMS[it.id]!=null?`<div class="ug">${rmTag(it)}</div>`:'')}
+function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.lv]}<span>${UGL[u.lv]}</span>${rmTag(it)}</div>`:(RMS[it.id]!=null?`<div class="ug">${rmTag(it)}</div>`:'')}
 function dyHtml(it){const n=diff(prs(it.due),mid(NOW())),ex=it.type==='exam';
  return n<0?'<span class="dy">فات</span>':n===0?'<span class="dy">النهاردة</span>':(ex&&n===1)?'<span class="dy">آخر يوم</span>':n===1?'<span class="dy">بكرة</span>':`<span class="dy"><b>${n}</b> أيام</span>`}
 function boxHtml(it,key,tag,subs,tot,dn,st){
@@ -624,7 +643,7 @@ function wkDetail(k,sw){
  const prt=S.pp.filter(p=>p.d>=k&&p.d<=wend);
  const nl=sw.never.map(o=>({dt:o.dt,r:rrow(k,'n',o.id,esc(o.t),TL(o.ty)+' · '+o.n+' · '+fd(o.dt)+spanTxt(o.id),prt.filter(p=>p.id===o.id||baseT(p.t)===baseT(o.t)),find(o.id)?`<button class="ch" style="margin-top:6px" onclick="restoreMiss('${o.id}')">استرجاع</button>`:'',o.n)})).concat(sw.nsubs.map(o=>({dt:o.dt,r:rrow(k,'s',o.p+'←'+o.t,esc(o.p)+' ← '+esc(o.t),'جزء · '+TL(o.ty)+' · '+o.n+' · '+fd(o.dt),[],'',o.n)}))).sort((p,q)=>p.dt<q.dt?-1:1).map(x=>x.r).join('');
  const dr=S.items.filter(i=>i.done&&i.done>=k&&i.done<=wend).sort((a,b)=>a.done<b.done?-1:1);
- const dp=`<details class="sb2" data-k="dn${k}" ${OP['dn'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>الحاجات اللي عملتها <small class="tg">${dr.length}</small></summary>${dr.length?dr.map(i=>{const tl=(S.tlog||[]).find(x=>x.id===i.id),np=i.subs.filter(s=>s.t).length,nd=i.subs.filter(s=>s.t&&s.d).length;return li(esc(i.title)+(i.sid&&sname(i.sid)?' ('+esc(sname(i.sid))+')':''),TL(i.type)+' · '+DN[prs(i.done).getDay()]+' · '+fd(i.done)+(np?' · الأجزاء '+nd+'/'+np:'')+(tl?' · متوقع '+(tl.est?hm(tl.est):'—')+' · فعلي '+hm(tl.act):''),(tl?tlBars(tl)+`<button class="ch" style="margin-top:4px;color:var(--rd)" onclick="delTl('${i.id}')">امسح الوقت</button>`:'')+`<button class="ch" style="margin-top:4px" onclick="redoDone('${i.id}')">إعادة</button>`)}).join(''):'<div class="tg">لا يوجد</div>'}</details>`;
+ const dp=`<details class="sb2" data-k="dn${k}" ${OP['dn'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>الحاجات اللي عملتها <small class="tg">${dr.length}</small></summary>${dr.length?dr.map(i=>{const tl=(S.tlog||[]).find(x=>x.id===i.id),np=i.subs.filter(s=>s.t).length,nd=i.subs.filter(s=>s.t&&s.d).length;return li(esc(i.title)+(i.sid&&sname(i.sid)?' ('+esc(sname(i.sid))+')':''),TL(i.type)+' · '+DN[prs(i.done).getDay()]+' · '+fd(i.done)+(np?' · الأجزاء '+nd+'/'+np:'')+(tl?' · متوقع '+(tl.est?hm(tl.est):'—'):''),(tl?tlBars(tl)+`<button class="ch" style="margin-top:4px;color:var(--rd)" onclick="delTl('${i.id}')">امسح الوقت</button>`:'')+`<button class="ch" style="margin-top:4px" onclick="redoDone('${i.id}')">إعادة</button>`)}).join(''):'<div class="tg">لا يوجد</div>'}</details>`;
  const t1=dt('nv'+k,`❌ ما اتعملش <b class="cnt">${sw.never.length}</b>`,dp+(nl||'<div class="tg">لا يوجد</div>'),'tb r');
  const nid=new Set(sw.never.map(o=>o.id)),nta=new Set(sw.acl.map(o=>baseT(o.t))),nnt=new Set(sw.never.map(o=>baseT(o.t))),orph=prt.filter(p=>!nid.has(p.id)&&!nta.has(baseT(p.t))&&!nnt.has(baseT(p.t)));
  const t2=dt('zq'+k,`🧱 راكمت كم مرة <b class="cnt">${sw.acl.length}</b>`,(sw.acl.length||orph.length?sw.acl.map(o=>rrow(k,'a',o.t,esc(o.t),o.n+' · '+fd(o.dt),prt.filter(p=>baseT(p.t)===baseT(o.t)),'',o.n)).join('')+orph.map(p=>rrow(k,'a',p.t,esc(p.t),fd(p.d),[p],'',DN[prs(p.d).getDay()])).join(''):'<div class="tg">لا يوجد</div>'),'tb o');
@@ -868,7 +887,7 @@ const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${
 function toneSet(){stDraw()}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['p','🧠 الأنماط'],['w','📱 التطبيقات'],['u','🔄 التحديثات'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['u','🔄 التحديثات'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';
@@ -890,11 +909,12 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+=sRow('المنبه يشتغل على','بيحدد أنهي مهام تظهر على شاشة المنبه.',selH('scope',[['all','كل المهام'],['exam','الامتحانات بس'],['hw','الواجبات بس'],['pick','مهام اخترتها']],a.scope));
   if(a.scope==='pick')b+=`<div style="padding:6px 0">${S.items.filter(i=>!i.done&&!i.m).map(i=>`<label style="display:block"><input type="checkbox" ${a.pick.includes(i.id)?'checked':''} onchange="togPick('${i.id}')"> ${esc(i.title)}</label>`).join('')||'<div class="tg">مفيش مهام</div>'}</div>`;
   b+=sRow('تحذير الامتحانات','بيظهر بالليل لو عليك أجزاء امتحان متأخرة.',tgl('warn',a.warn!==false));
+  b+=sRow('الامتحان يظهر قبل ميعاده بـ','بيتطبق على الامتحانات الجديدة بس، وبيتقسم على الأيام دي.',selH('exd',[[3,'3 أيام'],[4,'4 أيام'],[5,'5 أيام'],[6,'6 أيام'],[7,'7 أيام']],a.exd));
   b+=sRow('الواجب يظهر قبل ميعاده بـ','بيتطبق على الواجبات الجديدة بس.',selH('hwd',[[1,'يوم'],[2,'يومين'],[3,'3 أيام']],a.hwd));
   b+=sRow('الإشعارات تختفي والمهام تتأجل الساعة','بعد الساعة دي أي جزء ما اتعملش بيتحسب متأخر.',selH('cut',[[19,'7 م'],[20,'8 م'],[21,'9 م'],[22,'10 م']],a.cut));
   if(window.Android&&Android.pickTone){let tn='';try{tn=Android.toneName()}catch(e){}b+=sRow('نغمة المنبه','الصوت بيتعلى لأقصى درجة لوحده حتى لو نزّلته أو كان مقفول.',`<button class="ch" onclick="Android.pickTone()">${esc(tn||'الافتراضية')} ✎</button>`)}
   b+='<div class="row" style="margin-top:10px"><button class="ch" onclick="setClose();showAlarm(true)">معاينة المنبه</button><button class="ch" onclick="setClose();showWarn()">معاينة تحذير الامتحانات</button></div>';
- }else if(stTab==='p'){b+=stPat(a)}else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a)}else if(stTab==='s'){
+ }else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a)}else if(stTab==='s'){
   b+=`<h4 style="margin:14px 0 0">كلمات خاصة (زي presentazione)</h4><div class="sd">لو بدأت اسم الامتحان بالكلمة دي بتظهرلك كاختيار في verifica، تقدر تقفلها أو تغيّرها أو تضيف كلمات.</div>`;
   (S.kw||[]).forEach((k,i)=>{b+=`<div class="sr"><div class="srt"><input type="text" value="${esc(k.w)}" style="flex:1;min-width:0;direction:ltr" onchange="kwSet(${i},'w',this.value)"><input type="checkbox" ${k.on?'checked':''} onchange="kwSet(${i},'on',this.checked)"><button class="del" onclick="kwDel(${i})" aria-label="احذف">×</button></div></div>`});
   b+=`<div class="row" style="margin-top:8px"><input type="text" id="kwNew" placeholder="كلمة جديدة" style="flex:1;min-width:0;direction:ltr"><button class="ch" onclick="kwAdd()">＋ إضافة</button></div>`;
@@ -1073,7 +1093,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=77;
+const APP_VER=78;setTimeout(()=>{const e=document.getElementById('verTag');if(e)e.textContent='نسخة '+APP_VER},0);
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1203,12 +1223,12 @@ let pd=null,pdT=false,pdE=false,sizeT=false,curD=0,curMax=30,curMin=1,exX=false;
 function patKeys(ty,title,sid,kw){const k=[];if(kw)k.push('k:'+String(kw).toLowerCase());
  const w=String(title||'').trim().toLowerCase().split(/\s+/)[0].replace(/[.,;:!?()\[\]{}"'\-_\/\\]/g,'');
  if(w.length>=3)k.push(ty+'|w:'+w);if(sid)k.push(ty+'|s:'+sid);return k}
-function patFor(ty,title,sid,kw){const ks=patKeys(ty,title,sid,kw);for(let i=0;i<ks.length;i++){const p=S.pat[ks[i]];if(p&&p.samples&&p.samples.length)return{key:ks[i],p}}return null}
-function patLearn(ty,title,sid,kw,v,id){patKeys(ty,title,sid,kw).forEach(k=>{const p=S.pat[k]=S.pat[k]||{days:v,samples:[],stable:false};p.ids=p.ids||[];while(p.ids.length<p.samples.length)p.ids.unshift(null);p.samples.push(v);p.ids.push(id||null);if(p.samples.length>5){p.samples.shift();p.ids.shift()}const l=p.samples.slice(-3);p.stable=l.length===3&&l.every(x=>x===l[0]);p.days=p.stable?l[0]:mdn(p.samples);p.ts=Date.now()})}
+function patFor(ty,title,sid,kw){return null;const ks=patKeys(ty,title,sid,kw);for(let i=0;i<ks.length;i++){const p=S.pat[ks[i]];if(p&&p.samples&&p.samples.length)return{key:ks[i],p}}return null}
+function patLearn(ty,title,sid,kw,v,id){return;patKeys(ty,title,sid,kw).forEach(k=>{const p=S.pat[k]=S.pat[k]||{days:v,samples:[],stable:false};p.ids=p.ids||[];while(p.ids.length<p.samples.length)p.ids.unshift(null);p.samples.push(v);p.ids.push(id||null);if(p.samples.length>5){p.samples.shift();p.ids.shift()}const l=p.samples.slice(-3);p.stable=l.length===3&&l.every(x=>x===l[0]);p.days=p.stable?l[0]:mdn(p.samples);p.ts=Date.now()})}
 function patVal(it){const n=it.subs.length,ds={};it.subs.forEach(s=>{if(s.d&&s.on)ds[s.on]=1});const k=Object.keys(ds).length,v=k?Math.min(n,k):n;return it.type==='exam'?v:(it.big?v:0)}
 function patRate(it){const n=it.subs.length;if(n)return it.subs.filter(x=>x.d).length/n;return it.done?1:0}
 function patUnlearn(id){try{Object.keys(S.pat||{}).forEach(k=>{const p=S.pat[k],ix=(p.ids||[]).indexOf(id);if(ix<0)return;p.samples.splice(ix,1);p.ids.splice(ix,1);if(!p.samples.length){delete S.pat[k];return}const l=p.samples.slice(-3);p.stable=l.length===3&&l.every(x=>x===l[0]);p.days=p.stable?l[0]:mdn(p.samples)})}catch(e){}}
-function patEval(it){try{if(TM||it.pe||S.al.learn===false)return;const thr=(S.al.patThr||90)/100,r=patRate(it);if(r<thr)return;it.pe=1;const v=patVal(it);if(v<1)return;const f=patFor(it.type,it.title,it.sid,it.kw);
+function patEval(it){return;try{if(TM||it.pe||S.al.learn===false)return;const thr=(S.al.patThr||90)/100,r=patRate(it);if(r<thr)return;it.pe=1;const v=patVal(it);if(v<1)return;const f=patFor(it.type,it.title,it.sid,it.kw);
  if(!f){patLearn(it.type,it.title,it.sid,it.kw,v,it.id);return}
  const sg0=f.p.stable?f.p.days:mdn(f.p.samples);if(sg0===v){patLearn(it.type,it.title,it.sid,it.kw,v,it.id);return}
  S.patQ=S.patQ||[];S.patQ.push({id:it.id,ty:it.type,t:it.title,sid:it.sid||null,kw:it.kw||null,v,old:sg0,r:Math.round(r*100)})}catch(e){}}
@@ -1230,7 +1250,7 @@ function szUpdate(){kwUpdate();const el=$('sz');if(!el)return;
  const edit=(tx,n)=>`<div class="tg">${tx}${tag?' · '+tag:''} <button class="ch" onclick="pdE=!pdE;szUpdate()">${pdE?'تم':'تعديل'}</button></div>${pdE?`<div class="row pat"><button class="ch" onclick="pdAdj(-1)">−</button><b>${curD}</b><button class="ch" onclick="pdAdj(1)">＋</button></div>`:''}`;
  if(type==='exam'){
   if(!exDate){curD=0;el.innerHTML='';return}
-  const rds=restDates(NOW(),prs(exDate)).length,n=Math.max(0,wdays(NOW(),prs(exDate),exX)),base=sg!=null?sg:n,want=pd!=null?pd:base;
+  const rds=restDates(NOW(),prs(exDate)).length,n=Math.max(0,wdays(NOW(),prs(exDate),exX)),base=sg!=null?sg:Math.min(n,S.al.exd||4),want=pd!=null?pd:base;
   curMin=1;curMax=Math.max(1,n);curD=n<2?0:Math.min(want,n);
   el.innerHTML=n<2?'<div class="tg">الامتحان بكرة أو النهاردة، مفيش وقت يتقسم</div>':exEdit(n,tag)+(rds?`<div class="row"><button class="ch ${exX?'on':''}" onclick="exX=!exX;pd=null;szUpdate()">＋ ${DN[RD()]} ضمن الأيام</button></div>`:'');return}
  if(!sb){size='s';curD=0;el.innerHTML='';return}const d=dueOf(sb),n=d?diff(d,NOW()):0;if(n<2){el.innerHTML='';size='s';curD=0;return}
@@ -1242,12 +1262,12 @@ function pdAdj(d){if(d<0)exPT.shift();else if(curD<curMax)exPT.unshift('');pdT=t
 function addItem(){
  const{sb,t}=pick();if(!t)return msg('اكتب اسم المهمة');
  szUpdate();
- const hwd=S.al.hwd||1;let exd=curD||4;
+ const hwd=S.al.hwd||1;let exd=curD||S.al.exd||4;
  let due;
  if(type==='exam'){const dv=exDate;if(!dv)return msg('اختار تاريخ الامتحان');due=prs(dv)}
  else{if(!sb)return msg('اختار المادة');due=dueOf(sb);if(!due)return msg('حدد أيام حصص المادة الأول')}
  const n=diff(due,NOW()),big=type==='hw'&&size==='b'&&n>=2,ex=type==='exam';
- if(ex&&!curD)exd=Math.max(2,wdays(mid(NOW()),due,exX));
+
  const st=ex?ymd(new Date(Math.max(+backWd(due,exd,exX),+mid(NOW())))):null,dd=ex?wdays(prs(st),due,exX):0,xd0=(ex&&exX)?restDates(prs(st),due):[],k=ex?(dd>=2?Math.min(exd,dd):0):(big?Math.max(1,Math.min(curD||999,n-hwd+1)):0);
  const v=ex?exd:(big?k:0),kwW=(type==='exam'&&kwSel)?kwSel.w:null,sid=sb?sb.id:null,ty0=type;
  const f0=S.al.learn===false?null:patFor(type,t,sb?sb.id:null,kwSel?kwSel.w:null),pt0=!!(f0&&pd==null&&k>0&&(ex||big));
@@ -1363,7 +1383,7 @@ function tmPartEst(s){return s.est||(s.c||[]).reduce((a,q)=>a+(q.est||0),0)}
 function tmTaskMs(it){let t=tmElapsed(it);it.subs.forEach(s=>{t+=tmPartMs(s)});return t}
 const isRun=(id,i,j)=>!!S.run&&S.run.id===id&&S.run.i===(i==null?null:i)&&S.run.j===(j==null?null:j);
 function tmTogP(id,i,j){const k='t'+kpath(id,i,j);OP[k]=!OP[k];draw()}
-function tmEst(id,i,j,box){const o=tmGet(id,i,j);if(!o)return;const q=box.querySelectorAll('input.hm');o.est=Math.min(1439,(Math.max(0,+q[0].value||0))*60+Math.max(0,+q[1].value||0));save();try{rmPop(id)}catch(e){}try{const it=find(id),e=tmSumEst(it);document.querySelectorAll('.tsum[data-ts="'+id+'"]').forEach(x=>{x.innerHTML=e?hm(e):'—'})}catch(e){}}
+function tmEst(id,i,j,box){const o=tmGet(id,i,j);if(!o)return;const q=box.querySelectorAll('input.hm');o.est=Math.min(99999,(Math.max(0,+q[0].value||0))*60+Math.max(0,+q[1].value||0));save();try{rmPop(id)}catch(e){}try{const it=find(id),e=tmSumEst(it);document.querySelectorAll('.tsum[data-ts="'+id+'"]').forEach(x=>{x.innerHTML=e?hm(e):'—'})}catch(e){}}
 function tmSumEst(it){return it.subs.reduce((a,s)=>a+tmPartEst(s),0)}
 function brMs(it){return (S.brl||[]).filter(x=>x.task===it.title).reduce((a,x)=>a+x.ms,0)}
 function brTog(id){const it=find(id);if(!it)return;it.brOn=!it.brOn;save();draw()}
@@ -1459,7 +1479,7 @@ function trEns(id){S.trees=S.trees||{};delete S.tree;let t=S.trees[id];if(t&&t.d
 function trCur(){const r=S.run||S.brk||S.pz;return r&&S.trees?S.trees[r.id]||null:null}
 const trAllow=t=>Math.max(t.g,300000);
 function trHealth(t){return t?Math.max(0,1-t.b/trAllow(t)):1}
-function trProg(t){const it=t&&find(t.id);if(!it)return{p:.06,gold:false,dots:[]};const tot=trTot(it)-t.base,w=trWork(it)-t.base,r=S.run||S.brk,o=r&&r.id===t.id&&tmGet(r.id,r.i,r.j),over=!!(o&&o.est>0&&tmRem(o)<=0);return{p:tot>0?Math.max(.06,Math.min(1,w/tot)):1,gold:over||tot<=0,dots:trParts(it).map(s=>trD(it,s))}}
+function trProg(t){const it=t&&find(t.id);if(!it)return{p:.06,gold:false,dots:[]};const tot=trTot(it)-t.base,w=trWork(it)-t.base,r=S.run||S.brk,o=r&&r.id===t.id&&tmGet(r.id,r.i,r.j),over=!!(o&&o.est>0&&tmRem(o)<=0);return{p:tot>0?Math.max(.06,Math.min(1,w/tot)):1,gold:false,dots:trParts(it).map(s=>trD(it,s))}}
 function trPlant(id,alive,full){const t=S.trees&&S.trees[id];if(!t)return;delete S.trees[id];S.fst=S.fst||[];const d=ymd(NOW());
  if(!alive){const q=S.fst.find(x=>!x.ok&&x.id===id&&x.d===d);if(q){q.n=(q.n||1)+1;return}S.fst.push({d,sp:t.sp,ok:false,m:Math.round(t.g/60000),id,tt:t.tt,n:1,p:.3});}
  else{if(t.g<30000&&!full)return;const p=full?1:trProg(t).p;S.fst.push({d:t.d,sp:t.sp,ok:true,m:Math.round(t.g/60000),id,tt:t.tt,n:1,p})}
@@ -1486,9 +1506,7 @@ function trLoop(){try{trTick();trSweep();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brk
 function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding:70px 20px 20px;pointer-events:none';
  v.innerHTML='<div style="pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.4);background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';
  document.body.appendChild(v);$('txF').onclick=()=>{v.remove();ringOn(false);tmStop()}}
-function trExt(m){m=Math.round(m);if(!(m>0)||m>240){toast('اكتب دقايق من 1 لـ 240');return}const v=$('txOv');if(v)v.style.display='none';
- const c=CH('t'),qs=mkQsFor(c.ty,c.n,c.l,'q6'),ov=document.createElement('div');ov.id='tsOv';ov.style.cssText='position:fixed;inset:0;z-index:99;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow:auto';document.body.appendChild(ov);
- chRun(ov,qs,'عشان تزوّد الوقت',()=>{ov.remove();ringOn(false);const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}if(v)v.remove();save();tmSync();draw();trDraw()},()=>{})}
+function trExt(m){m=Math.round(m);if(!(m>0)||m>99999){toast('اكتب دقايق صح');return}ringOn(false);const v=$('txOv');if(v)v.remove();const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}save();tmSync();draw();trDraw()}
 /* وقت متبقي */
 function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=Math.max(nm,st);if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed,pre:nm<st}}
 let rmPT=0;
@@ -1528,7 +1546,7 @@ function usageData(){if(!window.Android||!Android.usageData)return null;if(UD&&D
 function subjOf(it){if(it.sid){const x=S.subjects.find(z=>z.id===it.sid);if(x)return x}
  const tk=nz(it.title||'').split(' ').filter(w=>w.length>=3);if(!tk.length)return null;
  for(const x of S.subjects){const ns=[x.name,x.alias].filter(Boolean).map(nz);if(tk.some(w=>ns.some(n=>n.split(' ').some(q=>q.length>=3&&(q.startsWith(w)||w.startsWith(q))))))return x}return null}
-const wkT=(e,a)=>`<span class="tg">متوقع <b>${e?hm(e):'—'}</b> · فعلي <b>${a>0?hm(a/60000):'—'}</b></span>`;
+const wkT=(e,a)=>`<span class="tg">متوقع <b>${e?hm(e):'—'}</b></span>`;
 function wkEst(k,wend){const L=S.items.filter(i=>((i.due>=k&&i.due<=wend)||(i.done&&i.done>=k&&i.done<=wend)||i.subs.some(s=>s.on&&s.on>=k&&s.on<=wend))&&i.subs.some(s=>s.t));if(!L.length)return'';
  return dt('es'+k,'⏱ وقت المهام',L.map(it=>{const sj=subjOf(it);
   const dyOf=(i)=>{try{const x=it.subs[i];const d=x.on?prs(x.on):planned(it,i);return DN[d.getDay()]}catch(e){return''}};
