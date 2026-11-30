@@ -1094,7 +1094,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=82;setTimeout(()=>{const e=document.getElementById('verTag');let j='';try{j=window.Android?(Android.apkVer?' · APK '+Android.apkVer():' · ⚠ الـAPK قديم، ثبّت الأحدث'):''}catch(x){}if(e)e.textContent='نسخة '+APP_VER+j},0);
+const APP_VER=83;setTimeout(()=>{const e=document.getElementById('verTag');let j='';try{j=window.Android?(Android.apkVer?' · APK '+Android.apkVer():' · ⚠ الـAPK قديم، ثبّت الأحدث'):''}catch(x){}if(e)e.textContent='نسخة '+APP_VER+j},0);
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1537,7 +1537,8 @@ function rmPop(id){const i=rmInfo();if(!i||i.rem<=0)return;const it=find(id);if(
  el.innerHTML=`⏳ باقي لك لحد النوم: <b>${fmtRm(i.rem)}</b><br>المهمة دي: <b>${fmtRm(mine)}</b> ← يفضل: <b style="color:${left<0?'#dc2626':'#16a34a'}">${left<0?'ناقص '+fmtRm(-left):fmtRm(left)}</b>`+(others.length&&left>0?`<br>للباقي (${others.length} مهام): ~${fmtRm(left/others.length)} للواحدة تقريباً`:'');
  clearTimeout(rmPT);rmPT=setTimeout(()=>{const e=$('rmPop');if(e)e.remove()},5500)}
 function fmtRm(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),x=m%60;return h?(x?h+'س '+x+'د':h+'س'):x+'د'}
-function rmBar(){const i=rmInfo();if(!i)return'';return `<div class="rmb">⏳ ${i.rem>0?'فاضل لك <b>'+fmtRm(i.rem)+'</b>'+(i.pre?' (من وقت الرنة)':'')+' لحد النوم':'وقت النوم قرب أو جه'}</div>`}
+function hhmm(m){m=Math.round(m);const h=Math.floor(m/60)%24,x=m%60;return (h<10?'0':'')+h+':'+(x<10?'0':'')+x}
+function rmBar(){const i=rmInfo();if(!i)return'';return `<div class="rmb">⏳ ${i.rem>0?(i.pre?'لما المنبه يرن الساعة <b>'+hhmm(alarmMinD(mid(NOW()).getDay()))+'</b> هيبقى فاضل لك <b>'+fmtRm(i.rem)+'</b> لحد النوم':'فاضل لك <b>'+fmtRm(i.rem)+'</b> لحد النوم'):'وقت النوم قرب أو جه'}</div>`}
 let RMS={};
 function rmCalc(L){RMS={};const i=rmInfo();const T=mid(NOW()),ty=ymd(T),ex=(S.rmEx&&S.rmEx[ty])||[];if(!i||i.rem<=0){ex.forEach(id=>{RMS[id]=-1});return}const ls=L||S.items.filter(x=>!x.m&&!x.done&&(vis(x,T)||(x.big&&prs(x.show)>T&&x.subs.filter(s=>!s.d).length>=2))&&(T.getDay()!==RD()||diff(prs(x.due),T)<=0||acc(x)>0||(x.xd||[]).indexOf(ty)>=0)),w=x=>{const u=urg(x);return u?(u.lv===2?3:u.lv===1?2:1):1};let sum=0;ls.forEach(x=>{if(ex.indexOf(x.id)<0)sum+=w(x)});ls.forEach(x=>{RMS[x.id]=ex.indexOf(x.id)>=0?-1:(sum?Math.round(i.rem*w(x)/sum):0)})}
 function rmTog(id){S.rmEx=S.rmEx||{};const ty=ymd(NOW());Object.keys(S.rmEx).forEach(k=>{if(k<ty)delete S.rmEx[k]});const a=S.rmEx[ty]=S.rmEx[ty]||[],k=a.indexOf(id);if(k>=0)a.splice(k,1);else a.push(id);save();draw()}

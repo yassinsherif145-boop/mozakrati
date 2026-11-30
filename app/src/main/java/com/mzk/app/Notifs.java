@@ -126,10 +126,8 @@ public class Notifs {
     static void fillRow(RemoteViews r, JSONObject t) {
         int lv = t.optInt("lv");
         r.setTextViewText(R.id.rt, t.optString("t"));
-        r.setTextViewText(R.id.rm, ugLabel(lv));
-        r.setTextColor(R.id.rm, ugColor(lv));
-        r.setImageViewResource(R.id.ic, ugIcon(lv));
-        r.setInt(R.id.ic, "setColorFilter", ugColor(lv));
+        r.setViewVisibility(R.id.rm, View.GONE);
+        r.setViewVisibility(R.id.ic, View.GONE);
         if (t.has("dl")) {
             int d = t.optInt("dl");
             String x = d <= 0 ? "آخر يوم" : d <= 2 ? "متبقي " + d + " يوم" : "متبقي " + d + " أيام";
@@ -139,10 +137,10 @@ public class Notifs {
     }
 
     static String plain(JSONObject t) {
-        String x = ugLabel(t.optInt("lv"));
+        String x = "";
         if (t.has("dl")) {
             int d = t.optInt("dl");
-            x += " · " + (d <= 0 ? "آخر يوم" : d <= 2 ? "متبقي " + d + " يوم" : "متبقي " + d + " أيام");
+            x += (d <= 0 ? "آخر يوم" : d <= 2 ? "متبقي " + d + " يوم" : "متبقي " + d + " أيام");
         }
         return x;
     }
