@@ -1,6 +1,7 @@
 package com.mzk.app;
 
 import android.content.Context;
+import android.os.Build;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -302,6 +303,16 @@ public class Bridge {
                 AppWatch.ensure(c);
             }
         } catch (Exception e) {
+        }
+    }
+
+    @JavascriptInterface
+    public String apkVer() {
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return "v79-java/" + pi.versionName + "/" + (Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
+        } catch (Exception e) {
+            return "v79-java";
         }
     }
 
