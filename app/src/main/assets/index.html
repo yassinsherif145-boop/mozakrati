@@ -491,14 +491,14 @@ function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.l
 function dyHtml(it){const n=diff(prs(it.due),mid(NOW())),ex=it.type==='exam';
  return n<0?'<span class="dy">فات</span>':n===0?'<span class="dy">النهاردة</span>':(ex&&n===1)?'<span class="dy">آخر يوم</span>':n===1?'<span class="dy">بكرة</span>':`<span class="dy"><b>${n}</b> أيام</span>`}
 function boxHtml(it,key,tag,subs,tot,dn,st){
- return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}${xdChip(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
+ return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}${xdChip(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
 function card(it,far){
  const T=mid(NOW()),n=diff(prs(it.due),T),l=lbl(n),ex=it.type==='exam',st=it.big?' ++':'';
  const a=ex?acc(it):0;
  const tag=(ex?(it.kw||'امتحان (verifica)'):'واجب (compito)')+(it.sid?' · '+esc(sname(it.sid)):'')+(a?` · متراكم ${a}`:'');
  if(far)return `<div class="it"><div class="bd" onclick="editItem('${it.id}')" style="cursor:pointer"><div class="t">${esc(it.title)}${st} <span class="tg">✎ اضغط للتعديل</span></div><div class="tg">${tag}${ex?' · '+dayW(Math.max(1,it.subs.length||diff(prs(it.due),shw(it))))+' مذاكرة':''} · هيظهر يوم ${DN[shw(it).getDay()]} ${fd(ymd(shw(it)))} · الموعد ${fd(it.due)}</div></div><button class="del" onclick="delItem('${it.id}')" aria-label="احذف">×</button></div>`;
  let subs='';
- let vis=0,grp='';const fl=()=>{if(grp){subs+='<div class="tgrp"><span class="tg">'+DN[T.getDay()]+'</span>'+grp+'</div>';grp=''}};if(ex){it.subs.forEach((s,i)=>{const pp=planned(it,i),dy=`<span class="tg">${DN[pp.getDay()]}</span>`;if(!s.t){fl();if(n<2||pp<T)return;vis++;subs+=pin(it,i,`جزء ${vis} (${DN[pp.getDay()]})`);return}const late=!s.d&&isLate(it,i,T),ing=pp<=T&&(!s.d||+pp===+T),h=sr(it,s,i,(ing?'':dy)+(late?'<span class="tg" style="color:var(--rd)">متراكم</span>':''));if(ing)grp+=h;else{fl();subs+=h}});fl()}
+ let vis=0,grp='';const fl=()=>{if(grp){subs+='<div class="tgrp"><span class="tg">'+DN[T.getDay()]+'</span>'+grp+'</div>';grp=''}};if(ex){it.subs.forEach((s,i)=>{const pp=planned(it,i),dy=`<span class="tg">${DN[pp.getDay()]}</span>`;if(!s.t){fl();if(n<2||pp<T)return;vis++;subs+=pin(it,i,`جزء ${vis} (${DN[pp.getDay()]})`);return}const late=!s.d&&isLate(it,i,T),ing=pp<=T&&(!s.d||+pp===+T),h=sr(it,s,i,dy+(late?'<span class="tg" style="color:var(--rd)">متراكم</span>':''));subs+=h});fl()}
  else if(it.big)subs=bigSubs(it);
  else it.subs.forEach((s,i)=>subs+=sr(it,s,i));
  const key='t'+it.id;if(OP[key]===undefined)OP[key]=false;
@@ -790,7 +790,7 @@ function sweep(T){
  let ch=false;
  S.items.forEach(it=>{
   if(it.type==='exam'&&it.np==='d'&&diff(prs(it.due),T)<=4){it.np='v';ch=true}
-  if(!it.done&&!it.m&&(prs(it.due)<T||(!TM&&it.created!==ymd(T)&&diff(prs(it.due),T)===0&&nowMin()>=alarmMin(it.due)))){it.m=true;patEval(it);it.mday=prs(it.due)<T?null:ymd(T);S.miss=S.miss.filter(r=>r.id!==it.id);S.miss.push({id:it.id,t:it.title+(it.sid&&sname(it.sid)?' ('+sname(it.sid)+')':''),ty:it.type,due:it.due,subs:it.subs.filter(s=>s.t&&!s.d).map(s=>s.t)});ch=true}
+  if(!it.done&&!it.m&&(prs(it.due)<T||(!TM&&it.created!==ymd(T)&&diff(prs(it.due),T)===0&&(it.type==='exam'||nowMin()>=alarmMin(it.due))))){it.m=true;patEval(it);it.mday=prs(it.due)<T?null:ymd(T);S.miss=S.miss.filter(r=>r.id!==it.id);S.miss.push({id:it.id,t:it.title+(it.sid&&sname(it.sid)?' ('+sname(it.sid)+')':''),ty:it.type,due:it.due,subs:it.subs.filter(s=>s.t&&!s.d).map(s=>s.t)});ch=true}
  });
  const n0=S.miss.length;S.miss=S.miss.filter(r=>{const it=find(r.id);return !it||it.m});if(S.miss.length!==n0)ch=true;
  if(ch)save();
@@ -1094,7 +1094,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=83;setTimeout(()=>{const e=document.getElementById('verTag');let j='';try{j=window.Android?(Android.apkVer?' · APK '+Android.apkVer():' · ⚠ الـAPK قديم، ثبّت الأحدث'):''}catch(x){}if(e)e.textContent='نسخة '+APP_VER+j},0);
+const APP_VER=85;setTimeout(()=>{const e=document.getElementById('verTag');let j='';try{j=window.Android?(Android.apkVer?' · APK '+Android.apkVer():' · ⚠ الـAPK قديم، ثبّت الأحدث'):''}catch(x){}if(e)e.textContent='نسخة '+APP_VER+j},0);
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1453,45 +1453,54 @@ function runBanner(){const r=S.run;if(!r)return'';const o=tmGet(r.id,r.i,r.j),it
 function brkBanner(){const b=S.brk;if(!b)return'';return `<div class="brk"><span>استراحة: ${esc(b.what)}</span><b id="bkT">${brkTxt(b)}</b><button class="del" onclick="brkTog()" aria-label="إيقاف العد">${b.pzAt?'▶':'⏸'}</button><button class="ch" onclick="trOpen()">🌳</button><button class="ch" onclick="tmResume()">استكمال</button><button class="del" onclick="tmStop()" aria-label="إلغاء">⏹</button></div>`}
 /* ===== شجرة + غابة + وقت متبقي ===== */
 const TREES=[{k:'round',h:130},{k:'cone',h:150},{k:'layer',h:140},{k:'bush',h:105},{k:'tall',h:120},{k:'flower',h:135},{k:'palm',h:95},{k:'autumn',h:25}];
+let TRN=0;
 function trSvg(sp,p,h,dead,gold,w){
- /* شجرة واقعية: جذع متدرّج بانحناء طبيعي + فروع بتتفرّع + أوراق صغيرة متدرجة الألوان + ظل وجذور وعشب */
- const SP=[{k:'b',a:.36,r:.78,md:6,L:[[108,46,34],[96,50,44],[84,54,54]],lr:3.4},{k:'c',L:[[150,40,22],[140,42,30],[128,44,38]]},{k:'b',a:.4,r:.77,md:6,L:[[24,88,46],[12,82,42],[38,90,54]],lr:3.4},{k:'b',a:.42,r:.76,md:6,L:[[338,62,74],[348,72,82],[328,55,66]],lr:3.2},{k:'b',a:.33,r:.8,md:6,L:[[88,56,44],[100,56,54],[76,58,52]],lr:3.4},{k:'c',L:[[168,42,32],[158,44,40],[148,46,48]]},{k:'b',a:.5,r:.74,md:5,L:[[72,46,40],[62,52,50],[82,50,58]],lr:4.4},{k:'b',a:.34,r:.8,md:6,L:[[2,72,44],[14,78,50],[26,82,56]],lr:3.4}];
- const Q=SP[((sp%8)+8)%8];p=Math.max(.06,Math.min(1,p));h=Math.max(0,Math.min(1,h));
+ /* شجرة واقعية: جذع بخامة لحاء وإضاءة، تاج أوراق بحجم وتدرّج ضوء وحواف ورقية، ظل وعشب */
+ const SP=[{k:'b',a:.36,r:.72,md:6,L:[[104,48,30],[96,52,40],[84,56,52]],lr:3.2},{k:'c',L:[[150,42,16],[142,44,24],[132,46,34]]},{k:'b',a:.4,r:.72,md:6,L:[[22,86,40],[10,84,38],[36,90,52]],lr:3.2},{k:'b',a:.42,r:.72,md:6,L:[[336,58,66],[346,66,76],[326,50,58]],lr:3},{k:'b',a:.33,r:.74,md:6,L:[[86,56,38],[98,58,48],[74,60,46]],lr:3.2},{k:'c',L:[[168,42,26],[158,44,34],[148,46,44]]},{k:'b',a:.5,r:.74,md:5,L:[[70,46,34],[60,52,44],[80,52,52]],lr:4.2},{k:'b',a:.34,r:.74,md:6,L:[[2,70,38],[14,76,44],[26,80,50]],lr:3.2}];
+ const Q=SP[((sp%8)+8)%8],id='tr'+(++TRN);p=Math.max(.06,Math.min(1,p));h=Math.max(0,Math.min(1,h));
  let sd=(sp*7919+13)>>>0;const rnd=()=>{sd+=0x6D2B79F5;let t=sd;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
  const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),f1=x=>x.toFixed(1);
- const lc=k=>{const c=Q.L[k%Q.L.length];if(gold)return `hsl(${46+k*5},88%,${50+k*6}%)`;const hue=Math.round(c[0]*h+34*(1-h));return `hsl(${hue},${Math.round(c[1]*(.3+.7*h))}%,${Math.round(c[2]*(.78+.22*h))}%)`};
- const bark=(d,md)=>dead?`hsl(28,10%,${34+d*2}%)`:`hsl(${26+d*1.5},${38-d*2}%,${24+d*3.2}%)`;
- let br='',lv='',bg='';
- /* شكل الفرع: مضلّع مدبّب بانحناء خفيف */
- const seg=(x,y,x2,y2,w0,w1,col)=>{const dx=x2-x,dy=y2-y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,mx=(x+x2)/2+nx*L*.06*(rnd()-.5)*2,my=(y+y2)/2+ny*L*.06*(rnd()-.5)*2;
-  return `<path d="M${f1(x+nx*w0/2)} ${f1(y+ny*w0/2)}Q${f1(mx+nx*(w0+w1)/4)} ${f1(my+ny*(w0+w1)/4)} ${f1(x2+nx*w1/2)} ${f1(y2+ny*w1/2)}L${f1(x2-nx*w1/2)} ${f1(y2-ny*w1/2)}Q${f1(mx-nx*(w0+w1)/4)} ${f1(my-ny*(w0+w1)/4)} ${f1(x-nx*w0/2)} ${f1(y-ny*w0/2)}Z" fill="${col}"/>`};
- const leaf=(x,y,r,k,rot)=>`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r*.55)}" ry="${f1(r)}" transform="rotate(${Math.round(rot)} ${f1(x)} ${f1(y)})" fill="${lc(k)}" opacity=".92"/>`;
+ const hsl=(c,k,dl)=>{if(gold)return `hsl(${46+k*5},88%,${50+k*6+dl}%)`;const hue=Math.round(c[0]*h+34*(1-h));return `hsl(${hue},${Math.round(c[1]*(.3+.7*h))}%,${cl(Math.round(c[2]*(.78+.22*h))+dl,8,80)}%)`};
+ const lc=k=>hsl(Q.L[k%Q.L.length],k,0);
+ let br='',lv='',bg='',defs='';
+ /* تدرّجات الأوراق (إضاءة من فوق-شمال) */
+ for(let k=0;k<3;k++){const c=Q.L[k];defs+=`<radialGradient id="${id}g${k}" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="${hsl(c,k,16)}"/><stop offset=".55" stop-color="${hsl(c,k,0)}"/><stop offset="1" stop-color="${hsl(c,k,-14)}"/></radialGradient>`}
+ const bk=dead?['#4a4038','#8a7d70','#3c332c']:['#2d1c10','#80563a','#33200f'];
+ defs+=`<linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="42" y1="0" x2="58" y2="0"><stop offset="0" stop-color="${bk[0]}"/><stop offset=".42" stop-color="${bk[1]}"/><stop offset="1" stop-color="${bk[2]}"/></linearGradient>`;
+ defs+=`<filter id="${id}f" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="${(sp*13)%97}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+ defs+=`<filter id="${id}k" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".12 .85" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.0" result="m"/><feComposite in="m" in2="SourceAlpha" operator="in" result="m2"/><feBlend in="SourceGraphic" in2="m2" mode="multiply"/></filter>`;
+ defs+=`<radialGradient id="${id}s"><stop offset="0" stop-color="rgba(0,0,0,.42)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient>`;
+ const seg=(x,y,x2,y2,w0,w1)=>{const dx=x2-x,dy=y2-y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,mx=(x+x2)/2+nx*L*.07*(rnd()-.5)*2,my=(y+y2)/2+ny*L*.07*(rnd()-.5)*2;
+  return `<path d="M${f1(x+nx*w0/2)} ${f1(y+ny*w0/2)}Q${f1(mx+nx*(w0+w1)/4)} ${f1(my+ny*(w0+w1)/4)} ${f1(x2+nx*w1/2)} ${f1(y2+ny*w1/2)}L${f1(x2-nx*w1/2)} ${f1(y2-ny*w1/2)}Q${f1(mx-nx*(w0+w1)/4)} ${f1(my-ny*(w0+w1)/4)} ${f1(x-nx*w0/2)} ${f1(y-ny*w0/2)}Z"/>`};
+ const leaf=(x,y,r,k,rot)=>`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r*.5)}" ry="${f1(r)}" transform="rotate(${Math.round(rot)} ${f1(x)} ${f1(y)})" fill="${hsl(Q.L[k%3],k,(rnd()*14)|0)}"/>`;
+ let tips=[],inner=[];
  if(Q.k==='c'){
-  /* صنوبر: جذع مستقيم وطبقات من الأوراق الإبرية بتكبر مع النمو */
-  const H=22+58*p,tw=1.6+2.6*p,top=90-H;
-  br+=seg(50,90,50,top+2,tw,tw*.35,bark(1));
-  const tiers=Math.max(2,Math.round(3+6*p));
-  for(let t=0;t<tiers;t++){const u=t/(tiers-1||1),y=88-H*(.28+.68*u)+ (t?0:0),wd=(4+16*p)*(1-u*.82)+2,hh=(6+8*p)*(1-u*.3);
+  const H=22+58*p,tw=1.6+2.8*p,top=90-H;
+  br+=seg(50,90,50,top+2,tw,tw*.3);
+  const tiers=Math.max(2,Math.round(3+7*p));
+  for(let t=0;t<tiers;t++){const u=t/(tiers-1||1),y=88-H*(.26+.7*u),wd=(4+17*p)*(1-u*.84)+2,hh=(6+9*p)*(1-u*.3);
    const g=cl(p*tiers*1.15-t,0,1);if(g<=0)continue;const ww=wd*g,hg=hh*g;
-   for(let q=0;q<3;q++){const o=(q-1)*ww*.28,col=lc(q%3),yy=y+q*1.2;
-    lv+=`<path d="M${f1(50+o-ww)} ${f1(yy+hg*.6)}Q${f1(50+o)} ${f1(yy-hg*1.1)} ${f1(50+o+ww)} ${f1(yy+hg*.6)}Q${f1(50+o)} ${f1(yy+hg*.25)} ${f1(50+o-ww)} ${f1(yy+hg*.6)}Z" fill="${dead?'#6b5a4a':col}" opacity="${dead?.35:.95}"/>`}}
+   const yb=y+hg*.7,n=5,sc=(x1,x2)=>`Q${f1((x1+x2)/2)} ${f1(yb+hg*.45)} ${f1(x2)} ${f1(yb)}`;let a1='',a2='';for(let q=0;q<n;q++){const x1=50-ww+(2*ww*q/n),x2=50-ww+(2*ww*(q+1)/n);if(x2<=50.01)a1+=sc(x1,x2);else if(x1>=49.99)a2+=sc(x1,x2)}
+   const lw=`M50 ${f1(y-hg*1.15)}Q${f1(50-ww*.35)} ${f1(y-hg*.2)} ${f1(50-ww)} ${f1(yb)}${a1}L50 ${f1(yb)}Z`,rw=`M50 ${f1(y-hg*1.15)}L50 ${f1(yb)}${a2}L${f1(50+ww)} ${f1(yb)}Q${f1(50+ww*.35)} ${f1(y-hg*.2)} 50 ${f1(y-hg*1.15)}Z`;
+   lv+=dead?`<path d="${lw}" fill="#7a6e62" opacity=".35"/>`:`<path d="${rw}" fill="url(#${id}g2)"/><path d="${lw}" fill="url(#${id}g0)"/>`}
  }else{
   const MD=Q.md,G=p*(MD+1.15);
   const gen=(x,y,a,len,d,wd)=>{const g=cl(G-d,0,1);if(g<=0)return;const l=len*g,x2=x+Math.sin(a)*l,y2=y-Math.cos(a)*l,w1=Math.max(.35,wd*.7*(.6+.4*g));
-   br+=seg(x,y,x2,y2,Math.max(.5,wd*(.6+.4*g)),w1,bark(d));
-   const tip=d>=MD||G<=d+1;if(tip&&!dead&&d>=2){const n=d===MD?5:4,sc=Math.min(1,.4+p*.8);
-    if(d>=MD-1)bg+=`<circle cx="${f1(x2)}" cy="${f1(y2)}" r="${f1(Q.lr*2.1*sc*(.5+.5*g))}" fill="${lc(0)}" opacity=".55"/>`;
-    for(let k=0;k<n;k++){const ox=(rnd()-.5)*8*g*sc,oy=(rnd()-.5)*7*g*sc;lv+=leaf(x2+ox,y2+oy,Q.lr*sc*(.5+.5*g)*(.8+rnd()*.4),(d+k)%3,rnd()*180)}}
+   br+=seg(x,y,x2,y2,Math.max(.5,wd*(.6+.4*g)),w1);
+   const tip=d>=MD||G<=d+1;if(tip&&d>=2)tips.push([x2,y2,g,d]);else if(d>=3)inner.push([x2,y2,g,d]);
    if(d>=MD||g<.15)return;
    const sp1=Q.a*(.85+rnd()*.3),dr=dead?.22:0,n=(d>=1&&d<MD-1&&rnd()<.3)?3:2;
    for(let k=0;k<n;k++){const off=n===2?(k?1:-1):(k-1);gen(x2,y2,a+off*sp1+(rnd()-.5)*.2+dr*(k?1:-1),len*(Q.r+(rnd()-.5)*.08),d+1,wd*.68)}};
-  const L0=12+7*p;gen(50,90,(rnd()-.5)*.05,L0,0,2.2+4.6*p);
+  const L0=15+9*p;gen(50,90,(rnd()-.5)*.05,L0,0,2.2+4.6*p);
+  if(!dead){const sc=Math.min(1,.45+p*.75);
+   /* طبقة خلفية داكنة ثم وسطى ثم أمامية فاتحة = حجم وعمق */
+   [[2,1.15,.0],[1,.95,-1.6],[0,.78,-2.4]].forEach(([k,rs,oy],ly)=>{let o='';if(ly===0&&tips.length>3){let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;tips.forEach(([x,y])=>{mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mny=Math.min(mny,y);mxy=Math.max(mxy,y)});const cx=(mnx+mxx)/2,cy=(mny+mxy)/2-(mxy-mny)*.04,rx=(mxx-mnx)/2*.88,ry=(mxy-mny)/2*.82;for(let q=0;q<Math.round(10+14*p);q++){const an=rnd()*6.283,rr=Math.sqrt(rnd());o+=`<circle cx="${f1(cx+Math.cos(an)*rr*rx)}" cy="${f1(cy+Math.sin(an)*rr*ry)}" r="${f1(Q.lr*2.6*sc*(.8+rnd()*.5))}" fill="url(#${id}g2)"/>`}}
+   if(ly<2)inner.forEach(([x,y,g])=>{const r=Q.lr*1.9*rs*sc*(.5+.5*g)*(.85+rnd()*.3);o+=`<circle cx="${f1(x+(rnd()-.5)*5*sc)}" cy="${f1(y+(rnd()-.5)*4*sc)}" r="${f1(r)}" fill="url(#${id}g${k})"/>`});tips.forEach(([x,y,g,d])=>{const n=ly===2?1:2;for(let q=0;q<n;q++){const r=Q.lr*2.5*rs*sc*(.55+.45*g)*(.85+rnd()*.3);o+=`<circle cx="${f1(x+(rnd()-.5)*7*sc)}" cy="${f1(y+(rnd()-.5)*6*sc+oy)}" r="${f1(r)}" fill="url(#${id}g${k})"/>`}});bg+=`<g filter="url(#${id}f)">${o}</g>`});
+   tips.forEach(([x,y,g])=>{for(let q=0;q<3;q++)lv+=leaf(x+(rnd()-.5)*10*sc,y+(rnd()-.5)*9*sc-1,Q.lr*.8*sc*(.5+.5*g),(q+1)%3,rnd()*180)})}
  }
- /* جذور خفيفة + عشب + ظل */
- const tw0=2+4*p,roots=`<path d="M${f1(50-tw0)} 90Q${f1(50-tw0-3)} 91.5 ${f1(50-tw0-6)} 92.5" stroke="${dead?'#5b4a3c':'#4a3220'}" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M${f1(50+tw0)} 90Q${f1(50+tw0+3)} 91.5 ${f1(50+tw0+6)} 92.5" stroke="${dead?'#5b4a3c':'#4a3220'}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
- const grass=[-14,-9,-5,6,10,15].map((o,k)=>`<path d="M${50+o} 93.5q${k%2?-1:1} -3 ${k%2?-2:2} -4" stroke="${dead?'#7a7a5a':'#4a8a3a'}" stroke-width=".9" fill="none" stroke-linecap="round"/>`).join('');
- const gcol=dead?'rgba(60,50,40,.28)':'rgba(0,0,0,.2)';
- return `<svg viewBox="0 0 100 100" width="${w||60}" height="${w||60}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="93" rx="${(11+17*p).toFixed(0)}" ry="3.2" fill="${gcol}"/>${grass}${roots}${bg}${br}${lv}</svg>`}
+ const tw0=2+4*p,rc=dead?'#4a3f36':'#3a2514',roots=`<path d="M${f1(50-tw0)} 89Q${f1(50-tw0-3)} 91.5 ${f1(50-tw0-7)} 92.6" stroke="${rc}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M${f1(50+tw0)} 89Q${f1(50+tw0+3)} 91.5 ${f1(50+tw0+7)} 92.6" stroke="${rc}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+ const grass=[-17,-12,-8,-4,5,9,13,18].map((o,k)=>`<path d="M${50+o} 94q${k%2?-1.2:1.2} -3.2 ${k%2?-2.4:2.4} -4.6" stroke="${dead?'#8a8a62':(k%3?'#4f9a3c':'#3d7d2e')}" stroke-width=".9" fill="none" stroke-linecap="round"/>`).join('');
+ return `<svg viewBox="0 0 100 100" width="${w||60}" height="${w||60}" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs><ellipse cx="50" cy="93.5" rx="${(13+22*p).toFixed(0)}" ry="3.6" fill="url(#${id}s)"/>${grass}${roots}<g transform="translate(50 92) scale(.86) translate(-50 -92)"><g fill="url(#${id}b)" filter="url(#${id}k)">${br}</g>${bg}${lv}</g></svg>`}
 const trD=(it,s)=>s===it?!!it.done:!!s.d;
 function trParts(it){const T=mid(NOW()),ty=ymd(T),o=[];if(it.subs&&it.subs.length)it.subs.forEach((s,i)=>{if(!s.t)return;let ok=true;try{ok=planned(it,i)<=T}catch(e){}if(ok&&(!s.d||s.on===ty))o.push(s)});return o.length?o:[it]}
 function trWork(it){return trParts(it).reduce((a,s)=>{const e=(tmPartEst(s)||0)*60000;return a+(trD(it,s)?e:Math.min(tmPartMs(s),e))},0)}
@@ -1530,7 +1539,7 @@ function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.i
  document.body.appendChild(v);$('txF').onclick=()=>{v.remove();ringOn(false);tmStop()}}
 function trExt(m){m=Math.round(m);if(!(m>0)||m>99999){toast('اكتب دقايق صح');return}ringOn(false);const v=$('txOv');if(v)v.remove();const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}save();tmSync();draw();trDraw()}
 /* وقت متبقي */
-function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=Math.max(nm,st);if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed,pre:nm<st}}
+function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=nm;if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}
 let rmPT=0;
 function rmPop(id){const i=rmInfo();if(!i||i.rem<=0)return;const it=find(id);if(!it)return;rmCalc();const mine=tmSumEst(it)||0,ty=ymd(mid(NOW())),ex=(S.rmEx&&S.rmEx[ty])||[];const left=i.rem-mine,others=Object.keys(RMS).filter(k=>k!==id&&RMS[k]>=0),ws=others.reduce((a,k)=>a+RMS[k],0);
  let el=$('rmPop');if(!el){el=document.createElement('div');el.id='rmPop';el.style.cssText='position:fixed;left:8px;right:8px;bottom:12px;z-index:97;background:var(--sf);color:var(--tx);border:1.5px solid #0e7490;border-radius:14px;padding:10px 12px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.35)';document.body.appendChild(el)}
@@ -1538,7 +1547,7 @@ function rmPop(id){const i=rmInfo();if(!i||i.rem<=0)return;const it=find(id);if(
  clearTimeout(rmPT);rmPT=setTimeout(()=>{const e=$('rmPop');if(e)e.remove()},5500)}
 function fmtRm(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),x=m%60;return h?(x?h+'س '+x+'د':h+'س'):x+'د'}
 function hhmm(m){m=Math.round(m);const h=Math.floor(m/60)%24,x=m%60;return (h<10?'0':'')+h+':'+(x<10?'0':'')+x}
-function rmBar(){const i=rmInfo();if(!i)return'';return `<div class="rmb">⏳ ${i.rem>0?(i.pre?'لما المنبه يرن الساعة <b>'+hhmm(alarmMinD(mid(NOW()).getDay()))+'</b> هيبقى فاضل لك <b>'+fmtRm(i.rem)+'</b> لحد النوم':'فاضل لك <b>'+fmtRm(i.rem)+'</b> لحد النوم'):'وقت النوم قرب أو جه'}</div>`}
+function rmBar(){const i=rmInfo();if(!i)return'';return `<div class="rmb">⏳ ${i.rem>0?'فاضل لك <b>'+fmtRm(i.rem)+'</b> لحد النوم':'وقت النوم قرب أو جه'}</div>`}
 let RMS={};
 function rmCalc(L){RMS={};const i=rmInfo();const T=mid(NOW()),ty=ymd(T),ex=(S.rmEx&&S.rmEx[ty])||[];if(!i||i.rem<=0){ex.forEach(id=>{RMS[id]=-1});return}const ls=L||S.items.filter(x=>!x.m&&!x.done&&(vis(x,T)||(x.big&&prs(x.show)>T&&x.subs.filter(s=>!s.d).length>=2))&&(T.getDay()!==RD()||diff(prs(x.due),T)<=0||acc(x)>0||(x.xd||[]).indexOf(ty)>=0)),w=x=>{const u=urg(x);return u?(u.lv===2?3:u.lv===1?2:1):1};let sum=0;ls.forEach(x=>{if(ex.indexOf(x.id)<0)sum+=w(x)});ls.forEach(x=>{RMS[x.id]=ex.indexOf(x.id)>=0?-1:(sum?Math.round(i.rem*w(x)/sum):0)})}
 function rmTog(id){S.rmEx=S.rmEx||{};const ty=ymd(NOW());Object.keys(S.rmEx).forEach(k=>{if(k<ty)delete S.rmEx[k]});const a=S.rmEx[ty]=S.rmEx[ty]||[],k=a.indexOf(id);if(k>=0)a.splice(k,1);else a.push(id);save();draw()}
