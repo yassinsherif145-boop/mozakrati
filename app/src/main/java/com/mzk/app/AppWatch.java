@@ -76,6 +76,7 @@ public class AppWatch extends Service {
         }
     }
     Map<String, Long> lastCommit = new HashMap<String, Long>();
+    String stepDay = "";
 
     SharedPreferences sp() {
         return getSharedPreferences("watch", Context.MODE_PRIVATE);
@@ -269,6 +270,15 @@ public class AppWatch extends Service {
             }
         } else {
             away = 0;
+        }
+        String dk = dayKey(now);
+        if (!dk.equals(stepDay)) {
+            if (stepDay.length() > 0 || !dk.equals(sp().getString("leftDay", dk))) {
+                left.clear();
+                saveLeft();
+                log(this, "NEW DAY reset left");
+            }
+            stepDay = dk;
         }
         long dt = lastStep == 0 ? 0 : Math.min(now - lastStep, 5000L);
         lastStep = now;
