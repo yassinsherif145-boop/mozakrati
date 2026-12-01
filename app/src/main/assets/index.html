@@ -368,7 +368,7 @@ textarea.ag{overflow:hidden;resize:none}
 <details><summary id="upl">القادم</summary><div id="up"></div></details>
 </div></div>
 <details id="wkBot" ontoggle="if(this.open&&WKD)wkRender()"><summary>السجل الأسبوعي</summary><div id="wkBotBody"></div></details>
-<div id="verTag" style="text-align:center;font-size:11px;opacity:.45;margin:10px 0 24px"></div>
+<div style="text-align:center;margin:10px 0 24px"><button class="ch" style="font-size:12px;opacity:.7" onclick="wlogShow()">📋 سجل العدّاد</button></div>
 <details id="yrBot"><summary>السنوي والشهري</summary><div id="yrBody"></div><div id="moBody"></div></details>
 <div id="calBlock" hidden></div>
 <div id="calBtnW" style="display:flex;justify-content:flex-end;margin:24px 0 8px"><button class="ch" onclick="forOpen()" style="margin-left:8px">🌲 الغابة</button><button class="ch" id="calBtn" onclick="calV=!calV;draw()">التقويم</button></div>
@@ -1094,7 +1094,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=85;setTimeout(()=>{const e=document.getElementById('verTag');let j='';try{j=window.Android?(Android.apkVer?' · APK '+Android.apkVer():' · ⚠ الـAPK قديم، ثبّت الأحدث'):''}catch(x){}if(e)e.textContent='نسخة '+APP_VER+j},0);
+const APP_VER=86;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
