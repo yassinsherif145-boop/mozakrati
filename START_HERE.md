@@ -329,6 +329,6 @@ Next release = 84
 - المهام الفرعية بنفس الحجم (شلت صندوق «اليوم» الأزرق)
 - شجرة بإضاءة وحواف أوراق وخامة لحاء (SVG filters)
 - الإشعار: شلت حالة الإلحاح (Java)
-Next release = 87
+Next release = 88
 
 - v86: removed version tag; log button "📋 سجل العدّاد" now on home screen bottom.
