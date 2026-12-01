@@ -48,6 +48,18 @@ public class OverlayUi {
     static View reopenView = null;
     static final Handler H = new Handler(Looper.getMainLooper());
 
+    // آخر مرة اتحل فيها التحدي (محفوظ على القرص عشان لو العملية اتقفلت ما يتكررش)
+    static Long chalGet(Context c, String pkg) {
+        Long a = chalDone.get(pkg);
+        long b = 0L;
+        try {
+            b = c.getSharedPreferences("watch", Context.MODE_PRIVATE).getLong("cd_" + pkg, 0L);
+        } catch (Exception e) {
+        }
+        long m = Math.max(a == null ? 0L : a.longValue(), b);
+        return m == 0L ? null : Long.valueOf(m);
+    }
+
     static boolean can(Context c) {
         return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c);
     }
@@ -302,7 +314,7 @@ public class OverlayUi {
             });
 
             final SharedPreferences wp = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE);
-            final Long cdn = chalDone.get(pkg);
+            final Long cdn = chalGet(ctx, pkg);
             final boolean needGate = wp.getBoolean("ch", true) && !(cdn != null && System.currentTimeMillis() - cdn.longValue() < 120000L);
             final int chn = Math.max(1, Math.min(4, wp.getInt("chn", 1)));
             final boolean[] gate = new boolean[]{true};
@@ -401,6 +413,11 @@ public class OverlayUi {
                         if (ix[0] >= chn) {
                             gate[0] = true;
                             chalDone.put(pkg, Long.valueOf(System.currentTimeMillis()));
+                            try {
+                                ctx.getSharedPreferences("watch", Context.MODE_PRIVATE).edit().putLong("cd_" + pkg, System.currentTimeMillis()).apply();
+                            } catch (Exception e0) {
+                            }
+                            AppWatch.log(ctx, "CHALLENGE passed " + pkg);
                             stopRing();
                             upd.run();
                         } else {
@@ -503,7 +520,7 @@ public class OverlayUi {
                     @Override
                     public void run() {
                         int m = sel[0] > 0 ? sel[0] : parseInt2(em);
-                        Long cd2 = chalDone.get(pkg);
+                        Long cd2 = chalGet(ctx, pkg);
                         boolean need = m > 15 && !(cd2 != null && System.currentTimeMillis() - cd2.longValue() < 120000L);
                         boolean shown = box.getVisibility() == View.VISIBLE;
                         if (need && !shown) {

@@ -145,6 +145,34 @@ public class AppWatch extends Service {
     }
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        log(this, "service onCreate pid=" + android.os.Process.myPid());
+        try {
+            final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler();
+            final Context cx = getApplicationContext();
+            Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+                @Override
+                public void uncaughtException(Thread t, Throwable e) {
+                    try {
+                        StackTraceElement[] st = e.getStackTrace();
+                        log(cx, "CRASH " + e + " at " + (st.length > 0 ? st[0] : "?") + (st.length > 1 ? " / " + st[1] : ""));
+                    } catch (Throwable x) {
+                    }
+                    if (old != null) old.uncaughtException(t, e);
+                }
+            });
+        } catch (Exception e) {
+        }
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        log(this, "trimMemory " + level);
+        super.onTrimMemory(level);
+    }
+
+    @Override
     public int onStartCommand(Intent i, int flags, int startId) {
         log(this, "service cmd=" + (i == null ? "null" : i.getAction()) + " running=" + running);
         startFg();
