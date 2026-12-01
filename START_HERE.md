@@ -329,7 +329,7 @@ Next release = 84
 - المهام الفرعية بنفس الحجم (شلت صندوق «اليوم» الأزرق)
 - شجرة بإضاءة وحواف أوراق وخامة لحاء (SVG filters)
 - الإشعار: شلت حالة الإلحاح (Java)
-Next release = 89
+Next release = 90
 
 - v86: removed version tag; log button "📋 سجل العدّاد" now on home screen bottom.
 - v88 (Java): AppWatch resets leftover allowed time at new day (YouTube had 9 min left from last night so no prompt).
