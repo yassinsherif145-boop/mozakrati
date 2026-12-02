@@ -389,6 +389,7 @@ function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.
  if(!T0.days){const u=[...new Set(Object.keys(T0.c).map(k=>+k.split('-')[0]))];T0.days=u.length?u:[1,2,3,4,6]}
  T0.days=T0.days.slice().sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b));
  if(!TM&&!S.subjects.length&&!Object.keys(T0.c).length)loadSchool();
+ if(!TM&&(S.ttw||0)<1){if(S.subjects.length&&Object.keys(S.tt.c).length)loadSchool();S.ttw=1}
  S.subjects.forEach((s,i)=>{if(!s.color)s.color=PAL[i%PAL.length]});syncDays()}
 const NOW=()=>FAKE?prs(FAKE):new window.Date();
 const save=()=>{S.ts=Date.now();let js='';try{js=JSON.stringify(S);localStorage.setItem(K,js)}catch(e){};try{if(!TM&&window.Android&&Android.saveState)Android.saveState(js)}catch(e){};fsQueue()};
@@ -729,14 +730,14 @@ let ycM=null,ycOn=false;
 function ycNav(d){ycM+=d;if(ycM<0)ycM=0;if(ycM>11)ycM=11;yrRender()}
 const IT=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'],ORD=[1,2,3,4,5,6,0];
 const SCH={title:'4TE',hours:'38 Ore/Sett.',times:['07:40–08:40','08:40–09:40','09:40–10:40','10:40–11:35','12:00–13:00','13:00–14:00','14:00–14:45','14:45–15:30'],days:[1,2,3,4,6],
- subj:{gi:['Ginnastica','Magdy Hakim','تربية رياضية'],it:['Italiano','Giulia Usai','إيطالي'],si:['Sistemi','Maximos I.','نظم'],st:['Storia','Elisa Serioli','تاريخ'],el:['Elettrotecnica','Gherghes William','كهربا'],ing:['Inglese','Emil Atyia','إنجليزي'],ma:['Matematica','Ramy Halim','ماتي'],re:['Religione','Don Dany - Mohamed R.','دين'],ls:['Lab sistemi','Maichel Mamdouh','معمل نظم'],ar:['Arabo','Salah Shabaan','عربي'],tp:['TPSEE','Youssef Raouf',''],le:['Lab Elettro','Nabil Rezq','معمل كهربا'],cm:['C. Mat','Youssef Wagdy',''],mi:['Misure','Youssef Raouf','قياسات']},
- rows:{1:'gi gi it it si st el #',2:'si it ing ma el re ls #',3:'ar ar ma ma si si tp tp',4:'el el it it cm le le le',6:'ing ing st tp tp el mi mi'}};
+ subj:{gi:['Ginnastica','Magdy Hakim','تربية رياضية'],it:['Italiano','Giulia Usai','إيطالي'],si:['Sistemi','Maximos I.','نظم'],st:['Storia','Elisa Serioli','تاريخ'],el:['Elettrotecnica','Gherghes William','كهربا'],ing:['Inglese','Emil Atyia','إنجليزي'],ma:['Matematica','Ramy Halim','ماتي'],re:['Religione','Don Dany - Mohamed R.','دين'],ls:['Lab sistemi','Maichel Mamdouh','معمل نظم'],ar:['Arabo','Salah Shabaan','عربي'],tp:['TPSEE','Mina Hany',''],le:['Lab Elettro','Nabil Rezq','معمل كهربا'],cm:['C. Mat','Youssef Wagdy',''],mi:['Misure','Kirollos Adel','قياسات']},
+ rows:{1:'si el it it si st mi ls',2:'el it ma ing mi re tp tp',3:'ar ar ma ma el el gi gi',4:'tp tp it it cm le le le',6:'ing ing st si si el # #'}};
 function mkCode(s){const u=S.subjects.map(x=>x.code).filter(Boolean),b=s.alias||s.name;for(let l=1;l<=b.length;l++){const c=b.slice(0,l);if(!u.includes(c))return c}return b[0]+Math.floor(Math.random()*9)}
 function loadSchool(){
  const idOf={};
  Object.keys(SCH.subj).forEach((k,i)=>{const[n,t,a]=SCH.subj[k];let s=S.subjects.find(x=>x.name.toLowerCase()===n.toLowerCase());
   if(!s){s={id:'s_'+k,name:n,code:'',days:[],color:PAL[i%PAL.length]};S.subjects.push(s)}
-  s.teacher=t;s.alias=a;idOf[k]=s.id});
+  s.teacher=t;s.alias=s.alias||a;idOf[k]=s.id});
  S.subjects.forEach(s=>{if(!s.code)s.code=mkCode(s)});
  const c={};SCH.days.forEach(d=>{SCH.rows[d].split(' ').forEach((k,r)=>{c[d+'-'+r]=k==='#'?'#x':idOf[k]})});
  S.tt={n:8,days:SCH.days.slice(),times:SCH.times.slice(),title:SCH.title,hours:SCH.hours,c};syncDays();
@@ -1094,7 +1095,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=91;
+const APP_VER=92;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
