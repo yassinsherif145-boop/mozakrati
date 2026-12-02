@@ -1103,7 +1103,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=99;
+const APP_VER=100;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1292,28 +1292,30 @@ function pendList(){const mp={},L=[];rsDays().forEach(D=>{const yd=ymd(D);pendFo
 let RSG=false;
 
 /* ===== صفحة مادة اليوم (سحب من اليمين) ===== */
-let sdHist=false;
+let sdHist=false,sdForce=false;function sdActive(){const T=mid(NOW());return S.items.some(i=>i.type==='exam'&&!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T)}
 function sdOn(){return S.al.sdOn!==false}
 function sdKey(i){return i.sid||('t:'+i.title)}
 function sdNm(k){return k.indexOf('t:')===0?k.slice(2):(sname(k)||k)}
 function sdElig(){const T=mid(NOW()),m={};S.items.filter(i=>i.type==='exam'&&!i.done&&!i.m&&!vis(i,T)).forEach(i=>{const k=sdKey(i);if(!m[k]||i.due<m[k].due)m[k]={k,n:sdNm(k),due:i.due}});return Object.keys(m).map(k=>m[k]).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:(a.k<b.k?-1:1))}
 function sdDay(){const T=mid(NOW()),ty=ymd(T);S.sd=S.sd||{};const L=sdElig();let d=S.sd[ty];if(!d){d={k:'',t:{}};S.sd[ty]=d}
  if(!d.t)d.t={};if(!L.some(x=>x.k===d.k)&&!(d.t[d.k]||[]).some(r=>r.t))d.k=L.length?L[Math.floor(T.getTime()/864e5)%L.length].k:'';return d}
-function sdOpen(){if(!sdOn()){toast('صفحة مادة اليوم مقفولة من الإعدادات');return}if($('sdOv'))return;const o=document.createElement('div');o.id='sdOv';o.className='sdO';document.body.appendChild(o);sdHist=false;sdDraw()}
+function sdOpen(){if(!sdOn()){toast('صفحة مادة اليوم مقفولة من الإعدادات');return}if($('sdOv'))return;const o=document.createElement('div');o.id='sdOv';o.className='sdO';document.body.appendChild(o);sdHist=false;sdForce=false;sdDraw()}
 function sdClose(){const o=$('sdOv');if(o)o.remove()}
 function sdDraw(){const o=$('sdOv');if(!o)return;const T=mid(NOW()),L=sdElig(),d=sdDay();
  let h=`<div class="row" style="justify-content:space-between;align-items:center"><button class="ch" onclick="sdClose()">✕ إغلاق</button><button class="ch" onclick="sdHist=!sdHist;sdDraw()">${sdHist?'⬅ مادة النهاردة':'📚 المواد القديمة'}</button></div>`;
  if(sdHist){const ks=Object.keys(S.sd||{}).sort().reverse();let n=0;h+='<h2>المواد القديمة</h2>';ks.forEach(dd=>{const e=S.sd[dd];Object.keys(e.t||{}).forEach(k=>{const r=(e.t[k]||[]).filter(x=>x.t);if(!r.length)return;n++;h+=`<div style="margin:12px 0"><div style="font-weight:800">${esc(sdNm(k))} <span class="tg">${DN[prs(dd).getDay()]} ${fd(dd)}</span></div>${r.map(x=>`<div class="tg" style="font-size:15px">${x.d?'✅':'▫️'} ${esc(x.t)}</div>`).join('')}</div>`})});if(!n)h+='<div class="tg">مفيش حاجة اتسجلت قبل كده.</div>';o.innerHTML=h;return}
  h+=`<div class="tg" style="margin-top:8px">${DN[T.getDay()]} ${fd(ymd(T))}</div>`;
+ if(S.al.sdPause!==false&&sdActive()&&!sdForce){h+='<h2>🎯 في امتحان شغّال</h2><div class="tg" style="margin:8px 0">ركّز عليه. مادة النهاردة بتفضل واقفة لحد ما ميعاد الامتحان يعدّي، وبعدها بترجع لوحدها.</div><button class="ch" onclick="sdForce=true;sdDraw()">افتحها برضه النهاردة</button>';o.innerHTML=h;return}
  if(!L.length){h+='<h2>مفيش مواد دلوقتي</h2><div class="tg">المواد بتظهر هنا لحد ما يجي أول يوم ظهور الامتحان بتاعها. بعد كده بتذاكر مواضيع الامتحان بس.</div>';o.innerHTML=h;return}
  const cur=L.find(x=>x.k===d.k)||L[0];if(d.k!==cur.k){d.k=cur.k}
  h+=`<h2>📘 ${esc(cur.n)}</h2><div class="tg">الامتحان ${DN[prs(cur.due).getDay()]} ${fd(cur.due)}</div>`;
  if(L.length>1)h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">'+L.map(x=>`<button class="ch ${x.k===cur.k?'on':''}" onclick="sdPick('${esc(x.k).replace(/'/g,'&#39;')}')">${esc(x.n)}</button>`).join('')+'</div>';
- const a=d.t[cur.k]||[];let rows='';for(let i=0;i<Math.max(14,a.length+4);i++){const r=a[i]||{t:'',d:false};rows+=`<div class="sdR"><input type="checkbox" ${r.d?'checked':''} onchange="sdChk(${i},this.checked)"><input type="text" value="${esc(r.t)}" placeholder="" oninput="sdSet(${i},this.value)"></div>`}
+ const a=d.t[cur.k]||[];let rows='';for(let i=0;i<Math.max(14,a.length+4);i++){const r=a[i]||{t:'',d:false};rows+=`<div class="sdR"><input type="checkbox" ${r.d?'checked':''} onchange="sdChk(${i},this.checked)"><input type="text" value="${esc(r.t)}" placeholder="" oninput="sdSet(${i},this.value)">${r.t?`<button class="del" onclick="sdDel(${i})" aria-label="مسح">✕</button>`:''}</div>`}
  h+=`<div style="margin-top:8px">${rows}</div>`;o.innerHTML=h}
 function sdPick(k){const d=sdDay();d.k=k;save();sdDraw()}
 function sdRowsOf(){const d=sdDay();if(!d.k)return null;return d.t[d.k]=d.t[d.k]||[]}
 function sdSet(i,v){const a=sdRowsOf();if(!a)return;while(a.length<=i)a.push({t:'',d:false});a[i].t=v;while(a.length&&!a[a.length-1].t)a.pop();save()}
+function sdDel(i){const a=sdRowsOf();if(!a||i>=a.length)return;a.splice(i,1);save();sdDraw()}
 function sdChk(i,c){const a=sdRowsOf();if(!a)return;while(a.length<=i)a.push({t:'',d:false});a[i].d=c;save()}
 let sdX0=null,sdY0=0;
 try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];sdX0=(sdOn()&&e.touches.length===1&&t.clientX>innerWidth-26)?t.clientX:null;sdY0=t.clientY}catch(x){}},{passive:true});
@@ -1396,6 +1398,7 @@ function stPat(a){let b=sRow('الأنماط شغالة','لو قفلتها بي
 function stRsn(a){let b='';
  b+=sRow('منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));
  b+=sRow('صفحة مادة اليوم (سحب من اليمين)','تفتح بسحب الصباع من حافة الشاشة اليمين. كل يوم مادة من المواد اللي امتحانها لسه بعيد.',tgl('sdOn',a.sdOn!==false)+' <button class="ch" onclick="setClose();sdOpen()">فتح</button>');
+ b+=sRow('وقّف مادة النهاردة وقت امتحان شغّال','لما يوصل أول يوم ظهور أي امتحان، الصفحة بتقولك تركّز عليه، وبترجع تظهر بعد ميعاده.',tgl('sdPause',a.sdPause!==false));
  b+=sRow('عدد الجمل قبل كتابة الأسباب','',selH('rsW',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],a.rsW||3));
  b+=sRow('منبه السجل الأسبوعي (الاثنين)','',tgl('wkf',a.wkf!==false));
  b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);
