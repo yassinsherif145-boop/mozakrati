@@ -198,7 +198,7 @@ input[type=time]{border:1px solid var(--ln);background:var(--bg);border-radius:6
 .tk{border:1.5px solid var(--mu);border-radius:10px;margin:0;background:var(--sf);overflow:hidden}
 .tk.x{border-width:2.5px;border-color:var(--c)}
 .tk.dn{background:rgba(34,197,94,.1)}
-.tk{position:relative}.tk.near{outline:2px solid var(--mu);outline-offset:3px}
+.tk{position:relative}.tk.near>summary{padding-bottom:46px}
 .tk>summary{display:flex;align-items:center;gap:10px;padding:9px 10px;list-style:none;cursor:pointer;color:var(--tx);font-weight:400}
 .tk>summary::-webkit-details-marker{display:none}
 .tk .nn{min-width:40px;text-align:center;line-height:1.1}
@@ -496,7 +496,7 @@ function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.l
 function dyHtml(it){const n=diff(prs(it.due),mid(NOW())),ex=it.type==='exam';
  return n<0?'<span class="dy">فات</span>':n===0?'<span class="dy">النهاردة</span>':(ex&&n===1)?'<span class="dy">آخر يوم</span>':n===1?'<span class="dy">بكرة</span>':`<span class="dy"><b>${n}</b> أيام</span>`}
 function boxHtml(it,key,tag,subs,tot,dn,st){
- return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${nearOn(it)?' near':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}${xdChip(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
+ return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${nearOn(it)?' near':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${xdChip(it)}${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
 function card(it,far){
  const T=mid(NOW()),n=diff(prs(it.due),T),l=lbl(n),ex=it.type==='exam',st=it.big?' ++':'';
  const a=ex?acc(it):0;
@@ -538,7 +538,7 @@ const xl=(h,rows)=>`<div style="overflow-x:auto"><table class="xl"><tr>${h.map(x
 function mv(id,to){const e=$(id),t=$(to);if(e.parentNode!==t)t.appendChild(e)}
 function attHtml(){const c=calStats(),r=S.al.rule||'any',rt={any:'اليوم بيتحسب حضور لما تخلّص أي مهمة أو جزء فيه',half:'اليوم بيتحسب حضور لما تخلّص نص مهام اليوم على الأقل',all:'اليوم بيتحسب حضور لما تخلّص كل مهام اليوم'}[r]||'';return `<div class="att"><div><span>✅ حضور <b>${c.c}</b> يوم</span><span><span style="color:#f87171">■</span> غياب <b>${c.a}</b> يوم</span></div><div class="attn">${rt} · وده نفس اللي في التقويم · <a onclick="stTab='d';setOpen()">غيّر القاعدة</a></div></div>`}
 function attDraw(){const el=$('attBar');if(el)el.innerHTML=''}
-function RD(){const a=S.al||{};if(a.restSet&&a.rest!=null)return a.rest;const t=S.tt&&S.tt.c;if(t){const sc={};Object.keys(t).forEach(k=>{if(t[k]&&t[k]!=='#x')sc[+k.split('-')[0]]=1});if(Object.keys(sc).length){for(const d of [5,0,4,6,1,2,3])if(!sc[d])return d}}return a.rest!=null?a.rest:5}
+function RD(){const a=S.al||{};if(a.rest!=null)return a.rest;const t=S.tt&&S.tt.c;if(t){const sc={};Object.keys(t).forEach(k=>{if(t[k]&&t[k]!=='#x')sc[+k.split('-')[0]]=1});if(Object.keys(sc).length){for(const d of [5,0,4,6,1,2,3])if(!sc[d])return d}}return a.rest!=null?a.rest:5}
 function rvHist(){if(!S.rvh||!S.rvh.length)S.rvh=[{f:'0000-00-00',d:(S.al&&S.al.rvd!=null)?S.al.rvd:1}];return S.rvh}
 function rvOn(k){let r=rvHist()[0].d;rvHist().forEach(e=>{if(e.f<=k)r=e.d});return r}
 function rvDay(){return rvOn(ymd(NOW()))}
@@ -1099,7 +1099,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=94;
+const APP_VER=95;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
