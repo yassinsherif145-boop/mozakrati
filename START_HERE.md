@@ -329,8 +329,9 @@ Next release = 84
 - المهام الفرعية بنفس الحجم (شلت صندوق «اليوم» الأزرق)
 - شجرة بإضاءة وحواف أوراق وخامة لحاء (SVG filters)
 - الإشعار: شلت حالة الإلحاح (Java)
-Next release = 91
+Next release = 92
 
 - v86: removed version tag; log button "📋 سجل العدّاد" now on home screen bottom.
 - v88 (Java): AppWatch resets leftover allowed time at new day (YouTube had 9 min left from last night so no prompt).
 - v90 (Java): challenge-done persisted to prefs (cd_<pkg>), CRASH/onCreate/trimMemory logging in AppWatch (service restarted cmd=null in user log => process died during challenge).
+- v91 (UI): absent icon light red; hw/exam due today swept at day start; subMax cap on sub-tasks (exam=min(exd,days), hw=hwMx), kids unlimited.
