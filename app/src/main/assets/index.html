@@ -475,9 +475,11 @@ const sr=(it,s,i,tg,nodel)=>`<div class="sb ${s.d?'d':''}${!nodel&&s.c&&s.c.leng
 const pin=(it,i,ph)=>`<div class="sb"><input type="checkbox" onchange="partDone('${it.id}',${i},this)" aria-label="خلصت"><input type="text" data-dr="${it.id}:${i}" placeholder="${ph}" oninput="partIn('${it.id}',${i},this)" onblur="partBlur(event,'${it.id}',${i},this)" onkeydown="if(event.key==='Enter')setSub('${it.id}',${i},this)"><button class="del" onclick="pinOpen('${it.id}',${i},'t')" aria-label="الوقت">⏱</button><button class="del" onclick="pinOpen('${it.id}',${i},'k')" aria-label="قسّم">＋</button></div>`;
 function pinOpen(id,i,w){const it=find(id),s=it&&it.subs[i];if(!s)return;const el=document.querySelector('input[data-dr="'+id+':'+i+'"]'),v=el?el.value.trim():'';if(!s.t)s.t=v||('جزء '+(i+1));delete DR[id+':'+i];actMark();save();draw();setTimeout(()=>{if(w==='t')tmTogP(id,i,null);else togK(id,i)},60)}
 function bigSubs(it){return it.subs.map((s,i)=>{const dy=DN[addD(prs(it.created),i).getDay()];return s.t&&s.d?sr(it,s,i,`<span class="tg">${dy}</span>`):s.t?sr(it,s,i,`<span class="tg">${dy}</span>`):pin(it,i,`جزء ${i+1} (${dy})`)}).join('')}
-function xsTog(id){const a=S.al.xsub=S.al.xsub||[],i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);save();setOpen();draw()}
+let nextFree=false;
+function freeTog(id){const it=find(id);if(!it)return;it.free=!it.free;save();setOpen();draw()}
+function freeNew(){nextFree=true;setClose();const at=$('addTab');if(at){at.open=true;try{at.scrollIntoView()}catch(e){}}toast('اكتب المهمة — هتتعمل مستثناة')}
 function nearOn(it){if(it.done||it.m)return false;const T=mid(NOW()),L=S.items.filter(i=>!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T).map(i=>({id:i.id,d:diff(prs(i.due),T)})).sort((a,b)=>a.d-b.d);return L.length>=2&&L[0].d<L[1].d&&L[0].id===it.id}
-function subMax(it){if((S.al.xsub||[]).indexOf(it.sid)>=0)return 999;const n=it.type==='exam'?Math.min(S.al.exd||4,Math.max(1,exStudyDays(it).length)):hwMx(it);return Math.max(n,(it.subs||[]).length)}
+function subMax(it){if(it.free)return 999;const n=it.type==='exam'?Math.min(S.al.exd||4,Math.max(1,exStudyDays(it).length)):hwMx(it);return Math.max(n,(it.subs||[]).length)}
 function adderHtml(it){if((it.subs||[]).length>=subMax(it))return `<div class="tg" style="margin:6px 0">وصلت أقصى عدد أجزاء (${subMax(it)}) — زوّد في المهام الصغيرة تحت أي جزء</div>`;return `<div class="sb"><input type="text" data-i="${it.id}" data-dr="a${it.id}" placeholder="+ جزء إضافي" oninput="drIn(this)" onblur="adderBlur(event,'${it.id}',this)" onkeydown="if(event.key==='Enter')addSub('${it.id}',this)"><button class="del" onclick="addSub('${it.id}',this.previousElementSibling)" aria-label="أضف">＋</button></div>`}
 const UGL=['على المسار','من الأفضل أن تبدأ دلوقتي','لا يوجد وقت آخر'];
 const UGI=['<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.6v.4"/></svg>'];
@@ -916,7 +918,7 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   if(a.scope==='pick')b+=`<div style="padding:6px 0">${S.items.filter(i=>!i.done&&!i.m).map(i=>`<label style="display:block"><input type="checkbox" ${a.pick.includes(i.id)?'checked':''} onchange="togPick('${i.id}')"> ${esc(i.title)}</label>`).join('')||'<div class="tg">مفيش مهام</div>'}</div>`;
   b+=sRow('تحذير الامتحانات','بيظهر بالليل لو عليك أجزاء امتحان متأخرة.',tgl('warn',a.warn!==false));
   b+=sRow('الامتحان يظهر قبل ميعاده بـ','بيتطبق على الامتحانات الجديدة بس، وبيتقسم على الأيام دي.',selH('exd',[[3,'3 أيام'],[4,'4 أيام'],[5,'5 أيام'],[6,'6 أيام'],[7,'7 أيام']],a.exd));
-  b+=sRow('مواد مستثناة من حد الأجزاء (اختياري)','المواد المعلّمة تقدر تزوّد أجزاءها براحتك من غير حد الأيام.','<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">'+S.subjects.map(x=>`<button class="ch ${(a.xsub||[]).indexOf(x.id)>=0?'on':''}" onclick="xsTog('${x.id}')">${esc(x.alias||x.name)}</button>`).join('')+'</div>');
+  b+=sRow('مهام مستثناة من حد الأجزاء (اختياري)','المهمة المعلّمة تقدر تزوّد أجزاءها براحتك، وتبدأ تظهر من أول يوم.','<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">'+(S.items.filter(x=>!x.done&&!x.m).map(x=>`<button class="ch ${x.free?'on':''}" onclick="freeTog('${x.id}')">${esc(x.title)}</button>`).join('')||'<span class="tg">مفيش مهام</span>')+'<button class="go" onclick="freeNew()">＋ مهمة مستثناة جديدة</button></div>');
   b+=sRow('الواجب يظهر قبل ميعاده بـ','بيتطبق على الواجبات الجديدة بس.',selH('hwd',[[1,'يوم'],[2,'يومين'],[3,'3 أيام']],a.hwd));
   b+=sRow('الإشعارات تختفي والمهام تتأجل الساعة','بعد الساعة دي أي جزء ما اتعملش بيتحسب متأخر.',selH('cut',[[19,'7 م'],[20,'8 م'],[21,'9 م'],[22,'10 م']],a.cut));
   if(window.Android&&Android.pickTone){let tn='';try{tn=Android.toneName()}catch(e){}b+=sRow('نغمة المنبه','الصوت بيتعلى لأقصى درجة لوحده حتى لو نزّلته أو كان مقفول.',`<button class="ch" onclick="Android.pickTone()">${esc(tn||'الافتراضية')} ✎</button>`)}
@@ -1099,7 +1101,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=96;
+const APP_VER=97;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1268,7 +1270,7 @@ function pdAdj(d){if(d<0)exPT.shift();else if(curD<curMax)exPT.unshift('');pdT=t
 function addItem(){
  const{sb,t}=pick();if(!t)return msg('اكتب اسم المهمة');
  szUpdate();
- const hwd=S.al.hwd||1;let exd=curD||S.al.exd||4;
+ const hwd=S.al.hwd||1;let exd=curD||S.al.exd||4;const fr=nextFree;if(fr)exd=99;
  let due;
  if(type==='exam'){const dv=exDate;if(!dv)return msg('اختار تاريخ الامتحان');due=prs(dv)}
  else{if(!sb)return msg('اختار المادة');due=dueOf(sb);if(!due)return msg('حدد أيام حصص المادة الأول')}
@@ -1278,9 +1280,9 @@ function addItem(){
  const v=ex?exd:(big?k:0),kwW=(type==='exam'&&kwSel)?kwSel.w:null,sid=sb?sb.id:null,ty0=type;
  const f0=S.al.learn===false?null:patFor(type,t,sb?sb.id:null,kwSel?kwSel.w:null),pt0=!!(f0&&pd==null&&k>0&&(ex||big));
  const go=(learn)=>{
-  S.items.push({pt:pt0?1:0,id:uid(),type:ty0,kw:kwW,sid,title:t,due:ymd(due),show:ex?st:ymd(addD(due,-hwd)),start:st,created:ymd(NOW()),big,xd:xd0,dropped:false,done:null,
+  S.items.push({free:fr?1:0,pt:pt0?1:0,id:uid(),type:ty0,kw:kwW,sid,title:t,due:ymd(due),show:ex?st:ymd(addD(due,-hwd)),start:st,created:ymd(NOW()),big,xd:xd0,dropped:false,done:null,
    subs:Array.from({length:k},(_,q)=>({t:ex?((exPT[q]||'').trim()):'',d:false,on:null,a:1}))});exPT=[];
-  size='s';exX=false;pd=null;pdT=false;pdE=false;sizeT=false;actMark();save();{const at=$('addTab');if(at)at.open=false}$('title').value='';exDate='';dateBtn();subj=null;subjBtn();kwSel=null;kwOff=false;msg('');draw()};
+  nextFree=false;size='s';exX=false;pd=null;pdT=false;pdE=false;sizeT=false;actMark();save();{const at=$('addTab');if(at)at.open=false}$('title').value='';exDate='';dateBtn();subj=null;subjBtn();kwSel=null;kwOff=false;msg('');draw()};
  go(false)}
 /* ===================== reasons: two separate places ===================== */
 function rsDays(){const T=mid(NOW()),w=T.getDay();if(w===RD())return[];const y=addD(T,-1);let o=[y];if(y.getDay()===RD())o=rdOff(y)?[addD(T,-2)]:[addD(T,-2),y];return o}
@@ -1584,7 +1586,7 @@ function subjOf(it){if(it.sid){const x=S.subjects.find(z=>z.id===it.sid);if(x)re
  const tk=nz(it.title||'').split(' ').filter(w=>w.length>=3);if(!tk.length)return null;
  for(const x of S.subjects){const ns=[x.name,x.alias].filter(Boolean).map(nz);if(tk.some(w=>ns.some(n=>n.split(' ').some(q=>q.length>=3&&(q.startsWith(w)||w.startsWith(q))))))return x}return null}
 const wkT=(e,a)=>`<span class="tg">متوقع <b>${e?hm(e):'—'}</b></span>`;
-function wkEst(k,wend){const L=S.items.filter(i=>((i.due>=k&&i.due<=wend)||(i.done&&i.done>=k&&i.done<=wend)||i.subs.some(s=>s.on&&s.on>=k&&s.on<=wend))&&i.subs.some(s=>s.t));if(!L.length)return'';
+function wkEst(k,wend){const L=S.items.filter(i=>((i.due>=k&&i.due<=wend)||(i.done&&i.done>=k&&i.done<=wend)||i.subs.some(s=>s.on&&s.on>=k&&s.on<=wend)||((i.start||i.show||i.created||i.due)<=wend&&i.due>=k&&(i.done?i.done>=k:true)&&(tmTaskMs(i)>0||tmSumEst(i)>0)))&&i.subs.some(s=>s.t));if(!L.length)return'';
  return dt('es'+k,'⏱ وقت المهام',L.map(it=>{const sj=subjOf(it);
   const dyOf=(i)=>{try{const x=it.subs[i];const d=x.on?prs(x.on):planned(it,i);return DN[d.getDay()]}catch(e){return''}};
   const parts=it.subs.map((s,i)=>s.t?`<details class="wkp"><summary>${esc(s.t)} <span class="tg">${dyOf(i)}</span></summary><div class="ls">${wkT(tmPartEst(s),tmPartMs(s))}</div>${(s.c||[]).map(q=>`<details class="wkp"><summary>${esc(q.t)}</summary><div class="ls">${wkT(q.est||0,tmElapsed(q))}</div></details>`).join('')}</details>`:'').join('');

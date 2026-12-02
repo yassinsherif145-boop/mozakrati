@@ -18,7 +18,7 @@ Repo (public): `yassinsherif145-boop/mozakrati`, branch `main`. Every push to ma
 - No local Android SDK: Java is only verified by the GitHub build. Check JS: extract the big `<script>` → `node --check`. UI tests: Playwright on the file (`enterTest()` gives an empty test mode; `TM=true`).
 
 ## Where things are (grep these names)
-- Tasks/cards: `addItem`, `addSub`, `kidsHtml` (small tasks, unlimited), `subMax` (part cap = exam `min(S.al.exd, study days)`, hw `hwMx`, subjects in `S.al.xsub` exempt), `nearOn` (nearest task is shown taller), `xdChip/xdAdd` (add rest day, inside the card), `editItem`.
+- Tasks/cards: `addItem`, `addSub`, `kidsHtml` (small tasks, unlimited), `subMax` (part cap = exam `min(S.al.exd, study days)`, hw `hwMx`, tasks with `it.free` exempt), `nearOn` (nearest task is shown taller), `freeTog/freeNew` (exempt tasks: `it.free`), `xdChip/xdAdd` (add rest day, inside the card), `editItem`.
 - Day logic: `sweep` (exam/hw due today → missed at day start), `RD()` rest day (from settings `S.al.rest`), `daysLeft`, `rmCalc/rmInfo/rmBar` (remaining time until bedtime).
 - Timetable: `SCH` + `loadSchool()`; one-time migration flag `S.ttw`.
 - Timers/tree: `tmStart/tmStop`, `trSvg`, `trLoop`; weekly log: `wkAdd`, `wkTime`, `wkEst`.
