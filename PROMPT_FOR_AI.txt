@@ -3,8 +3,9 @@
 ------------------------------------------------------------
 I own an Android app called "مذاكرتي" (Java WebView app + one big HTML/JS file).
 Code (public): https://github.com/yassinsherif145-boop/mozakrati
-FIRST read this guide completely: https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/START_HERE.md
-Rules: reply in short Egyptian Arabic. Try to get push access to the repo (see section 0c of the guide: if you have a GitHub tool use it; if not, tell me the exact linking steps for YOUR platform). With push access: edit, push to main, the build runs on GitHub Actions and the app updates itself. Without it: send ONLY the changed files and where to upload them on GitHub. At the end make the handoff package (section 0b). Do not rebuild anything marked CANCELLED.
+Read ONLY this short guide (about 4KB): https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/START_HERE.md
+Do NOT open the whole index.html (250KB) or anything in docs/ - grep by function name and read ~40 lines. I am on a free plan with tiny limits.
+Rules: short Egyptian Arabic. Get push access (GitHub tool; if you have none, tell me the linking steps for your platform), edit, push to main; the build runs on GitHub Actions. Without push access send ONLY the changed files.
 My request: <اكتب طلبك هنا>
 ------------------------------------------------------------
 
