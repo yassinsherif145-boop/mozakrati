@@ -126,15 +126,26 @@ public class AppWatch extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             Notifs.ensure(this);
             Notification n = null;
+            boolean hadActive = false;
             try {
                 for (StatusBarNotification sbn : nm.getActiveNotifications()) {
-                    if (sbn.getId() == 1000) n = sbn.getNotification();
+                    if (sbn.getId() == 1000) {
+                        n = sbn.getNotification();
+                        hadActive = true;
+                    }
                     else if (sbn.getId() == 1001 && n == null) n = sbn.getNotification();
                 }
             } catch (Exception e) {
             }
             if (n == null) n = Notifs.idleNote(this, "مفيش مهام دلوقتي");
             startForeground(1000, n);
+            if (!hadActive) {
+                try {
+                    String lt = getSharedPreferences("mzk", Context.MODE_PRIVATE).getString("lastTasks", "");
+                    if (!lt.isEmpty()) Notifs.show(this, lt);
+                } catch (Exception e) {
+                }
+            }
             if (getSharedPreferences("mzk", Context.MODE_PRIVATE).getBoolean("tmrOn", false)) nm.cancel(1001);
             try {
                 nm.cancel(56);
@@ -147,7 +158,14 @@ public class AppWatch extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        log(this, "service onCreate pid=" + android.os.Process.myPid());
+        try {
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            ((android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
+            boolean clean = getSharedPreferences("watch", Context.MODE_PRIVATE).getBoolean("cleanStop", true);
+            log(this, "service onCreate pid=" + android.os.Process.myPid() + " freeMB=" + (mi.availMem / 1048576L) + " low=" + mi.lowMemory + (clean ? "" : " PREV PROCESS WAS KILLED (no onDestroy)"));
+            getSharedPreferences("watch", Context.MODE_PRIVATE).edit().putBoolean("cleanStop", false).apply();
+        } catch (Exception e) {
+        }
         try {
             final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler();
             final Context cx = getApplicationContext();
@@ -194,6 +212,11 @@ public class AppWatch extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        log(this, "service onDestroy");
+        try {
+            getSharedPreferences("watch", Context.MODE_PRIVATE).edit().putBoolean("cleanStop", true).apply();
+        } catch (Exception e) {
+        }
         h.removeCallbacks(tick);
         try {
             stopForeground(Service.STOP_FOREGROUND_DETACH);
