@@ -329,7 +329,7 @@ Next release = 84
 - المهام الفرعية بنفس الحجم (شلت صندوق «اليوم» الأزرق)
 - شجرة بإضاءة وحواف أوراق وخامة لحاء (SVG filters)
 - الإشعار: شلت حالة الإلحاح (Java)
-Next release = 94
+Next release = 95
 
 - v86: removed version tag; log button "📋 سجل العدّاد" now on home screen bottom.
 - v88 (Java): AppWatch resets leftover allowed time at new day (YouTube had 9 min left from last night so no prompt).
@@ -337,3 +337,4 @@ Next release = 94
 - v91 (UI): absent icon light red; hw/exam due today swept at day start; subMax cap on sub-tasks (exam=min(exd,days), hw=hwMx), kids unlimited.
 - v92: new 4TE timetable (SCH rows, teachers) + one-time migration S.ttw=1 (note: S.ttv=2 is the older Sistemi/Storia migration).
 - v93: .tk.near corner triangle with ! for items due in <=2 days (monochrome shape).
+- v94: near marker = outer ring on the single nearest task only (nearOn); optional S.al.xsub subjects exempt from subMax (settings tab n next to exd).

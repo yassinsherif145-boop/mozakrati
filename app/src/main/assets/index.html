@@ -198,7 +198,7 @@ input[type=time]{border:1px solid var(--ln);background:var(--bg);border-radius:6
 .tk{border:1.5px solid var(--mu);border-radius:10px;margin:0;background:var(--sf);overflow:hidden}
 .tk.x{border-width:2.5px;border-color:var(--c)}
 .tk.dn{background:rgba(34,197,94,.1)}
-.tk{position:relative}.tk.near::before{content:'';position:absolute;top:0;right:0;width:0;height:0;border-top:24px solid var(--tx);border-left:24px solid transparent;z-index:1;pointer-events:none}.tk.near::after{content:'!';position:absolute;top:0;right:4px;font-size:11px;line-height:14px;font-weight:900;color:var(--sf);z-index:2;pointer-events:none}
+.tk{position:relative}.tk.near{outline:2px solid var(--mu);outline-offset:3px}
 .tk>summary{display:flex;align-items:center;gap:10px;padding:9px 10px;list-style:none;cursor:pointer;color:var(--tx);font-weight:400}
 .tk>summary::-webkit-details-marker{display:none}
 .tk .nn{min-width:40px;text-align:center;line-height:1.1}
@@ -475,7 +475,9 @@ const sr=(it,s,i,tg,nodel)=>`<div class="sb ${s.d?'d':''}${!nodel&&s.c&&s.c.leng
 const pin=(it,i,ph)=>`<div class="sb"><input type="checkbox" onchange="partDone('${it.id}',${i},this)" aria-label="خلصت"><input type="text" data-dr="${it.id}:${i}" placeholder="${ph}" oninput="partIn('${it.id}',${i},this)" onblur="partBlur(event,'${it.id}',${i},this)" onkeydown="if(event.key==='Enter')setSub('${it.id}',${i},this)"><button class="del" onclick="pinOpen('${it.id}',${i},'t')" aria-label="الوقت">⏱</button><button class="del" onclick="pinOpen('${it.id}',${i},'k')" aria-label="قسّم">＋</button></div>`;
 function pinOpen(id,i,w){const it=find(id),s=it&&it.subs[i];if(!s)return;const el=document.querySelector('input[data-dr="'+id+':'+i+'"]'),v=el?el.value.trim():'';if(!s.t)s.t=v||('جزء '+(i+1));delete DR[id+':'+i];actMark();save();draw();setTimeout(()=>{if(w==='t')tmTogP(id,i,null);else togK(id,i)},60)}
 function bigSubs(it){return it.subs.map((s,i)=>{const dy=DN[addD(prs(it.created),i).getDay()];return s.t&&s.d?sr(it,s,i,`<span class="tg">${dy}</span>`):s.t?sr(it,s,i,`<span class="tg">${dy}</span>`):pin(it,i,`جزء ${i+1} (${dy})`)}).join('')}
-function subMax(it){const n=it.type==='exam'?Math.min(S.al.exd||4,Math.max(1,exStudyDays(it).length)):hwMx(it);return Math.max(n,(it.subs||[]).length)}
+function xsTog(id){const a=S.al.xsub=S.al.xsub||[],i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);save();setOpen();draw()}
+function nearOn(it){if(it.done||it.m)return false;const T=mid(NOW()),L=S.items.filter(i=>!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T).map(i=>({id:i.id,d:diff(prs(i.due),T)})).sort((a,b)=>a.d-b.d);return L.length>=2&&L[0].d<L[1].d&&L[0].id===it.id}
+function subMax(it){if((S.al.xsub||[]).indexOf(it.sid)>=0)return 999;const n=it.type==='exam'?Math.min(S.al.exd||4,Math.max(1,exStudyDays(it).length)):hwMx(it);return Math.max(n,(it.subs||[]).length)}
 function adderHtml(it){if((it.subs||[]).length>=subMax(it))return `<div class="tg" style="margin:6px 0">وصلت أقصى عدد أجزاء (${subMax(it)}) — زوّد في المهام الصغيرة تحت أي جزء</div>`;return `<div class="sb"><input type="text" data-i="${it.id}" data-dr="a${it.id}" placeholder="+ جزء إضافي" oninput="drIn(this)" onblur="adderBlur(event,'${it.id}',this)" onkeydown="if(event.key==='Enter')addSub('${it.id}',this)"><button class="del" onclick="addSub('${it.id}',this.previousElementSibling)" aria-label="أضف">＋</button></div>`}
 const UGL=['على المسار','من الأفضل أن تبدأ دلوقتي','لا يوجد وقت آخر'];
 const UGI=['<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.6v.4"/></svg>'];
@@ -494,7 +496,7 @@ function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.l
 function dyHtml(it){const n=diff(prs(it.due),mid(NOW())),ex=it.type==='exam';
  return n<0?'<span class="dy">فات</span>':n===0?'<span class="dy">النهاردة</span>':(ex&&n===1)?'<span class="dy">آخر يوم</span>':n===1?'<span class="dy">بكرة</span>':`<span class="dy"><b>${n}</b> أيام</span>`}
 function boxHtml(it,key,tag,subs,tot,dn,st){
- return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${(!it.done&&!it.m&&diff(prs(it.due),mid(NOW()))<=2)?' near':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}${xdChip(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
+ return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${nearOn(it)?' near':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}${xdChip(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
 function card(it,far){
  const T=mid(NOW()),n=diff(prs(it.due),T),l=lbl(n),ex=it.type==='exam',st=it.big?' ++':'';
  const a=ex?acc(it):0;
@@ -914,6 +916,7 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   if(a.scope==='pick')b+=`<div style="padding:6px 0">${S.items.filter(i=>!i.done&&!i.m).map(i=>`<label style="display:block"><input type="checkbox" ${a.pick.includes(i.id)?'checked':''} onchange="togPick('${i.id}')"> ${esc(i.title)}</label>`).join('')||'<div class="tg">مفيش مهام</div>'}</div>`;
   b+=sRow('تحذير الامتحانات','بيظهر بالليل لو عليك أجزاء امتحان متأخرة.',tgl('warn',a.warn!==false));
   b+=sRow('الامتحان يظهر قبل ميعاده بـ','بيتطبق على الامتحانات الجديدة بس، وبيتقسم على الأيام دي.',selH('exd',[[3,'3 أيام'],[4,'4 أيام'],[5,'5 أيام'],[6,'6 أيام'],[7,'7 أيام']],a.exd));
+  b+=sRow('مواد مستثناة من حد الأجزاء (اختياري)','المواد المعلّمة تقدر تزوّد أجزاءها براحتك من غير حد الأيام.','<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">'+S.subjects.map(x=>`<button class="ch ${(a.xsub||[]).indexOf(x.id)>=0?'on':''}" onclick="xsTog('${x.id}')">${esc(x.alias||x.name)}</button>`).join('')+'</div>');
   b+=sRow('الواجب يظهر قبل ميعاده بـ','بيتطبق على الواجبات الجديدة بس.',selH('hwd',[[1,'يوم'],[2,'يومين'],[3,'3 أيام']],a.hwd));
   b+=sRow('الإشعارات تختفي والمهام تتأجل الساعة','بعد الساعة دي أي جزء ما اتعملش بيتحسب متأخر.',selH('cut',[[19,'7 م'],[20,'8 م'],[21,'9 م'],[22,'10 م']],a.cut));
   if(window.Android&&Android.pickTone){let tn='';try{tn=Android.toneName()}catch(e){}b+=sRow('نغمة المنبه','الصوت بيتعلى لأقصى درجة لوحده حتى لو نزّلته أو كان مقفول.',`<button class="ch" onclick="Android.pickTone()">${esc(tn||'الافتراضية')} ✎</button>`)}
@@ -1096,7 +1099,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=93;
+const APP_VER=94;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
