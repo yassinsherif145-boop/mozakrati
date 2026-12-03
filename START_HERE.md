@@ -38,3 +38,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v108: يوم الراحة اتثبّت الخميس (S.al.rest=4,restSet) مرة واحدة؛ الإعدادات بتتحكم فيه فعلاً.
 - v109: accClean() يمسح سطور «راكمت» (S.accu + S.log[].ac) بتاعة مهام اتحذفت؛ بيتنفذ عند delItem ومرة في norm (S.accC).
 - v110: accClean أشد: السطر يفضل بس لو اسم المهمة (من غير (مادة)) مطابق لمهمة موجودة/فايتة، و S.accu لازم id موجود. migration S.accC=2.
+- v111: accClean بينضف S.pp (سجل الأسباب) كمان: سطور «راكمت» بتيجي من S.accu + S.log.ac + S.pp. migration S.accC=3.
