@@ -537,7 +537,7 @@ const fd=k=>{const d=prs(k);return String(d.getDate()).padStart(2,'0')+'/'+Strin
 const wn=k=>{const e=addD(prs(k),6);return Math.ceil((Math.round((e-new Date(e.getFullYear(),0,1))/864e5)+1)/7)};
 const ymk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const OP={};
-const dt=(k,t,b,c)=>`<details data-k="${k}" ${OP[k]?'open':''} ontoggle="OP[this.dataset.k]=this.open" class="${c||'wc'}"><summary>${t}</summary>${b}</details>`;
+const dt=(k,t,b,c)=>`<details data-k="${k}" ${OP[k]?'open':''} ontoggle="OP[this.dataset.k]=this.open;if(this.open)tabSeen(this.dataset.k)" class="${c||'wc'}"><summary>${t}</summary>${b}</details>`;
 const xl=(h,rows)=>`<div style="overflow-x:auto"><table class="xl"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`;
 function mv(id,to){const e=$(id),t=$(to);if(e.parentNode!==t)t.appendChild(e)}
 function attHtml(){const c=calStats(),r=S.al.rule||'any',rt={any:'اليوم بيتحسب حضور لما تخلّص أي مهمة أو جزء فيه',half:'اليوم بيتحسب حضور لما تخلّص نص مهام اليوم على الأقل',all:'اليوم بيتحسب حضور لما تخلّص كل مهام اليوم'}[r]||'';return `<div class="att"><div><span>✅ حضور <b>${c.c}</b> يوم</span><span><span style="color:#f87171">■</span> غياب <b>${c.a}</b> يوم</span></div><div class="attn">${rt} · وده نفس اللي في التقويم · <a onclick="stTab='d';setOpen()">غيّر القاعدة</a></div></div>`}
@@ -840,6 +840,7 @@ const fmtMin=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padSta
 const fmt12=m=>{const h=Math.floor(m/60)%24,mm=String(m%60).padStart(2,'0');return (h%12||12)+':'+mm+' '+(h<12?'ص':'م')};
 function lastEnd(d){const T0=S.tt;let last=-1;for(let r=0;r<T0.n;r++){const id=T0.c[d+'-'+r];if(id&&id!=='#x')last=r}
  if(last<0)return null;const m=String(T0.times[last]||'').split(/[–-]/)[1]||'',x=m.match(/(\d{1,2}):(\d{2})/);return x?+x[1]*60+ +x[2]:null}
+function wkStartMin(d){if(lastEnd(d)!=null)return alarmMinD(d);let m=0;for(let x=0;x<7;x++)if(lastEnd(x)!=null)m=Math.max(m,alarmMinD(x));return m||18*60}
 function alarmMinD(d){const le=lastEnd(d);if(le==null){const m=String(S.al.hol||'06:00').split(':');return +m[0]*60+ +m[1]}return Math.round(le+S.al.after*60)}
 const alarmMin=dt=>alarmMinD(prs(dt).getDay());
 function todayTasks(){const T=mid(NOW());
@@ -1105,7 +1106,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=104;
+const APP_VER=105;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1193,7 +1194,7 @@ function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[]},now=Date.now()
  for(let d=0;d<10;d++){const day=addD(T,d),dm=alarmMinD(day.getDay()),rest=day.getDay()===RD()&&!S.items.some(i=>!i.done&&!i.m&&(i.xd||[]).indexOf(ymd(day))>=0);
   if(!rest&&S.al.skip!==ymd(day)){const r=day.getTime()+dm*60000;if(r>now)out.rings.push(r)}
   const c=day.getTime()+(S.al.cut||20)*3600000;if(!rest&&c>now)out.cuts.push(c);
-  if(day.getDay()===rvOn(ymd(day))){if(S.al.wkf!==false&&!(d===0&&!wkNeed()))wins(day).forEach(t=>{if(t>now)out.wk.push(t)})}
+  if(day.getDay()===rvOn(ymd(day))){if(S.al.wkf!==false&&!(d===0&&!wkNeed())){const w0=wkStartMin(day.getDay());for(let m=w0;m<=w0+(a1-a0);m+=gp){const t=day.getTime()+m*60000;if(t>now)out.wk.push(t)}}}
   if(day.getDay()!==RD()&&S.al.rsnOn!==false&&!(d===0&&!pendList().length))wins(day).forEach(t=>{if(t>now)out.rsn.push(t)})}
  return out}
 function nativeSync(){try{if(window.Android&&!TM){if(Android.setTasks)Android.setTasks(JSON.stringify(notifPayload()));if(Android.setSchedule)Android.setSchedule(JSON.stringify(scheduleList()));tmSync();wtSync()}}catch(e){}}
@@ -1357,13 +1358,22 @@ function wkMig(){if(S.wkm)return;S.wkm=1;const nn={};Object.keys(S.notes||{}).fo
 function closeWkS(){const o=$('wkOv');if(o)o.remove()}
 function wkNeed(){const d=NOW();if(d.getDay()!==rvDay())return false;const k=rvWeek(d);if(S.wkd[k])return false;const sw=weekData(k);return sw.days.some(x=>x.e)||sw.never.length>0}
 function weeklyScreen(force){const k=rvWeek();closeWkS();if(!force&&!wkNeed()){nat('reasoned');return}
- const sw=weekData(k);OP['nv'+k]=true;OP['zq'+k]=true;
+ const sw=weekData(k);['nv','zq','ap','av','bl','es'].forEach(x=>{OP[x+k]=false});
  const o=document.createElement('div');o.id='wkOv';o.style.cssText='position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--tx);overflow:auto;padding:16px';
- o.innerHTML=`<div class="wkt">السجل الأسبوعي</div>${wkDetail(k,sw)}<div class="row" style="margin:12px 0 24px"><button class="go" style="flex:1;font-size:18px;padding:12px" onclick="wkFin('${k}')">تم</button><button class="ch" onclick="wkLater()">بعدين</button></div>`;
- document.body.appendChild(o);o.addEventListener('input',()=>nat('reason'));nat('silence',25)}
+ o.innerHTML=`<div class="wkt">السجل الأسبوعي</div>${wkDetail(k,sw)}<div class="row" style="margin:12px 0 24px"><button class="ch" onclick="wkLater()">بعدين</button></div>`;
+ document.body.appendChild(o);o.addEventListener('input',()=>{nat('reason');wkAutoSoon()});nat('silence',25)}
+let wkAT=null;
+function tabSeen(key){S.wkT=S.wkT||{};if(S.wkT[key])return;S.wkT[key]=1;save();wkAutoSoon()}
+function wkAutoSoon(){clearTimeout(wkAT);wkAT=setTimeout(wkAuto,2500)}
+function wkAuto(){const o=$('wkOv');if(!o)return;const k=rvWeek();S.wkT=S.wkT||{};
+ const tabs=[...o.querySelectorAll('details[data-k]')].filter(e=>/^(nv|zq|ap|av|bl|es)/.test(e.dataset.k));
+ if(tabs.some(e=>!S.wkT[e.dataset.k]&&!e.open))return;
+ if([...o.querySelectorAll('textarea[data-wk]')].some(t=>!t.value.trim()))return;
+ if([...o.querySelectorAll('.nb textarea')].some(t=>!t.value.trim()))return;
+ wkFin(k)}
 function wkFin(k){S.wkd[k]=true;save();closeWkS();nat('reasoned');draw()}
 function wkLater(){S.wkl=ymd(NOW());save();closeWkS();nat('reasoned')}
-function wkCheck(){if(TM||Date.now()<TMX||location.hash||$('wkOv')||$('rsOv')||S.al.wkf===false||S.wkl===ymd(NOW()))return;if(nowMin()>=parseClock(S.al.rsnS||'06:30')&&wkNeed())weeklyScreen()}
+function wkCheck(){if(TM||Date.now()<TMX||location.hash||$('wkOv')||$('rsOv')||S.al.wkf===false||S.wkl===ymd(NOW()))return;if(nowMin()>=wkStartMin(NOW().getDay())&&wkNeed())weeklyScreen()}
 function tmAvg(a,b){const out=[];Object.keys(S.tms||{}).forEach(k=>{const r=S.tms[k].filter(x=>x.d>=a&&x.d<=b);if(!r.length)return;const avg=Math.round(r.reduce((s,x)=>s+x.m,0)/r.length),es=r.map(x=>x.e).filter(Boolean);out.push({k,avg,n:r.length,e:es.length?es[es.length-1]:0})});return out}
 function moStab(m){let any=false;const rows=[];Object.keys(S.tms||{}).forEach(k=>{const r=S.tms[k].filter(x=>x.d.slice(0,7)===m).map(x=>x.m);if(!r.length)return;any=true;if(r.length<3)return;const mean=r.reduce((a,b)=>a+b,0)/r.length,sd=Math.sqrt(r.reduce((a,b)=>a+(b-mean)*(b-mean),0)/r.length);rows.push({k,mean:Math.round(mean),st:sd/mean<0.25,n:r.length})});
  if(!any)return'';return '<h4 style="margin:12px 0 4px">ثبات وقتك</h4>'+(rows.length?rows.map(r=>`<div class="li"><div class="lt">${esc(r.k)}</div><div class="ls">${r.st?'ثابت':'متذبذب'} · المتوسط ${r.mean} د · ${r.n} مرة</div></div>`).join(''):'<div class="tg">غير كافٍ لسه (محتاج 3 مرات)</div>')}
