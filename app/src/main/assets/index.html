@@ -558,13 +558,14 @@ function lgCount(y){const t=mid(NOW()),a=prs(y+'-01-01'),e=prs(y+'-12-31');let o
 function appCount(y){const t=mid(NOW()),st=prs(S.start||ymd(t)),a=prs(y+'-01-01'),e=prs(y+'-12-31');let p=0,x=0;for(let d=a<st?st:a;d<=e&&d<=t;d=addD(d,1)){if(S.act[ymd(d)])p++;else if(d<t&&d.getDay()!==RD()&&hadT(ymd(d)))x++}return{p,x}}
 let calTab=false,yrY=null;
 function rvWeek(d){d=d||NOW();const ws=wkStart(d);return ymd(d.getDay()===0?ws:addD(ws,-7))}
-function place(){attDraw();const th=(NOW().getDay()===rvDay()||NOW().getDay()===RD())&&!rdWork();
+function wkTopOn(){const T=mid(NOW()),g=T.getDay();if(!((g===rvDay()||g===RD())&&!rdWork()))return false;if(g===rvDay()&&S.wkd[rvWeek(T)]&&S.items.some(i=>!i.m&&vis(i,T)))return false;return true}
+function place(){attDraw();const th=wkTopOn();
  mv('wkBody',th?'wkTop':'wkBotBody');
  $('tabA').hidden=$('tabB').hidden=true;$('slotA').hidden=$('slotB').hidden=calV;$('wkBot').hidden=th;$('calBlock').hidden=!calV;
  $('calBtn').textContent=calV?'القايمة':'التقويم';
  const o=th?{wkTop:1,calBlock:2,slotA:3,slotB:4,yrBot:5}:{calBlock:1,slotA:2,slotB:3,wkBot:4,yrBot:5};
  ['wkTop','tabA','tabB','slotA','slotB','wkBot','yrBot','calBlock'].forEach(i=>{$(i).style.order=o[i]||9});$('calBtnW').style.order=99}
-function note(k,f,v){S.notes[k]=S.notes[k]||{};S.notes[k][f]=v;actMark();save()}
+function note(k,f,v){S.notes[k]=S.notes[k]||{};S.notes[k][f]=v;actMark();save();wkAutoSoon()}
 function logToday(act,dn,T,ty,xr){
  xr=xr||{p:[],d:[]};const tot=act.length+dn+xr.p.length;if(!tot||rdRest(T)){delete S.log[ty];return null}
  const sc=Math.round(dn/tot*100)/10;
@@ -670,7 +671,7 @@ function wkDetail(k,sw){
 }
 let WKD=false;
 function wkRender(){
- const th=(NOW().getDay()===rvDay()||NOW().getDay()===RD())&&!rdWork();if(!th&&!$('wkBot').open){WKD=true;return}WKD=false;const{cur,ks,data}=weeksAll(),A=activeSet();
+ const th=wkTopOn();if(!th&&!$('wkBot').open){WKD=true;return}WKD=false;const{cur,ks,data}=weeksAll(),A=activeSet();
  const rows=ks.slice().reverse().map(k=>{const d=data[k],c=d.pct==null?'#94a3b8':scCol(d.pct/10),key='w'+k,we=ymd(addD(prs(k),6)),cs=commitStats(k,we,A);
   if(OP[key]===undefined&&th&&k===rvWeek())OP[key]=true;
   return `<details class="wr" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary class="ws" style="border-right:5px solid ${c};${k===cur?'background:'+c+'22;':''}"><div class="wsr"><span class="ar"></span><b>أسبوع ${wn(k)}</b><small dir="ltr" style="text-align:right">${fd(clp(k))} – ${fd(we)}</small><span class="wpc" style="background:${c}">${d.pct==null?'—':d.pct+'%'}</span></div></summary><div class="wb">${safeS(()=>wkDetail(k,d),'<div class="tg">خطأ في عرض الأسبوع</div>')}</div></details>`}).join('');
@@ -1110,7 +1111,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=111;
+const APP_VER=112;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1368,7 +1369,7 @@ function pendCheck(){if(TM||Date.now()<TMX||location.hash||$('rsOv')||$('wkOv')|
 /* ===================== weekly log: Monday ===================== */
 function wkMig(){if(S.wkm)return;S.wkm=1;const nn={};Object.keys(S.notes||{}).forEach(k=>{const d=prs(k);let nk=k;if(d.getDay()===5)nk=ymd(addD(d,3));const a=nn[nk]=nn[nk]||{};['g','b','l'].forEach(f=>{const v=(S.notes[k]||{})[f];if(v)a[f]=a[f]?a[f]+'\n'+v:v})});S.notes=nn}
 function closeWkS(){const o=$('wkOv');if(o)o.remove()}
-function wkNeed(){const d=NOW();if(d.getDay()!==rvDay())return false;const k=rvWeek(d);if(S.wkd[k])return false;const sw=weekData(k);return sw.days.some(x=>x.e)||sw.never.length>0}
+function wkNeed(){const d=NOW();if(d.getDay()!==rvDay())return false;const k=rvWeek(d);if(S.wkd[k])return false;const sw=weekData(k);if(!(sw.days.some(x=>x.e)||sw.never.length>0))return false;if(wkIsDone(k)){S.wkd[k]=true;save();return false}return true}
 function weeklyScreen(force){const k=rvWeek();closeWkS();if(!force&&!wkNeed()){nat('reasoned');return}
  const sw=weekData(k);['nv','zq','ap','av','bl','es'].forEach(x=>{OP[x+k]=false});
  const o=document.createElement('div');o.id='wkOv';o.style.cssText='position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--tx);overflow:auto;padding:16px';
@@ -1377,12 +1378,16 @@ function weeklyScreen(force){const k=rvWeek();closeWkS();if(!force&&!wkNeed()){n
 let wkAT=null;
 function tabSeen(key){S.wkT=S.wkT||{};if(S.wkT[key])return;S.wkT[key]=1;save();wkAutoSoon()}
 function wkAutoSoon(){clearTimeout(wkAT);wkAT=setTimeout(wkAuto,2500)}
-function wkAuto(){const o=$('wkOv');if(!o)return;const k=rvWeek();S.wkT=S.wkT||{};
+function wkAllOk(o){S.wkT=S.wkT||{};
  const tabs=[...o.querySelectorAll('details[data-k]')].filter(e=>/^(nv|zq|ap|av|bl|es)/.test(e.dataset.k));
- if(tabs.some(e=>!S.wkT[e.dataset.k]&&!e.open))return;
- if([...o.querySelectorAll('textarea[data-wk]')].some(t=>!t.value.trim()))return;
- if([...o.querySelectorAll('.nb textarea')].some(t=>!t.value.trim()))return;
- wkFin(k)}
+ if(tabs.some(e=>!S.wkT[e.dataset.k]&&!e.open))return false;
+ if([...o.querySelectorAll('textarea[data-wk]')].some(t=>!t.value.trim()))return false;
+ if([...o.querySelectorAll('.nb textarea')].some(t=>!t.value.trim()))return false;
+ return true}
+function wkIsDone(k){if(S.wkd[k])return true;const v=dV;dV=null;try{const d=document.createElement('div');d.innerHTML=wkDetail(k,weekData(k));return wkAllOk(d)}catch(e){return false}finally{dV=v}}
+function wkAuto(){const o=$('wkOv');if(o){if(wkAllOk(o))wkFin(rvWeek());return}
+ const d=NOW();if(d.getDay()!==rvDay())return;const k=rvWeek(d);if(S.wkd[k])return;
+ if(wkIsDone(k)){S.wkd[k]=true;save();nat('reasoned');draw()}}
 function wkFin(k){S.wkd[k]=true;save();closeWkS();nat('reasoned');draw()}
 function wkLater(){S.wkl=ymd(NOW());save();closeWkS();nat('reasoned')}
 function wkCheck(){if(TM||Date.now()<TMX||location.hash||$('wkOv')||$('rsOv')||S.al.wkf===false||S.wkl===ymd(NOW()))return;if(nowMin()>=wkStartMin(NOW().getDay())&&wkNeed())weeklyScreen()}
