@@ -542,6 +542,8 @@ const xl=(h,rows)=>`<div style="overflow-x:auto"><table class="xl"><tr>${h.map(x
 function mv(id,to){const e=$(id),t=$(to);if(e.parentNode!==t)t.appendChild(e)}
 function attHtml(){const c=calStats(),r=S.al.rule||'any',rt={any:'اليوم بيتحسب حضور لما تخلّص أي مهمة أو جزء فيه',half:'اليوم بيتحسب حضور لما تخلّص نص مهام اليوم على الأقل',all:'اليوم بيتحسب حضور لما تخلّص كل مهام اليوم'}[r]||'';return `<div class="att"><div><span>✅ حضور <b>${c.c}</b> يوم</span><span><span style="color:#f87171">■</span> غياب <b>${c.a}</b> يوم</span></div><div class="attn">${rt} · وده نفس اللي في التقويم · <a onclick="stTab='d';setOpen()">غيّر القاعدة</a></div></div>`}
 function attDraw(){const el=$('attBar');if(el)el.innerHTML=''}
+function rdWork(T){T=T||mid(NOW());const ty=ymd(T);return T.getDay()===RD()&&S.items.some(i=>!i.m&&!i.done&&vis(i,T)&&(i.created===ty||(i.xd||[]).indexOf(ty)>=0))}
+function rdRest(T){T=T||mid(NOW());return T.getDay()===RD()&&!rdWork(T)}
 function RD(){const a=S.al||{};if(a.rest!=null)return a.rest;const t=S.tt&&S.tt.c;if(t){const sc={};Object.keys(t).forEach(k=>{if(t[k]&&t[k]!=='#x')sc[+k.split('-')[0]]=1});if(Object.keys(sc).length){for(const d of [5,0,4,6,1,2,3])if(!sc[d])return d}}return a.rest!=null?a.rest:5}
 function rvHist(){if(!S.rvh||!S.rvh.length)S.rvh=[{f:'0000-00-00',d:(S.al&&S.al.rvd!=null)?S.al.rvd:1}];return S.rvh}
 function rvOn(k){let r=rvHist()[0].d;rvHist().forEach(e=>{if(e.f<=k)r=e.d});return r}
@@ -553,7 +555,7 @@ function lgCount(y){const t=mid(NOW()),a=prs(y+'-01-01'),e=prs(y+'-12-31');let o
 function appCount(y){const t=mid(NOW()),st=prs(S.start||ymd(t)),a=prs(y+'-01-01'),e=prs(y+'-12-31');let p=0,x=0;for(let d=a<st?st:a;d<=e&&d<=t;d=addD(d,1)){if(S.act[ymd(d)])p++;else if(d<t&&d.getDay()!==RD()&&hadT(ymd(d)))x++}return{p,x}}
 let calTab=false,yrY=null;
 function rvWeek(d){d=d||NOW();const ws=wkStart(d);return ymd(d.getDay()===0?ws:addD(ws,-7))}
-function place(){attDraw();const th=NOW().getDay()===rvDay()||NOW().getDay()===RD();
+function place(){attDraw();const th=(NOW().getDay()===rvDay()||NOW().getDay()===RD())&&!rdWork();
  mv('wkBody',th?'wkTop':'wkBotBody');
  $('tabA').hidden=$('tabB').hidden=true;$('slotA').hidden=$('slotB').hidden=calV;$('wkBot').hidden=th;$('calBlock').hidden=!calV;
  $('calBtn').textContent=calV?'القايمة':'التقويم';
@@ -561,7 +563,7 @@ function place(){attDraw();const th=NOW().getDay()===rvDay()||NOW().getDay()===R
  ['wkTop','tabA','tabB','slotA','slotB','wkBot','yrBot','calBlock'].forEach(i=>{$(i).style.order=o[i]||9});$('calBtnW').style.order=99}
 function note(k,f,v){S.notes[k]=S.notes[k]||{};S.notes[k][f]=v;actMark();save()}
 function logToday(act,dn,T,ty,xr){
- xr=xr||{p:[],d:[]};const tot=act.length+dn+xr.p.length;if(!tot||T.getDay()===RD()){delete S.log[ty];return null}
+ xr=xr||{p:[],d:[]};const tot=act.length+dn+xr.p.length;if(!tot||rdRest(T)){delete S.log[ty];return null}
  const sc=Math.round(dn/tot*100)/10;
  const st=dn===tot?S.items.filter(i=>i.big).reduce((a,i)=>a+i.subs.filter(s=>s.on===ty).length,0):0;
  const ac=accList(T);
@@ -578,7 +580,7 @@ function weekData(k){
  days.forEach(x=>{if(!x.e)return;x.e.ac.forEach(t=>{if(!acm[t])acm[t]={t,n:x.n,dt:x.dt}})});
  (S.accu||[]).forEach(a=>{if(a.d>=k&&a.d<=ymd(addD(prs(k),6))&&!Object.keys(acm).some(q=>q===a.t||q.startsWith(a.t+' — ')))acm[a.t]={t:a.t,n:DN[prs(a.d).getDay()],dt:a.d}});
  const w0=prs(k),w1=addD(w0,6),mr=S.miss.filter(r=>{const d=prs(r.due);return d>=w0&&d<=w1}),dnm=r=>DN[prs(r.due).getDay()];
- return{days,pct,never:mr.map(r=>({id:r.id,t:r.t,ty:r.ty,n:dnm(r),dt:r.due})),nsubs:mr.flatMap(r=>r.subs.map(x=>({p:r.t,t:x,ty:r.ty,n:dnm(r),dt:r.due}))),acl:Object.values(acm)};
+ return{days,pct,never:mr.map(r=>({id:r.id,t:r.t,ty:r.ty,n:dnm(r),dt:r.due})),nsubs:mr.flatMap(r=>r.subs.map((x,j)=>({id:r.id,j,p:r.t,t:x,ty:r.ty,n:dnm(r),dt:r.due}))),acl:Object.values(acm)};
 }
 function weeksAll(){
  if(!S.start){S.start=ymd(NOW());save()}
@@ -650,7 +652,7 @@ function wkDetail(k,sw){
  const TL=y=>y==='exam'?'امتحان':y==='hw'?'واجب':'—';
  const li=(t,s,b)=>`<div class="li"><div class="lt">${t}</div><div class="ls">${s}</div>${b||''}</div>`;
  const prt=S.pp.filter(p=>p.d>=k&&p.d<=wend);
- const nl=sw.never.map(o=>({dt:o.dt,r:rrow(k,'n',o.id,esc(o.t),TL(o.ty)+' · '+o.n+' · '+fd(o.dt)+spanTxt(o.id),prt.filter(p=>p.id===o.id||baseT(p.t)===baseT(o.t)),`${find(o.id)?`<button class="ch" style="margin-top:6px" onclick="restoreMiss('${o.id}')">استرجاع</button> `:''}<button class="ch" style="margin-top:6px;color:var(--rd)" onclick="missDel('${o.id}')">مسح</button>`,o.n)})).concat(sw.nsubs.map(o=>({dt:o.dt,r:rrow(k,'s',o.p+'←'+o.t,esc(o.p)+' ← '+esc(o.t),'جزء · '+TL(o.ty)+' · '+o.n+' · '+fd(o.dt),[],'',o.n)}))).sort((p,q)=>p.dt<q.dt?-1:1).map(x=>x.r).join('');
+ const nl=sw.never.map(o=>({dt:o.dt,r:rrow(k,'n',o.id,esc(o.t),TL(o.ty)+' · '+o.n+' · '+fd(o.dt)+spanTxt(o.id),prt.filter(p=>p.id===o.id||baseT(p.t)===baseT(o.t)),`${find(o.id)?`<button class="ch" style="margin-top:6px" onclick="restoreMiss('${o.id}')">استرجاع</button> `:''}<button class="ch" style="margin-top:6px;color:var(--rd)" onclick="missDel('${o.id}')">مسح</button>`,o.n)})).concat(sw.nsubs.map(o=>({dt:o.dt,r:rrow(k,'s',o.p+'←'+o.t,esc(o.p)+' ← '+esc(o.t),'جزء · '+TL(o.ty)+' · '+o.n+' · '+fd(o.dt),[],`<button class="ch" style="margin-top:6px;color:var(--rd)" onclick="missPartDel('${o.id}',${o.j})">مسح</button>`,o.n)}))).sort((p,q)=>p.dt<q.dt?-1:1).map(x=>x.r).join('');
  const dr=S.items.filter(i=>i.done&&i.done>=k&&i.done<=wend).sort((a,b)=>a.done<b.done?-1:1);
  const dp=`<details class="sb2" data-k="dn${k}" ${OP['dn'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>الحاجات اللي عملتها <small class="tg">${dr.length}</small></summary>${dr.length?dr.map(i=>{const tl=(S.tlog||[]).find(x=>x.id===i.id),np=i.subs.filter(s=>s.t).length,nd=i.subs.filter(s=>s.t&&s.d).length;return li(esc(i.title)+(i.sid&&sname(i.sid)?' ('+esc(sname(i.sid))+')':''),TL(i.type)+' · '+DN[prs(i.done).getDay()]+' · '+fd(i.done)+(np?' · الأجزاء '+nd+'/'+np:'')+(tl?' · متوقع '+(tl.est?hm(tl.est):'—'):''),(tl?tlBars(tl)+`<button class="ch" style="margin-top:4px;color:var(--rd)" onclick="delTl('${i.id}')">امسح الوقت</button>`:'')+`<button class="ch" style="margin-top:4px" onclick="redoDone('${i.id}')">إعادة</button>`)}).join(''):'<div class="tg">لا يوجد</div>'}</details>`;
  const t1=dt('nv'+k,`❌ ما اتعملش <b class="cnt">${sw.never.length}</b>`,dp+(nl||'<div class="tg">لا يوجد</div>'),'tb r');
@@ -665,7 +667,7 @@ function wkDetail(k,sw){
 }
 let WKD=false;
 function wkRender(){
- const th=NOW().getDay()===rvDay()||NOW().getDay()===RD();if(!th&&!$('wkBot').open){WKD=true;return}WKD=false;const{cur,ks,data}=weeksAll(),A=activeSet();
+ const th=(NOW().getDay()===rvDay()||NOW().getDay()===RD())&&!rdWork();if(!th&&!$('wkBot').open){WKD=true;return}WKD=false;const{cur,ks,data}=weeksAll(),A=activeSet();
  const rows=ks.slice().reverse().map(k=>{const d=data[k],c=d.pct==null?'#94a3b8':scCol(d.pct/10),key='w'+k,we=ymd(addD(prs(k),6)),cs=commitStats(k,we,A);
   if(OP[key]===undefined&&th&&k===rvWeek())OP[key]=true;
   return `<details class="wr" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary class="ws" style="border-right:5px solid ${c};${k===cur?'background:'+c+'22;':''}"><div class="wsr"><span class="ar"></span><b>أسبوع ${wn(k)}</b><small dir="ltr" style="text-align:right">${fd(clp(k))} – ${fd(we)}</small><span class="wpc" style="background:${c}">${d.pct==null?'—':d.pct+'%'}</span></div></summary><div class="wb">${safeS(()=>wkDetail(k,d),'<div class="tg">خطأ في عرض الأسبوع</div>')}</div></details>`}).join('');
@@ -702,7 +704,7 @@ function yEnd(){const cy=NOW().getFullYear();if(TM)return;if(S.yend==null){S.yen
  o.innerHTML=`<div style="max-width:420px;width:100%"><div style="font-size:64px">🎆</div><div style="font-size:26px;font-weight:800;margin:8px 0">خلصت سنة ${AR(y)}</div><div style="opacity:.9;margin-bottom:16px">برافو عليك، دي حصيلة السنة</div><div style="background:rgba(255,255,255,.15);border-radius:16px;padding:14px;line-height:2;font-size:16px">✅ أيام الحضور: <b>${ca.c}</b> · <span style="color:#f87171">■</span> الغياب: <b>${ca.a}</b><br>📝 التزمت بمراجعة السجل: <b>${cl.ok}</b> · لا: <b>${cl.no}</b></div><button class="go" style="margin-top:18px;padding:12px 28px;font-size:16px" onclick="yeClose(${y})">كمّل لسنة ${AR(y+1)} 🚀</button></div>`;
  document.body.appendChild(o);yeSound();o.addEventListener('touchstart',function f(){yeSound();o.removeEventListener('touchstart',f)})}
 function yeClose(y){S.yend=y+1;save();const o=$('yeOv');if(o)o.remove();calY=null;yrY=null;draw();setTimeout(yEnd,300)}
-function goWeek(k){const th=NOW().getDay()===RD();dV=null;wk=k;OP['w'+k]=true;if(!th)$('wkBot').open=true;draw();setTimeout(()=>{const e=document.querySelector('[data-k="w'+k+'"]')||$('wkBot');e.scrollIntoView({behavior:'smooth',block:'start'})},80)}
+function goWeek(k){const th=rdRest();dV=null;wk=k;OP['w'+k]=true;if(!th)$('wkBot').open=true;draw();setTimeout(()=>{const e=document.querySelector('[data-k="w'+k+'"]')||$('wkBot');e.scrollIntoView({behavior:'smooth',block:'start'})},80)}
 function commitStats(a,b,A){const t=mid(NOW()),st=prs([S.start||ymd(t)].concat([...A]).sort()[0]),e=prs(b);let c=0,x=0;for(let d=prs(a);d<=e&&d<=t;d=addD(d,1)){if(d<st)continue;if(A.has(ymd(d)))c++;else if(d<t&&d.getDay()!==RD()&&hadT(ymd(d)))x++}return{c,a:x}}
 
 const TD=[6,0,1,2,3,4,5];
@@ -1054,7 +1056,7 @@ function firstStart(d){const T0=S.tt;for(let r=0;r<T0.n;r++){const id=T0.c[d+'-'
 function schoolNow(T,nm){try{const d=T.getDay(),a=firstStart(d),b=lastEnd(d);return a!=null&&b!=null&&nm>=a&&nm<b}catch(e){return false}}
 function notifPayload(force){const T=mid(NOW()),ty=ymd(T);const w=n=>n<=0?'النهاردة':n===1?'بكرة':n===2?'بعد يومين':'بعد '+n+' أيام';
  const all=S.items.filter(i=>!i.m&&!i.done).map(i=>({n:diff(prs(i.due),T),t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),d:DN[prs(i.due).getDay()],ty:i.type})).sort((a,b)=>a.n-b.n).map(x=>({t:x.t,w:w(x.n)+' · '+x.d,ty:x.ty}));
- const nm0=nowMin(),inWin=nm0<parseClock(S.al.bed||'22:00');let tk=(inWin||force)?todayTasks():[];if(T.getDay()===RD())tk=tk.filter(x=>{const q=find(x.id);return q&&(q.xd||[]).indexOf(ty)>=0});{const rx=(S.rmEx&&S.rmEx[ty])||[];if(rx.length)tk=tk.filter(x=>rx.indexOf(x.id)<0)}tk=tk.map(x=>{const q=find(x.id);return q?Object.assign({},x,{dl:diff(prs(q.due),T)}):x});
+ const nm0=nowMin(),inWin=nm0<parseClock(S.al.bed||'22:00');let tk=(inWin||force)?todayTasks():[];if(T.getDay()===RD())tk=tk.filter(x=>{const q=find(x.id);return q&&((q.xd||[]).indexOf(ty)>=0||q.created===ty)});{const rx=(S.rmEx&&S.rmEx[ty])||[];if(rx.length)tk=tk.filter(x=>rx.indexOf(x.id)<0)}tk=tk.map(x=>{const q=find(x.id);return q?Object.assign({},x,{dl:diff(prs(q.due),T)}):x});
  const hush=!force&&(S.al.ntOff===ty||schoolNow(T,nm0));
  return{tasks:hush?[]:tk,hush,all,rest:T.getDay()===RD()&&!tk.length,nm:S.al.ntMode||'g',dn:S.items.filter(i=>i.done===ty).length}}
 function editDlg(t,val,ok,del){const o=document.createElement('div');o.id='edOv';o.className='ov';o.style.cssText='align-items:center;z-index:99';
@@ -1103,7 +1105,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=101;
+const APP_VER=103;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1198,10 +1200,10 @@ function nativeSync(){try{if(window.Android&&!TM){if(Android.setTasks)Android.se
 function draw(){
  freeMark();tmClean();rmCalc();const T=mid(NOW()),ty=ymd(T);sweep(T);if(S.stopPend&&!$('tsOv'))setTimeout(tmStop,300);setTimeout(patAsk,400);setTimeout(yEnd,700);
  $('dt').textContent=DN[T.getDay()]+' '+fd(ty);
- const list=S.items.filter(i=>!i.m&&vis(i,T)&&(!i.done||i.done===ty)&&(T.getDay()!==RD()||i.done||diff(prs(i.due),T)<=0||acc(i)>0||(i.xd||[]).indexOf(ymd(T))>=0)).sort((a,b)=>(!!a.done-!!b.done)||((urg(b)||{lv:0}).lv-(urg(a)||{lv:0}).lv)||diff(prs(a.due),prs(b.due))||(a.type==='exam'?-1:1));
+ const list=S.items.filter(i=>!i.m&&vis(i,T)&&(!i.done||i.done===ty)&&(T.getDay()!==RD()||i.done||diff(prs(i.due),T)<=0||acc(i)>0||(i.xd||[]).indexOf(ymd(T))>=0||i.created===ty)).sort((a,b)=>(!!a.done-!!b.done)||((urg(b)||{lv:0}).lv-(urg(a)||{lv:0}).lv)||diff(prs(a.due),prs(b.due))||(a.type==='exam'?-1:1));
  const exs=S.items.filter(i=>i.big&&!i.done&&!i.m&&prs(i.show)>T&&i.subs.filter(s=>!s.d).length>=2);rmCalc(list.filter(i=>!i.done).concat(exs));const pend=list.filter(i=>!i.done&&i.np!=='d'),dn=list.length-pend.length,mt=S.items.filter(i=>i.m&&i.mday===ty).map(i=>({id:i.id,t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),cat:i.type})),tot=list.length+mt.length;
  const lg=logToday(pend,dn,T,ty,{p:mt,d:[]}),sc=tot?Math.round(dn/tot*100)/10:0;
- let h=T.getDay()===RD()?`<div class="ok" style="color:var(--mu);padding:8px">${DN[T.getDay()]} راحة</div>`:'';
+ let h=rdRest(T)?`<div class="ok" style="color:var(--mu);padding:8px">${DN[T.getDay()]} راحة</div>`:'';
  if(tot){h+=`<div class="scr"><span class="sc10" dir="ltr">${sc}/10</span><span class="tg">خلصت ${dn} من ${tot}</span>${lg&&lg.st?`<span class="stc"><i>${'★'.repeat(Math.min(lg.st,10))}</i></span>`:''}</div><div class="bar"><i style="width:${dn/tot*100}%;background:${scCol(sc)}"></i></div>${dn===tot?`<div class="ok" style="padding:6px">🎉 خلصت كل قايمة النهاردة${lg&&lg.st?' ومعاها نجوم من الإضافية':''}</div>`:''}`+'<div class="cgrid">'+list.map(i=>card(i)).join('')+'</div>'}
  else h+='<div class="ok">مفيش حاجة النهاردة</div>';
  $('today').innerHTML=h;
@@ -1321,6 +1323,7 @@ let sdX0=null,sdY0=0;
 try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];sdX0=(sdOn()&&e.touches.length===1&&t.clientX>innerWidth-26)?t.clientX:null;sdY0=t.clientY}catch(x){}},{passive:true});
 document.addEventListener('touchend',e=>{try{if(sdX0==null)return;const t=e.changedTouches[0],dx=t.clientX-sdX0,dy=Math.abs(t.clientY-sdY0);sdX0=null;if(dx<-70&&dy<70&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))sdOpen()}catch(x){}},{passive:true})}catch(e){}
 function purgeItem(id){const it=find(id);if(it){tmStopFor(id,null,null);it.subs.forEach((q,i)=>{tmStopFor(id,i,null);(q.c||[]).forEach((w,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);S.miss=(S.miss||[]).filter(r=>r.id!==id);S.pp=(S.pp||[]).filter(q=>q.id!==id);if(it)S.accu=(S.accu||[]).filter(q=>!(q.t===it.title||String(q.t).startsWith(it.title+' — ')));try{patUnlearn(id)}catch(e){}save();tmSync()}
+function missPartDel(id,j){const r=(S.miss||[]).find(x=>x.id===id);if(!r||!r.subs||j>=r.subs.length)return;const t=r.subs[j];r.subs.splice(j,1);const it=find(id);if(it){const q=it.subs.findIndex(z=>z.t===t);if(q>=0)it.subs.splice(q,1)}save();draw()}
 function missDel(id){askDlg('تمسح المهمة دي نهائي؟ هتتشال من السجل ومن الأسباب.',()=>{purgeItem(id);draw()})}
 function rsDel(id){askDlg('تمسح المهمة دي نهائي؟',()=>{purgeItem(id);const L=pendList();closeReason();if(L.length)pendForm(L);else draw()})}
 const rsRow=x=>`<div style="background:rgba(255,255,255,.1);border-radius:10px;padding:8px 12px;margin:6px 0"><button class="ch" style="float:left;font-size:12px;padding:3px 8px;color:#fff;border-color:rgba(255,255,255,.4)" onclick="rsDel('${x.id}')">مسح</button><b>${esc(x.t)}</b>${(x.parts&&x.parts.length)?`<div style="font-size:14px;opacity:.9;margin-top:3px">${x.parts.map(esc).join('، ')}</div>`:''}</div>`;
