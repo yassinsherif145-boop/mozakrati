@@ -1107,7 +1107,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=106;
+const APP_VER=107;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1196,7 +1196,7 @@ function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[]},now=Date.now()
   if(!rest&&S.al.skip!==ymd(day)){const r=day.getTime()+dm*60000;if(r>now)out.rings.push(r)}
   const c=day.getTime()+(S.al.cut||20)*3600000;if(!rest&&c>now)out.cuts.push(c);
   if(day.getDay()===rvOn(ymd(day))){if(S.al.wkf!==false&&!(d===0&&!wkNeed())){const w0=wkStartMin(day.getDay());for(let m=w0;m<=w0+(a1-a0);m+=gp){const t=day.getTime()+m*60000;if(t>now)out.wk.push(t)}}}
-  if(day.getDay()!==RD()&&S.al.rsnOn!==false&&!(d===0&&!pendList().length))wins(day).forEach(t=>{if(t>now)out.rsn.push(t)})}
+  if(day.getDay()!==RD()&&day.getDay()!==rvOn(ymd(day))&&S.al.rsnOn!==false&&!(d===0&&!pendList().length))wins(day).forEach(t=>{if(t>now)out.rsn.push(t)})}
  return out}
 function nativeSync(){try{if(window.Android&&!TM){if(Android.setTasks)Android.setTasks(JSON.stringify(notifPayload()));if(Android.setSchedule)Android.setSchedule(JSON.stringify(scheduleList()));tmSync();wtSync()}}catch(e){}}
 function draw(){
@@ -1291,7 +1291,7 @@ function addItem(){
   size='s';exX=false;pd=null;pdT=false;pdE=false;sizeT=false;actMark();save();{const at=$('addTab');if(at)at.open=false}$('title').value='';exDate='';dateBtn();subj=null;subjBtn();kwSel=null;kwOff=false;msg('');draw()};
  go(false)}
 /* ===================== reasons: two separate places ===================== */
-function rsDays(){const T=mid(NOW()),w=T.getDay();if(w===RD())return[];const y=addD(T,-1);let o=[y];if(y.getDay()===RD())o=rdOff(y)?[addD(T,-2)]:[addD(T,-2),y];return o}
+function rsDays(){const T=mid(NOW()),w=T.getDay();if(w===RD()||w===rvDay())return[];const y=addD(T,-1);let o=[y];if(y.getDay()===RD())o=rdOff(y)?[addD(T,-2)]:[addD(T,-2),y];return o}
 function pendList(){const mp={},L=[];rsDays().forEach(D=>{const yd=ymd(D);pendFor(D).forEach(x=>{const e=mp[x.id];if(e){e.yds.push(yd);e.yk[yd]=x.k;if(x.k!=='acc')e.k='miss'}else{const n=Object.assign({yd,yds:[yd],yk:{[yd]:x.k}},x);mp[x.id]=n;L.push(n)}})});L.sort((a,b)=>(a.k==='acc')-(b.k==='acc'));return L}
 let RSG=false;
 
@@ -1324,6 +1324,14 @@ function sdChk(i,c){const a=sdRowsOf();if(!a)return;while(a.length<=i)a.push({t:
 let sdX0=null,sdY0=0;
 try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];sdX0=(sdOn()&&e.touches.length===1&&t.clientX>innerWidth-26)?t.clientX:null;sdY0=t.clientY}catch(x){}},{passive:true});
 document.addEventListener('touchend',e=>{try{if(sdX0==null)return;const t=e.changedTouches[0],dx=t.clientX-sdX0,dy=Math.abs(t.clientY-sdY0);sdX0=null;if(dx<-70&&dy<70&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))sdOpen()}catch(x){}},{passive:true})}catch(e){}
+
+/* ===== كل المهام (استرجاع أي مهمة مخفية) ===== */
+function allShow(){const o=$('alOv')||document.createElement('div');o.id='alOv';o.className='sdO';const T=mid(NOW());
+ const st=i=>i.done?'✅ خلصت':i.m?'❌ فاتت':vis(i,T)?'ظاهرة':'القادم';
+ const L=S.items.slice().sort((a,b)=>a.due<b.due?1:-1);
+ o.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><button class="ch" onclick="$('alOv').remove()">✕ إغلاق</button></div><h2>كل المهام</h2>`+(L.map(i=>`<div class="li" style="margin:8px 0"><div class="lt">${esc(i.title)} <span class="tg">${i.type==='exam'?'امتحان':'واجب'} · ${fd(i.due)} · ${st(i)}</span></div><div class="row" style="margin-top:6px;gap:6px">${(i.m||i.done||!vis(i,T))?`<button class="ch" onclick="allBack('${i.id}')">رجّعها النهاردة</button>`:''}<button class="ch" style="color:var(--rd)" onclick="askDlg('تمسح المهمة دي نهائي؟',()=>{purgeItem('${i.id}');draw();allShow()})">مسح</button></div></div>`).join('')||'<div class="tg">مفيش مهام</div>');
+ if(!o.parentNode)document.body.appendChild(o)}
+function allBack(id){const it=find(id),T=mid(NOW());if(!it)return;it.m=false;it.done=null;S.miss=(S.miss||[]).filter(r=>r.id!==id);const ty=ymd(T);if(prs(it.due)<=T)it.due=ymd(addD(T,1));it.show=ty;if(it.start&&it.start>ty)it.start=ty;save();tmSync();draw();allShow();toast('رجعت النهاردة')}
 function purgeItem(id){const it=find(id);if(it){tmStopFor(id,null,null);it.subs.forEach((q,i)=>{tmStopFor(id,i,null);(q.c||[]).forEach((w,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);S.miss=(S.miss||[]).filter(r=>r.id!==id);S.pp=(S.pp||[]).filter(q=>q.id!==id);if(it)S.accu=(S.accu||[]).filter(q=>!(q.t===it.title||String(q.t).startsWith(it.title+' — ')));try{patUnlearn(id)}catch(e){}save();tmSync()}
 function missPartDel(id,j){const r=(S.miss||[]).find(x=>x.id===id);if(!r||!r.subs||j>=r.subs.length)return;const t=r.subs[j];r.subs.splice(j,1);const it=find(id);if(it){const q=it.subs.findIndex(z=>z.t===t);if(q>=0)it.subs.splice(q,1)}save();draw()}
 function missDel(id){askDlg('تمسح المهمة دي نهائي؟ هتتشال من السجل ومن الأسباب.',()=>{purgeItem(id);draw()})}
@@ -1411,6 +1419,7 @@ function stPat(a){let b=sRow('الأنماط شغالة','لو قفلتها بي
  return b}
 function stRsn(a){let b='';
  b+=sRow('منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));
+ b+=sRow('كل المهام','لو مهمة اختفت، هتلاقيها هنا وتقدر ترجّعها.','<button class="ch" onclick="setClose();allShow()">فتح</button>');
  b+=sRow('صفحة مادة اليوم (سحب من اليمين)','تفتح بسحب الصباع من حافة الشاشة اليمين. كل يوم مادة من المواد اللي امتحانها لسه بعيد.',tgl('sdOn',a.sdOn!==false)+' <button class="ch" onclick="setClose();sdOpen()">فتح</button>');
  b+=sRow('وقّف مادة النهاردة وقت امتحان شغّال','لما يوصل أول يوم ظهور أي امتحان، الصفحة بتقولك تركّز عليه، وبترجع تظهر بعد ميعاده.',tgl('sdPause',a.sdPause!==false));
  b+=sRow('عدد الجمل قبل كتابة الأسباب','',selH('rsW',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],a.rsW||3));
