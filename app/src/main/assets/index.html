@@ -544,7 +544,7 @@ function attHtml(){const c=calStats(),r=S.al.rule||'any',rt={any:'اليوم ب�
 function attDraw(){const el=$('attBar');if(el)el.innerHTML=''}
 function rdWork(T){T=T||mid(NOW());const ty=ymd(T);return T.getDay()===RD()&&S.items.some(i=>!i.m&&!i.done&&vis(i,T)&&(i.created===ty||(i.xd||[]).indexOf(ty)>=0))}
 function rdRest(T){T=T||mid(NOW());return T.getDay()===RD()&&!rdWork(T)}
-function RD(){const a=S.al||{};if(a.rest!=null)return a.rest;const t=S.tt&&S.tt.c;if(t){const sc={};Object.keys(t).forEach(k=>{if(t[k]&&t[k]!=='#x')sc[+k.split('-')[0]]=1});if(Object.keys(sc).length){for(const d of [5,0,4,6,1,2,3])if(!sc[d])return d}}return a.rest!=null?a.rest:5}
+function RD(){const a=S.al||{};if(a.restSet&&a.rest!=null)return a.rest;const t=S.tt&&S.tt.c;if(t){const sc={};Object.keys(t).forEach(k=>{if(t[k]&&t[k]!=='#x')sc[+k.split('-')[0]]=1});if(Object.keys(sc).length){for(const d of [5,0,4,6,1,2,3])if(!sc[d])return d}}return a.rest!=null?a.rest:5}
 function rvHist(){if(!S.rvh||!S.rvh.length)S.rvh=[{f:'0000-00-00',d:(S.al&&S.al.rvd!=null)?S.al.rvd:1}];return S.rvh}
 function rvOn(k){let r=rvHist()[0].d;rvHist().forEach(e=>{if(e.f<=k)r=e.d});return r}
 function rvDay(){return rvOn(ymd(NOW()))}
@@ -840,7 +840,8 @@ const fmtMin=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padSta
 const fmt12=m=>{const h=Math.floor(m/60)%24,mm=String(m%60).padStart(2,'0');return (h%12||12)+':'+mm+' '+(h<12?'ص':'م')};
 function lastEnd(d){const T0=S.tt;let last=-1;for(let r=0;r<T0.n;r++){const id=T0.c[d+'-'+r];if(id&&id!=='#x')last=r}
  if(last<0)return null;const m=String(T0.times[last]||'').split(/[–-]/)[1]||'',x=m.match(/(\d{1,2}):(\d{2})/);return x?+x[1]*60+ +x[2]:null}
-function wkStartMin(d){if(lastEnd(d)!=null)return alarmMinD(d);let m=0;for(let x=0;x<7;x++)if(lastEnd(x)!=null)m=Math.max(m,alarmMinD(x));return m||18*60}
+function wkAft(){return S.al.wkAfter!=null?S.al.wkAfter:(S.al.after||1)}
+function wkStartMin(d){const f=x=>Math.round(lastEnd(x)+wkAft()*60);if(lastEnd(d)!=null)return f(d);let m=0;for(let x=0;x<7;x++)if(lastEnd(x)!=null)m=Math.max(m,f(x));return m||18*60}
 function alarmMinD(d){const le=lastEnd(d);if(le==null){const m=String(S.al.hol||'06:00').split(':');return +m[0]*60+ +m[1]}return Math.round(le+S.al.after*60)}
 const alarmMin=dt=>alarmMinD(prs(dt).getDay());
 function todayTasks(){const T=mid(NOW());
@@ -1106,7 +1107,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=105;
+const APP_VER=106;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1414,10 +1415,11 @@ function stRsn(a){let b='';
  b+=sRow('وقّف مادة النهاردة وقت امتحان شغّال','لما يوصل أول يوم ظهور أي امتحان، الصفحة بتقولك تركّز عليه، وبترجع تظهر بعد ميعاده.',tgl('sdPause',a.sdPause!==false));
  b+=sRow('عدد الجمل قبل كتابة الأسباب','',selH('rsW',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],a.rsW||3));
  b+=sRow('منبه السجل الأسبوعي (الاثنين)','',tgl('wkf',a.wkf!==false));
+ b+=sRow('السجل الأسبوعي: يرن بعد آخر حصة بـ','لو اليوم مفيهوش مدرسة بيرن بعد آخر حصة في أيام الدراسة.',selH('wkAfter',[[0.5,'نص ساعة'],[1,'ساعة'],[1.5,'ساعة ونص'],[2,'ساعتين'],[3,'3 ساعات'],[4,'4 ساعات']],wkAft()));
  b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);
  b+=sRow('لحد الساعة','',`<input type="time" value="${esc(a.rsnE||'07:10')}" onchange="setAl('rsnE',this.value)">`);
  b+=sRow('كل قد إيه','',selH('rsnI',[[5,'5 دقايق'],[10,'10 دقايق'],[15,'15 دقيقة'],[20,'20 دقيقة']],a.rsnI||10));
- b+=sRow('يوم الراحة','',selH('rest',[[4,'الخميس'],[5,'الجمعة'],[6,'السبت'],[0,'الأحد'],[-1,'مفيش']],a.rest!=null?a.rest:4));
+ b+=sRow('يوم الراحة','',selH('rest',[[4,'الخميس'],[5,'الجمعة'],[6,'السبت'],[0,'الأحد'],[-1,'مفيش']],RD()));
   b+=sRow('يوم مراجعة السجل','اليوم اللي السجل الأسبوعي بيظهر فيه فوق ويفكّرك تكتب الأسباب.',selH('rvd',[[1,'الاتنين'],[2,'التلات'],[3,'الأربع'],[4,'الخميس'],[5,'الجمعة'],[6,'السبت'],[0,'الأحد']],rvDay()));
  return b}
 
