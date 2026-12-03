@@ -392,7 +392,7 @@ function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.
  T0.days=T0.days.slice().sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b));
  if(!TM&&!S.subjects.length&&!Object.keys(T0.c).length)loadSchool();
  if(!TM&&(S.ttw||0)<1){if(S.subjects.length&&Object.keys(S.tt.c).length)loadSchool();S.ttw=1}
- S.items.forEach(i=>{if(i.type==='exam'&&i.start&&i.show&&i.start>i.show&&!i.done)i.show=i.start});
+ S.items.forEach(i=>{if(i.type==='exam'&&i.start&&i.show&&!i.done){const f=[i.start].concat(i.xd||[]).sort()[0];if(f>i.show)i.show=f}});
  S.subjects.forEach((s,i)=>{if(!s.color)s.color=PAL[i%PAL.length]});syncDays()}
 const NOW=()=>FAKE?prs(FAKE):new window.Date();
 const save=()=>{S.ts=Date.now();let js='';try{js=JSON.stringify(S);localStorage.setItem(K,js)}catch(e){};try{if(!TM&&window.Android&&Android.saveState)Android.saveState(js)}catch(e){};fsQueue()};
@@ -465,10 +465,10 @@ function restDates(a,b){const R=RD(),o=[];for(let d=mid(a);d<mid(b);d=addD(d,1))
 const rdOff=D=>D.getDay()===RD()&&!S.items.some(i=>(i.xd||[]).indexOf(ymd(D))>=0);
 function xdOpts(it){const R=RD(),T=mid(NOW()),m=prs(it.due),o=[];for(let d=T;d<m;d=addD(d,1))if(d.getDay()===R&&(it.xd||[]).indexOf(ymd(d))<0)o.push(ymd(d));return o}
 function daysLeft(it){const T=mid(NOW()),m=prs(it.due),x=it.xd||[];let n=0;for(let d=T;d<m;d=addD(d,1))if(d.getDay()!==RD()||x.indexOf(ymd(d))>=0)n++;return n}
-function xdAdd(id,d){const it=find(id);if(!it)return;it.xd=(it.xd||[]).concat([d]);save();draw();toast('اتضاف '+DN[prs(d).getDay()]+' · فاضل '+daysLeft(it)+' يوم')}
+function xdAdd(id,d){const it=find(id);if(!it)return;it.xd=(it.xd||[]).concat([d]);if(it.start&&d<it.start)it.start=d;if(it.show&&d<it.show)it.show=d;save();draw();toast('اتضاف '+DN[prs(d).getDay()]+' · فاضل '+daysLeft(it)+' يوم')}
 function exFit(it){if(!it.subs.length)return true;const need=it.subs.filter(s=>!s.ad).length-exStudyDays(it).length;if(need<=0)return true;const ix=[];for(let i=0;i<it.subs.length&&ix.length<need;i++){const s=it.subs[i];if(!s.t&&!s.d&&!s.ts&&!(s.ac>0)&&!isRun(it.id,i,null))ix.push(i)}if(ix.length<need)return false;ix.reverse().forEach(i=>{it.subs.splice(i,1);tmShift(it.id,i,null)});return true}
 function xdDel(id,d){const it=find(id);if(!it)return;const old=it.xd||[];it.xd=old.filter(x=>x!==d);if(!exFit(it)){it.xd=old;toast('فيه جزء مكتوب في اليوم ده. امسح الجزء الأول');return}save();draw();toast('اتشال '+DN[prs(d).getDay()])}
-function xdChip(it){if(it.type!=='exam'||it.done||it.m||!acc(it))return'';const o=xdOpts(it);if(!o.length)return'';const n=daysLeft(it);return `<div class="xd"><span>فاضل ${n} ${n===1?'يوم':'أيام'}</span><button class="ch" onclick="event.preventDefault();event.stopPropagation();xdAdd('${it.id}','${o[0]}')">＋ أضف ${DN[prs(o[0]).getDay()]} (يبقى ${n+1})</button></div>`}
+function xdChip(it){if(it.type!=='exam'||it.done||it.m)return'';const o=xdOpts(it),n=daysLeft(it),t0=ymd(mid(NOW()));let b='';if(acc(it)&&o.length)b+=`<button class="ch" onclick="event.preventDefault();event.stopPropagation();xdAdd('${it.id}','${o[0]}')">＋ أضف ${DN[prs(o[0]).getDay()]} (يبقى ${n+1})</button>`;(it.xd||[]).filter(x=>x>=t0).forEach(d=>{b+=`<button class="ch" onclick="event.preventDefault();event.stopPropagation();xdDel('${it.id}','${d}')">✕ شيل ${DN[prs(d).getDay()]}</button>`});return b?`<div class="xd"><span>فاضل ${n} ${n===1?'يوم':'أيام'}</span>${b}</div>`:''}
 function xdBtns(it){if(it.type!=='exam')return'';let h='';const o=xdOpts(it);if(o.length&&!it.done&&!it.m)h+=`<button class="ch" onclick="xdAdd('${it.id}','${o[0]}')">＋ ${DN[prs(o[0]).getDay()]}</button>`;(it.xd||[]).filter(d=>prs(d)>=mid(NOW())).forEach(d=>{h+=`<button class="ch" onclick="xdDel('${it.id}','${d}')">− شيل ${DN[prs(d).getDay()]} ${fd(d)}</button>`});return h}
 function backWd(due,k,inc){const R=RD();let d=addD(due,-1),c=0;while(true){if(inc||d.getDay()!==R){c++;if(c>=k)return d}d=addD(d,-1)}}
 const acc=it=>{const T=mid(NOW()),cut=(S.al&&S.al.cut)||20;if(it.done||it.m)return 0;if(it.subs.some(s=>s.t))return it.subs.filter((s,i)=>!s.d&&s.t&&isLate(it,i,T)).length;return vis(it,T)&&(prs(it.show)<T||(prs(it.due)>T&&hr()>=cut))?1:0};
@@ -1105,7 +1105,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=103;
+const APP_VER=104;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
