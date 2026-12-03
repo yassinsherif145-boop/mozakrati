@@ -391,7 +391,7 @@ function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.
  if(!T0.days){const u=[...new Set(Object.keys(T0.c).map(k=>+k.split('-')[0]))];T0.days=u.length?u:[1,2,3,4,6]}
  T0.days=T0.days.slice().sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b));
  if(!TM&&!S.subjects.length&&!Object.keys(T0.c).length)loadSchool();
- if((S.accC||0)<1){S.accC=1;try{accClean()}catch(e){}}
+ if((S.accC||0)<2){S.accC=2;try{accClean()}catch(e){}}
  if((S.rdT||0)<1){S.al=S.al||{};S.al.rest=4;S.al.restSet=true;S.rdT=1}
  if(!TM&&(S.ttw||0)<1){if(S.subjects.length&&Object.keys(S.tt.c).length)loadSchool();S.ttw=1}
  S.items.forEach(i=>{if(i.type==='exam'&&i.start&&i.show&&!i.done){const f=[i.start].concat(i.xd||[]).sort()[0];if(f>i.show)i.show=f}});
@@ -436,7 +436,7 @@ function subjBtn(){const s=S.subjects.find(x=>x.id===subj),b=$('sqb');if(!b)retu
 function msg(m){$('msg').textContent=m}
 function find(id){return S.items.find(x=>x.id===id)}
 function toggle(id){const it=find(id);it.done=it.done?null:ymd(NOW());if(it.done){tmFin(it);patEval(it)}actMark();save();draw()}
-function accClean(){const ti=new Set(),ids=new Set();(S.items||[]).forEach(i=>{ti.add(i.title);ids.add(i.id)});(S.miss||[]).forEach(r=>{ids.add(r.id);ti.add(r.t)});const ok=t=>{const b=String(t).split(' — ')[0];if(ti.has(b))return true;for(const x of ti)if(x.indexOf(b)===0||b.indexOf(x)===0)return true;return false};S.accu=(S.accu||[]).filter(a=>ids.has(a.id)||ok(a.t));Object.keys(S.log||{}).forEach(k=>{const e=S.log[k];if(e&&Array.isArray(e.ac))e.ac=e.ac.filter(ok)})}
+function accClean(){const ti=new Set(),ids=new Set();(S.items||[]).forEach(i=>{ti.add(i.title);ids.add(i.id)});(S.miss||[]).forEach(r=>{ids.add(r.id);ti.add(r.t)});const ok=t=>{const b=String(t).split(' — ')[0];if(ti.has(b))return true;for(const x of ti)if(x.replace(/ \([^)]*\)$/,'')===b)return true;return false};S.accu=(S.accu||[]).filter(a=>ids.has(a.id)&&ok(a.t));Object.keys(S.log||{}).forEach(k=>{const e=S.log[k];if(e&&Array.isArray(e.ac))e.ac=e.ac.filter(ok)})}
 function delItem(id){const it0=find(id);if(it0){tmStopFor(id,null,null);it0.subs.forEach((s,i)=>{tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);patUnlearn(id);accClean();save();tmSync();draw()}
 function addSub(id,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;if(find(id).subs.length>=subMax(find(id))){toast('وصلت أقصى عدد أجزاء — زوّد في المهام الصغيرة');return}el.dataset.busy=1;find(id).subs.push({t:v,d:false,on:null,ad:ymd(NOW())});OP['t'+kpath(id,find(id).subs.length-1,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250);return}draw();setTimeout(()=>{const e=document.querySelector('[data-i="'+id+'"]');if(e)e.focus()},0)}
 function setSub(id,i,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;el.dataset.busy=1;find(id).subs[i].t=v;OP['t'+kpath(id,i,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250)}else draw()}
@@ -1110,7 +1110,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=109;
+const APP_VER=110;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}

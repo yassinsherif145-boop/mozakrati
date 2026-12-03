@@ -37,3 +37,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v99: `sdOpen/sdDraw` (مادة اليوم page, swipe from right edge, `S.sd`, setting `S.al.sdOn`), `purgeItem/missDel/rsDel` (delete missed task from log/reasons), AppWatch: service-restart rebuilds tasks notification from prefs `lastTasks`, logs `PREV PROCESS WAS KILLED`/`service onDestroy`/free memory.
 - v108: يوم الراحة اتثبّت الخميس (S.al.rest=4,restSet) مرة واحدة؛ الإعدادات بتتحكم فيه فعلاً.
 - v109: accClean() يمسح سطور «راكمت» (S.accu + S.log[].ac) بتاعة مهام اتحذفت؛ بيتنفذ عند delItem ومرة في norm (S.accC).
+- v110: accClean أشد: السطر يفضل بس لو اسم المهمة (من غير (مادة)) مطابق لمهمة موجودة/فايتة، و S.accu لازم id موجود. migration S.accC=2.
