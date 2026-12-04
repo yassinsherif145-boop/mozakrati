@@ -60,6 +60,21 @@ public class OverlayUi {
         return m == 0L ? null : Long.valueOf(m);
     }
 
+    // مسودة السبب والمدة: لو العملية اتقفلت والشاشة رجعت تظهر تاني، ما يكتبش من الأول
+    static void drSave(Context c, String pkg, String w, int m) {
+        try {
+            c.getSharedPreferences("watch", Context.MODE_PRIVATE).edit().putString("dr_p", pkg).putString("dr_w", w).putInt("dr_m", m).putLong("dr_t", System.currentTimeMillis()).apply();
+        } catch (Exception e) {
+        }
+    }
+
+    static void drClear(Context c) {
+        try {
+            c.getSharedPreferences("watch", Context.MODE_PRIVATE).edit().remove("dr_t").apply();
+        } catch (Exception e) {
+        }
+    }
+
     static boolean can(Context c) {
         return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c);
     }
@@ -287,6 +302,7 @@ public class OverlayUi {
                         em.setVisibility(opts[idx] < 0 ? View.VISIBLE : View.GONE);
                         int m = opts[idx] > 0 ? opts[idx] : parseInt2(em);
                         ok.setText(m > 0 ? "افتح لمدة " + m + " د" : "اكتب المدة بالدقايق");
+                        drSave(ctx, pkg, ed.getText().toString(), m);
                         if (ev[0] != null) ev[0].run();
                     }
                 });
@@ -539,6 +555,44 @@ public class OverlayUi {
                 };
             }
             col.addView(ok, lp(ctx, 22));
+            try {
+                SharedPreferences dp0 = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE);
+                if (pkg.equals(dp0.getString("dr_p", "")) && System.currentTimeMillis() - dp0.getLong("dr_t", 0L) < 300000L) {
+                    String w0 = dp0.getString("dr_w", "");
+                    int m0 = dp0.getInt("dr_m", 15);
+                    if (w0.length() > 0) ed.setText(w0);
+                    if (m0 == 1 || m0 == 5 || m0 == 15) {
+                        sel[0] = m0;
+                        int x0 = m0 == 1 ? 0 : (m0 == 5 ? 1 : 2);
+                        for (int k = 0; k < 4; k++) chips[k].setAlpha(k == x0 ? 1f : 0.45f);
+                        ok.setText("افتح لمدة " + m0 + " د");
+                    } else if (m0 > 0) {
+                        sel[0] = -1;
+                        for (int k = 0; k < 4; k++) chips[k].setAlpha(k == 3 ? 1f : 0.45f);
+                        em.setVisibility(View.VISIBLE);
+                        em.setText(String.valueOf(m0));
+                        ok.setText("افتح لمدة " + m0 + " د");
+                    }
+                    if (ev[0] != null) ev[0].run();
+                }
+            } catch (Exception e) {
+            }
+            TextWatcher drw = new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int a1, int b1, int c1) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int a1, int b1, int c1) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    drSave(ctx, pkg, ed.getText().toString(), sel[0] > 0 ? sel[0] : parseInt2(em));
+                }
+            };
+            ed.addTextChangedListener(drw);
+            em.addTextChangedListener(drw);
             if (false) {
                 ok.setEnabled(false);
                 ok.setAlpha(0.5f);
@@ -587,6 +641,7 @@ public class OverlayUi {
                         }
                     } catch (Exception e) {
                     }
+                    drClear(ctx);
                     dismissCheck(ctx);
                 }
             });

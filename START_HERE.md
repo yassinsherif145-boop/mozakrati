@@ -40,3 +40,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v110: accClean أشد: السطر يفضل بس لو اسم المهمة (من غير (مادة)) مطابق لمهمة موجودة/فايتة، و S.accu لازم id موجود. migration S.accC=2.
 - v111: accClean بينضف S.pp (سجل الأسباب) كمان: سطور «راكمت» بتيجي من S.accu + S.log.ac + S.pp. migration S.accC=3.
 - v112: wkIsDone/wkAllOk: التذكير الأسبوعي مايرنش لو كل التبويبات اتفتحت والخانات الـ3 مكتوبة (حتى من غير الـoverlay)؛ wkTopOn(): بعد خلاص السجل في يوم السجل ولو في مهام، السجل ينزل لتبويبه والمهام فوق.
+- v113: OverlayUi مسودة السبب والمدة (dr_p/dr_w/dr_m/dr_t) بتتحفظ وترجع لو الشاشة اتفتحت تاني خلال 5 دقايق بعد قتل العملية؛ بتتمسح عند OK.
