@@ -46,3 +46,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v116: appsLoad كاش localStorage(appsC)+تحميل متأخر (لاج تبويب التطبيقات)؛ sesAuto: توزيع تلقائي عند تغيير تقدير جزء له أجزاء صغيرة (من غير زرار)؛ القايمة اليومية بتفتح بسحب لفوق من تحت.
 - v117: الفعلي بيشمل الراحة والتوقيفات: o.rs (ms) بيتجمع في tmEndBreak، tmAct=tmElapsed+rs، tmPartMs/tmTaskMs/سجل tlog بيستخدموا tmAct؛ المقدر بالراحة؛ tmDiscard بيرجّع rs0.
 - v118: شلت خانة المتوقع (س/د) من لوحة الوقت؛ الجلسات بس. إصلاح عرض المجموع (innerHTML مش textContent).
+- v119: لوحة الوقت صندوق واحد (ابدأ + جلسات)، الجزء اللي جواه صغيرة من غير ابدأ، tmPartEst=max(est,مجموع الصغيرة)، سجل الجلسات تفصيلي في السجل الأسبوعي (sesWk, مفتاح تبويب sj).

@@ -666,7 +666,7 @@ function wkDetail(k,sw){
  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b dir="ltr" style="font-size:14px">${fd(clp(k))} – ${fd(wend)}</b><button class="ch" onclick="dV='${k}';draw()">الأيام</button></div>
  <div class="wcm">✅ ملتزم ${cs.c} يوم · <span style="color:#f87171">■</span> غايب ${cs.a} يوم</div>
  <div class="wc" style="border-color:${col};text-align:center;margin:10px 0">${ring(pc,col,150)}</div>
- <div class="tbw" style="min-width:0">${t1}${t2}</div>
+ <div class="tbw" style="min-width:0">${t1}${t2}${sesWk(k,wend)}</div>
  ${safeS(()=>wkAdd(k,wend))}${box('g','✨ The Good','#22c55e')}${box('b','⚠️ The Bad','#ef4444')}${box('l','💡 Lessons','#8b5cf6')}${plb}`;
 }
 let WKD=false;
@@ -1112,7 +1112,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=118;
+const APP_VER=119;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1337,13 +1337,13 @@ document.addEventListener('touchend',e=>{try{if(sdX0==null)return;const t=e.chan
 const sesRest=len=>len===25?5:10;
 function sesDur(n,len){return n*(len+sesRest(len))}
 function sesRow(it,o,i,j,a){const ss=o.ses,n=ss?ss.n:'',len=ss?ss.len:0;
- let h=`<div class="tmp"><span class="tg">جلسات</span><button class="ch ${len===25?'on':''}" onclick="sesSet(${a},25,null)">25+5</button><button class="ch ${len===45?'on':''}" onclick="sesSet(${a},45,null)">45+10</button>`;
- if(ss)h+=`<input type="number" min="1" max="30" inputmode="numeric" class="hm" value="${n}" oninput="sesSet(${a},${len},this.value,this.parentNode)" onchange="sesAuto(${a})"><span class="tg">جلسة = <b class="sesT">${hm(sesDur(ss.n,len))}</b></span><button class="del" onclick="sesOff(${a})" aria-label="شيل الجلسات">✕</button>`;
- return h+'</div>'}
+ let h=`<button class="ch ${len===25?'on':''}" onclick="sesSet(${a},25,null)">25+5</button><button class="ch ${len===45?'on':''}" onclick="sesSet(${a},45,null)">45+10</button>`;
+ if(ss)h+=`<input type="number" min="1" max="30" inputmode="numeric" class="hm" style="width:46px;padding:4px 2px" value="${n}" oninput="sesSet(${a},${len},this.value,this.parentNode)" onchange="sesAuto(${a})"><span class="tg">= <b class="sesT">${hm(sesDur(ss.n,len))}</b></span><button class="del" onclick="sesOff(${a})" aria-label="شيل الجلسات">✕</button>`;
+ return h}
 function sesSet(id,i,j,len,n,box){const o=tmGet(id,i,j);if(!o)return;const old=o.ses;let c=n==null?(old?old.n:1):Math.max(1,Math.min(30,Math.round(+n||1)));
  if(!old||old.len!==len||old.n!==c){o.sd=null;o.sw=null}
  o.ses={len,rest:sesRest(len),n:c};o.est=sesDur(c,len);save();try{rmPop(id)}catch(e){}
- if(box){const t=box.querySelector('.sesT');if(t)t.innerHTML=hm(o.est);const q=box.parentNode.querySelectorAll('input.hm');if(q.length>=2){q[0].value=Math.floor(o.est/60)||'';q[1].value=o.est%60||''}}else draw()}
+ if(box){const t=box.querySelector('.sesT');if(t)t.innerHTML=hm(o.est);}else draw()}
 function sesOff(id,i,j){const o=tmGet(id,i,j);if(!o)return;delete o.ses;o.sd=null;o.sw=null;save();draw()}
 function sesNeedWhat(o){return !!(o.ses&&(o.sd||0)<o.ses.n&&!(o.sw&&o.sw[(o.sd||0)+1]))}
 function sesNext(o,r){if(o&&o.ses&&o.sd!=null){const k=o.sd+1;if(k<=o.ses.n)return Date.now()+Math.max(1000,(o.sb||0)+k*o.ses.len*60000-tmElapsed(o))}return(r!=null&&r>0)?Date.now()+r:0}
@@ -1353,7 +1353,7 @@ function sesWhat(id,i,j){const o=tmGet(id,i,j);if(!o)return;const k=(o.sd||0)+1,
 function sesCheck(){const r=S.run;if(!r||$('ssE')||$('ssW')||$('saOv')||$('tsOv'))return;const o=tmGet(r.id,r.i,r.j);if(!o||!o.ses||o.sd==null)return;const k=o.sd+1;if(k>o.ses.n)return;if(tmElapsed(o)-(o.sb||0)>=k*o.ses.len*60000)sesEnd({id:r.id,i:r.i,j:r.j},o,k)}
 function sesEnd(r,o,k){tmPauseSilent();o.sd=k;save();tmSync();draw();ringOn(true);const what=(o.sw&&o.sw[k])||'',it=find(r.id);
  const v=sesBox('ssE',`<div style="font-size:18px;font-weight:800;margin-bottom:6px">الجلسة ${k} من ${o.ses.n} خلصت</div><div class="tg" style="margin-bottom:12px">${esc(what)}<br>عملت اللي كتبته؟</div><div class="row" style="justify-content:center"><button class="go" id="ssY">تم</button><button class="ch" id="ssN">لا</button></div>`);
- const fin=ok=>{ringOn(false);v.remove();S.sesLog=S.sesLog||[];S.sesLog.push({id:'s'+Date.now(),t0:Date.now(),d:ymd(NOW()),task:it?it.title:'',part:(o!==it&&o.t)?o.t:'',k,n:o.ses.n,what,ok});if(S.sesLog.length>500)S.sesLog.shift();save();
+ const fin=ok=>{ringOn(false);v.remove();S.sesLog=S.sesLog||[];S.sesLog.push({id:'s'+Date.now(),t0:Date.now(),d:ymd(NOW()),task:it?it.title:'',sj:(it&&it.sid&&sname(it.sid))||'',par:(r.j!=null&&it&&it.subs[r.i])?it.subs[r.i].t:'',part:(o!==it&&o.t)?o.t:'',k,n:o.ses.n,what,ok});if(S.sesLog.length>500)S.sesLog.shift();save();
   if(k<o.ses.n){S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};save();tmSync();setTimeout(trOpen,50);draw()}else stopAsk(r)};
  $('ssY').onclick=()=>fin(true);$('ssN').onclick=()=>fin(false)}
 function sesAsk(msg,opts,cb){const v=sesBox('ssA',`<div style="font-size:17px;font-weight:800;margin-bottom:12px">${msg}</div><div class="row" style="justify-content:center">${opts.map((x,n)=>`<button class="${n?'ch':'go'}" data-o="${x[0]}">${x[1]}</button>`).join('')}</div>`);v.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.remove();cb(+b.dataset.o)})}
@@ -1365,7 +1365,12 @@ function sesDist(id,i,pick){const it=find(id),s=it&&it.subs[i];if(!s)return;cons
  if(cnt<1){toast('الوقت مش كفاية لجلسة واحدة');return}
  ks.forEach((j,n)=>{const q=s.c[j];if(n<cnt){q.ses={len,rest:sesRest(len),n:1};q.est=f(len);q.sd=null;q.sw=null}});save();draw();toast(cnt<m?'اتوزّع على '+cnt+' من '+m+' بس':'اتوزّع على '+m)}
 function sesSettings(){const L=(S.sesLog||[]).slice().reverse();let b=`<h4 style="margin:2px 0 4px">سجل الجلسات (${L.length})</h4><div class="sd">كل جلسة خلصت، وهل عملت اللي كتبته ولا لا.</div>`;
- b+=L.length?L.map(x=>`<div class="sr"><div class="srt"><span>${x.ok?'✅':'❌'} ${esc(x.task)}${x.part?' — '+esc(x.part):''} <span class="tg">جلسة ${x.k}/${x.n} · ${fd(x.d)}</span><br><span class="tg">${esc(x.what)}</span></span><button class="del" onclick="sesLDel('${x.id}')" aria-label="مسح">✕</button></div></div>`).join(''):'<div class="tg">فاضي</div>';return b}
+ b+=L.length?L.map(x=>`<div class="sr"><div class="srt"><span>${x.ok?'✅':'❌'} ${sesPath(x)} <span class="tg">جلسة ${x.k}/${x.n} · ${fd(x.d)}</span><br><span class="tg">${esc(x.what)}</span></span><button class="del" onclick="sesLDel('${x.id}')" aria-label="مسح">✕</button></div></div>`).join(''):'<div class="tg">فاضي</div>';return b}
+function sesPath(x){return [x.sj?esc(x.sj):'',esc(x.task),x.par?esc(x.par):'',x.part?esc(x.part):''].filter(Boolean).join(' ‹ ')}
+function sesWk(k,wend){const L=(S.sesLog||[]).filter(x=>x.d>=k&&x.d<=wend);if(!L.length)return'';const ok=L.filter(x=>x.ok).length;
+ const days={};L.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});
+ const body=Object.keys(days).sort().map(d=>`<div class="tg" style="margin-top:6px">${DN[prs(d).getDay()]} ${fd(d)}</div>`+days[d].map(x=>`<div class="li"><div class="lt">${x.ok?'✅':'❌'} ${sesPath(x)}</div><div class="ls">جلسة ${x.k}/${x.n}${x.what?' · '+esc(x.what):''}</div></div>`).join('')).join('');
+ return dt('sj'+k,`⏱ الجلسات <b class="cnt">${ok}/${L.length}</b>`,body,'tb o')}
 function sesLDel(id){S.sesLog=(S.sesLog||[]).filter(x=>x.id!==id);save();stDraw()}
 
 /* ===== الحاجات اليومية ===== */
@@ -1531,7 +1536,7 @@ const tmTxt=o=>{const r=tmRem(o);return r==null?fmtMS(tmElapsed(o)):fmtRem(r)};
 function tmElapsed(o){return (o.ac||0)+(o.ts?Date.now()-o.ts:0)}
 const tmAct=o=>tmElapsed(o)+(o.rs||0);
 function tmPartMs(s){let t=tmAct(s);(s.c||[]).forEach(q=>{t+=tmAct(q)});return t}
-function tmPartEst(s){return s.est||(s.c||[]).reduce((a,q)=>a+(q.est||0),0)}
+function tmPartEst(s){const k=(s.c||[]).reduce((a,q)=>a+(q.est||0),0);return Math.max(s.est||0,k)}
 function tmTaskMs(it){let t=tmAct(it);it.subs.forEach(s=>{t+=tmPartMs(s)});return t}
 const isRun=(id,i,j)=>!!S.run&&S.run.id===id&&S.run.i===(i==null?null:i)&&S.run.j===(j==null?null:j);
 function tmTogP(id,i,j){const k='t'+kpath(id,i,j);OP[k]=!OP[k];draw()}
@@ -1543,7 +1548,8 @@ function estBad(it,i){const s=it.subs[i];if(!s||!s.t)return false;if(s.c&&s.c.le
 function estGate(it,i){if(!estBad(it,i))return false;const s=it.subs[i];toast('حدد عدد الجلسات الأول');OP['k'+it.id+':'+i]=true;if(s.c&&s.c.length)s.c.forEach((q,j)=>{if(!q.est)OP['t'+kpath(it.id,i,j)]=true});else OP['t'+kpath(it.id,i,null)]=true;draw();return true}
 function tmPanel(it,o,i,j,force){const p=kpath(it.id,i,j),run=isRun(it.id,i,j);if(!force&&!OP['t'+p]&&!run)return'';
  const h=Math.floor((o.est||0)/60),m=(o.est||0)%60,a=`'${it.id}',${i==null?'null':i},${j==null?'null':j}`;
- return `<div class="tmp">${run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`}</div>${sesRow(it,o,i,j,a)}`}
+ const kids=j==null&&i!=null&&o.c&&o.c.length;
+ return `<div class="tmp">${kids?'':(run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`)}${sesRow(it,o,i,j,a)}</div>`}
 function tmHtml(it){if(!it.subs.length)return'';const e=tmSumEst(it);return `<div class="tmp"><span class="tg">مجموع وقت الأجزاء</span> <b class="tg tsum" data-ts="${it.id}">${e?hm(e):'—'}</b></div>`}
 function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
  if(!(o.est>0)){toast('حدد عدد الجلسات الأول');OP['t'+kpath(id,i,j)]=true;draw();return}
