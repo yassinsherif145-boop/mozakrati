@@ -1112,7 +1112,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=119;
+const APP_VER=120;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1356,6 +1356,8 @@ function sesEnd(r,o,k){tmPauseSilent();o.sd=k;save();tmSync();draw();ringOn(true
  const fin=ok=>{ringOn(false);v.remove();S.sesLog=S.sesLog||[];S.sesLog.push({id:'s'+Date.now(),t0:Date.now(),d:ymd(NOW()),task:it?it.title:'',sj:(it&&it.sid&&sname(it.sid))||'',par:(r.j!=null&&it&&it.subs[r.i])?it.subs[r.i].t:'',part:(o!==it&&o.t)?o.t:'',k,n:o.ses.n,what,ok});if(S.sesLog.length>500)S.sesLog.shift();save();
   if(k<o.ses.n){S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};save();tmSync();setTimeout(trOpen,50);draw()}else stopAsk(r)};
  $('ssY').onclick=()=>fin(true);$('ssN').onclick=()=>fin(false)}
+function tmStopChoice(){const v=sesBox('ssC','<div style="font-size:17px;font-weight:800;margin-bottom:12px">توقيف إيه؟</div><div class="row" style="justify-content:center"><button class="go" id="ssC1">مؤقت</button><button class="ch" id="ssC2">نهائي</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" id="ssC3">رجوع</button></div>');
+ $('ssC1').onclick=()=>{v.remove();tmPause()};$('ssC2').onclick=()=>{v.remove();tmStop()};$('ssC3').onclick=()=>v.remove()}
 function sesAsk(msg,opts,cb){const v=sesBox('ssA',`<div style="font-size:17px;font-weight:800;margin-bottom:12px">${msg}</div><div class="row" style="justify-content:center">${opts.map((x,n)=>`<button class="${n?'ch':'go'}" data-o="${x[0]}">${x[1]}</button>`).join('')}</div>`);v.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.remove();cb(+b.dataset.o)})}
 function sesAuto(id,i,j){if(j!=null||i==null)return;const it=find(id),s=it&&it.subs[i];if(s&&s.c&&s.c.length&&s.est>0&&s.c.some(q=>!q.d&&!q.est))sesDist(id,i,null)}
 function sesDist(id,i,pick){const it=find(id),s=it&&it.subs[i];if(!s)return;const ks=(s.c||[]).map((q,j)=>j).filter(j=>!s.c[j].d&&!s.c[j].est);if(!ks.length||!(s.est>0))return;const T=s.est-(s.c||[]).reduce((a,q)=>a+((!q.d&&q.est)||0),0),m=ks.length,f=l=>l+sesRest(l);
@@ -1548,10 +1550,11 @@ function estBad(it,i){const s=it.subs[i];if(!s||!s.t)return false;if(s.c&&s.c.le
 function estGate(it,i){if(!estBad(it,i))return false;const s=it.subs[i];toast('حدد عدد الجلسات الأول');OP['k'+it.id+':'+i]=true;if(s.c&&s.c.length)s.c.forEach((q,j)=>{if(!q.est)OP['t'+kpath(it.id,i,j)]=true});else OP['t'+kpath(it.id,i,null)]=true;draw();return true}
 function tmPanel(it,o,i,j,force){const p=kpath(it.id,i,j),run=isRun(it.id,i,j);if(!force&&!OP['t'+p]&&!run)return'';
  const h=Math.floor((o.est||0)/60),m=(o.est||0)%60,a=`'${it.id}',${i==null?'null':i},${j==null?'null':j}`;
- const kids=j==null&&i!=null&&o.c&&o.c.length;
- return `<div class="tmp">${kids?'':(run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`)}${sesRow(it,o,i,j,a)}</div>`}
+ const kidRun=j==null&&i!=null&&o.c&&o.c.length&&!!S.run&&S.run.id===it.id&&S.run.i===i;
+ return `<div class="tmp">${(run||kidRun)?`<button class="ch" onclick="tmStopChoice()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`}${sesRow(it,o,i,j,a)}</div>`}
 function tmHtml(it){if(!it.subs.length)return'';const e=tmSumEst(it);return `<div class="tmp"><span class="tg">مجموع وقت الأجزاء</span> <b class="tg tsum" data-ts="${it.id}">${e?hm(e):'—'}</b></div>`}
 function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
+ if(i!=null&&j==null&&o.c&&o.c.length){const k=o.c.findIndex(q=>!q.d);if(k>=0){tmStart(id,i,k,sk);return}}
  if(!(o.est>0)){toast('حدد عدد الجلسات الأول');OP['t'+kpath(id,i,j)]=true;draw();return}
  if(o.ses&&o.sd==null){o.sd=0;o.sb=o.ac||0;o.sw={}}
  if(!sk&&sesNeedWhat(o)){sesWhat(id,i,j);return}
@@ -1741,7 +1744,7 @@ const wkT=(e,a)=>`<span class="tg">متوقع <b>${e?hm(e):'—'}</b></span>`;
 function wkEst(k,wend){const L=S.items.filter(i=>((i.due>=k&&i.due<=wend)||(i.done&&i.done>=k&&i.done<=wend)||i.subs.some(s=>s.on&&s.on>=k&&s.on<=wend)||((i.start||i.show||i.created||i.due)<=wend&&i.due>=k&&(i.done?i.done>=k:true)&&(tmTaskMs(i)>0||tmSumEst(i)>0)))&&i.subs.some(s=>s.t));if(!L.length)return'';
  return dt('es'+k,'⏱ وقت المهام',L.map(it=>{const sj=subjOf(it);
   const dyOf=(i)=>{try{const x=it.subs[i];const d=x.on?prs(x.on):planned(it,i);return DN[d.getDay()]}catch(e){return''}};
-  const parts=it.subs.map((s,i)=>s.t?`<details class="wkp"><summary>${esc(s.t)} <span class="tg">${dyOf(i)}</span></summary><div class="ls">${wkT(tmPartEst(s),tmPartMs(s))}</div>${(s.c||[]).map(q=>`<details class="wkp"><summary>${esc(q.t)}</summary><div class="ls">${wkT(q.est||0,tmElapsed(q))}</div></details>`).join('')}</details>`:'').join('');
+  const parts=it.subs.map((s,i)=>s.t?`<details class="wkp"><summary>${esc(s.t)} <span class="tg">${dyOf(i)}</span></summary><div class="ls">${wkT(tmPartEst(s),tmPartMs(s))}</div>${(s.c||[]).map(q=>`<details class="wkp"><summary>${esc(q.t)}</summary><div class="ls">${wkT(q.est||0,tmAct(q))}</div></details>`).join('')}</details>`:'').join('');
   return `<details class="wkm"><summary><b>${esc(it.title)}</b>${sj?` <span class="tg">${esc(sj.alias||sj.name)}</span>`:''} <span class="tg">${DN[prs(it.done||it.due).getDay()]}</span><div>${wkT(tmSumEst(it),tmTaskMs(it))}</div></summary>${parts}</details>`}).join(''),'wc')}
 function wkAdd(k,wend){const av=tmAvg(k,wend);
  return wkEst(k,wend)+wkTime(k,wend)+appsInline(k)+(av.length?dt('av'+k,'⌛ متوسط وقت الأجزاء',av.map(a=>`<div class="li"><div class="lt">${esc(a.k)}</div><div class="ls">المتوسط ${hm(a.avg)} · ${a.n} مرة${a.e?' · المتوقع '+hm(a.e):''}</div></div>`).join(''),'wc'):'')}
