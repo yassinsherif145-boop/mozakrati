@@ -42,3 +42,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v112: wkIsDone/wkAllOk: التذكير الأسبوعي مايرنش لو كل التبويبات اتفتحت والخانات الـ3 مكتوبة (حتى من غير الـoverlay)؛ wkTopOn(): بعد خلاص السجل في يوم السجل ولو في مهام، السجل ينزل لتبويبه والمهام فوق.
 - v113: OverlayUi مسودة السبب والمدة (dr_p/dr_w/dr_m/dr_t) بتتحفظ وترجع لو الشاشة اتفتحت تاني خلال 5 دقايق بعد قتل العملية؛ بتتمسح عند OK.
 - v114: الحاجات اليومية: S.dy{items,hist,seen}, S.al.dyOn/dyT/dyRing/dyCh, dyOpen/dyDraw/dyAlarm، تبويب إعدادات y، سياق تحدي d، منبه native (Sched dy→DLY→AlarmService mode daily → route #daily)، سحب من الشمال.
+- v115: جلسات (25+5/45+10): o.ses{len,rest,n}, o.sd/sb/sw، sesRow/sesSet/sesWhat/sesCheck/sesEnd/sesDist، S.sesLog + تبويب إعدادات j. الراحة بعد الجلسة = S.brk{ses:1,cap}. النهاية: stopAsk.

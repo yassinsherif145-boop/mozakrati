@@ -905,7 +905,7 @@ const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${
 function toneSet(){stDraw()}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['u','🔄 التحديثات'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';
@@ -933,7 +933,7 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+=sRow('الإشعارات تختفي والمهام تتأجل الساعة','بعد الساعة دي أي جزء ما اتعملش بيتحسب متأخر.',selH('cut',[[19,'7 م'],[20,'8 م'],[21,'9 م'],[22,'10 م']],a.cut));
   if(window.Android&&Android.pickTone){let tn='';try{tn=Android.toneName()}catch(e){}b+=sRow('نغمة المنبه','الصوت بيتعلى لأقصى درجة لوحده حتى لو نزّلته أو كان مقفول.',`<button class="ch" onclick="Android.pickTone()">${esc(tn||'الافتراضية')} ✎</button>`)}
   b+='<div class="row" style="margin-top:10px"><button class="ch" onclick="setClose();showAlarm(true)">معاينة المنبه</button><button class="ch" onclick="setClose();showWarn()">معاينة تحذير الامتحانات</button></div>';
- }else if(stTab==='y'){b+=dySettings(a)}else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a)}else if(stTab==='s'){
+ }else if(stTab==='y'){b+=dySettings(a)}else if(stTab==='j'){b+=sesSettings()}else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a)}else if(stTab==='s'){
   b+=`<h4 style="margin:14px 0 0">كلمات خاصة (زي presentazione)</h4><div class="sd">لو بدأت اسم الامتحان بالكلمة دي بتظهرلك كاختيار في verifica، تقدر تقفلها أو تغيّرها أو تضيف كلمات.</div>`;
   (S.kw||[]).forEach((k,i)=>{b+=`<div class="sr"><div class="srt"><input type="text" value="${esc(k.w)}" style="flex:1;min-width:0;direction:ltr" onchange="kwSet(${i},'w',this.value)"><input type="checkbox" ${k.on?'checked':''} onchange="kwSet(${i},'on',this.checked)"><button class="del" onclick="kwDel(${i})" aria-label="احذف">×</button></div></div>`});
   b+=`<div class="row" style="margin-top:8px"><input type="text" id="kwNew" placeholder="كلمة جديدة" style="flex:1;min-width:0;direction:ltr"><button class="ch" onclick="kwAdd()">＋ إضافة</button></div>`;
@@ -1112,7 +1112,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=114;
+const APP_VER=115;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1332,6 +1332,41 @@ try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];sdX0=(sd
 document.addEventListener('touchend',e=>{try{if(sdX0==null)return;const t=e.changedTouches[0],dx=t.clientX-sdX0,dy=Math.abs(t.clientY-sdY0);sdX0=null;if(dx<-70&&dy<70&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))sdOpen()}catch(x){}},{passive:true})}catch(e){}
 
 
+
+/* ===== جلسات المذاكرة (25+5 / 45+10) ===== */
+const sesRest=len=>len===25?5:10;
+function sesDur(n,len){return n*(len+sesRest(len))}
+function sesRow(it,o,i,j,a){const ss=o.ses,n=ss?ss.n:'',len=ss?ss.len:0;
+ let h=`<div class="tmp"><span class="tg">جلسات</span><button class="ch ${len===25?'on':''}" onclick="sesSet(${a},25,null)">25+5</button><button class="ch ${len===45?'on':''}" onclick="sesSet(${a},45,null)">45+10</button>`;
+ if(ss)h+=`<input type="number" min="1" max="30" inputmode="numeric" class="hm" value="${n}" oninput="sesSet(${a},${len},this.value,this.parentNode)"><span class="tg">جلسة = <b class="sesT">${hm(sesDur(ss.n,len))}</b></span><button class="del" onclick="sesOff(${a})" aria-label="شيل الجلسات">✕</button>`;
+ if(j==null&&i!=null&&o.c&&o.c.length&&o.est>0)h+=`<button class="ch" onclick="sesDist('${it.id}',${i})">وزّع على الصغيرة</button>`;
+ return h+'</div>'}
+function sesSet(id,i,j,len,n,box){const o=tmGet(id,i,j);if(!o)return;const old=o.ses;let c=n==null?(old?old.n:1):Math.max(1,Math.min(30,Math.round(+n||1)));
+ if(!old||old.len!==len||old.n!==c){o.sd=null;o.sw=null}
+ o.ses={len,rest:sesRest(len),n:c};o.est=sesDur(c,len);save();try{rmPop(id)}catch(e){}
+ if(box){const t=box.querySelector('.sesT');if(t)t.textContent=hm(o.est);const q=box.parentNode.querySelectorAll('input.hm');if(q.length>=2){q[0].value=Math.floor(o.est/60)||'';q[1].value=o.est%60||''}}else draw()}
+function sesOff(id,i,j){const o=tmGet(id,i,j);if(!o)return;delete o.ses;o.sd=null;o.sw=null;save();draw()}
+function sesNeedWhat(o){return !!(o.ses&&(o.sd||0)<o.ses.n&&!(o.sw&&o.sw[(o.sd||0)+1]))}
+function sesNext(o,r){if(o&&o.ses&&o.sd!=null){const k=o.sd+1;if(k<=o.ses.n)return Date.now()+Math.max(1000,(o.sb||0)+k*o.ses.len*60000-tmElapsed(o))}return(r!=null&&r>0)?Date.now()+r:0}
+function sesBox(id,html){const old=$(id);if(old)old.remove();const v=document.createElement('div');v.id=id;v.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px';v.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center">'+html+'</div>';document.body.appendChild(v);return v}
+function sesWhat(id,i,j){const o=tmGet(id,i,j);if(!o)return;const k=(o.sd||0)+1,v=sesBox('ssW',`<div style="font-size:18px;font-weight:800;margin-bottom:8px">الجلسة ${k} من ${o.ses.n} (${o.ses.len} د)</div><input type="text" id="ssWi" placeholder="هتعمل إيه في الجلسة؟" style="width:100%"><div class="row" style="justify-content:center;margin-top:12px"><button class="go" id="ssWb" disabled>ابدأ</button></div>`);
+ const inp=$('ssWi'),b=$('ssWb');inp.oninput=()=>{b.disabled=inp.value.trim().length<2};b.onclick=()=>{o.sw=o.sw||{};o.sw[k]=inp.value.trim();save();v.remove();tmStart(id,i,j,1)};setTimeout(()=>{try{inp.focus()}catch(e){}},60)}
+function sesCheck(){const r=S.run;if(!r||$('ssE')||$('ssW')||$('saOv')||$('tsOv'))return;const o=tmGet(r.id,r.i,r.j);if(!o||!o.ses||o.sd==null)return;const k=o.sd+1;if(k>o.ses.n)return;if(tmElapsed(o)-(o.sb||0)>=k*o.ses.len*60000)sesEnd({id:r.id,i:r.i,j:r.j},o,k)}
+function sesEnd(r,o,k){tmPauseSilent();o.sd=k;save();tmSync();draw();ringOn(true);const what=(o.sw&&o.sw[k])||'',it=find(r.id);
+ const v=sesBox('ssE',`<div style="font-size:18px;font-weight:800;margin-bottom:6px">الجلسة ${k} من ${o.ses.n} خلصت</div><div class="tg" style="margin-bottom:12px">${esc(what)}<br>عملت اللي كتبته؟</div><div class="row" style="justify-content:center"><button class="go" id="ssY">تم</button><button class="ch" id="ssN">لا</button></div>`);
+ const fin=ok=>{ringOn(false);v.remove();S.sesLog=S.sesLog||[];S.sesLog.push({id:'s'+Date.now(),t0:Date.now(),d:ymd(NOW()),task:it?it.title:'',part:(o!==it&&o.t)?o.t:'',k,n:o.ses.n,what,ok});if(S.sesLog.length>500)S.sesLog.shift();save();
+  if(k<o.ses.n){S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};save();tmSync();setTimeout(trOpen,50);draw()}else stopAsk(r)};
+ $('ssY').onclick=()=>fin(true);$('ssN').onclick=()=>fin(false)}
+function sesAsk(msg,opts,cb){const v=sesBox('ssA',`<div style="font-size:17px;font-weight:800;margin-bottom:12px">${msg}</div><div class="row" style="justify-content:center">${opts.map((x,n)=>`<button class="${n?'ch':'go'}" data-o="${x[0]}">${x[1]}</button>`).join('')}</div>`);v.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.remove();cb(+b.dataset.o)})}
+function sesDist(id,i,pick){const it=find(id),s=it&&it.subs[i];if(!s)return;const ks=(s.c||[]).map((q,j)=>j).filter(j=>!s.c[j].d);if(!ks.length||!(s.est>0))return;const T=s.est,m=ks.length,f=l=>l+sesRest(l);
+ if(!pick&&T>=m*f(45)){sesAsk('توزّع جلسات 25 ولا 45؟',[[25,'25 د'],[45,'45 د']],p=>sesDist(id,i,p));return}
+ const len=pick||25,cnt=Math.min(m,Math.floor(T/f(len)));
+ if(cnt<1){toast('الوقت مش كفاية لجلسة واحدة');return}
+ ks.forEach((j,n)=>{const q=s.c[j];if(n<cnt){q.ses={len,rest:sesRest(len),n:1};q.est=f(len);q.sd=null;q.sw=null}});save();draw();toast(cnt<m?'اتوزّع على '+cnt+' من '+m+' بس':'اتوزّع على '+m)}
+function sesSettings(){const L=(S.sesLog||[]).slice().reverse();let b=`<h4 style="margin:2px 0 4px">سجل الجلسات (${L.length})</h4><div class="sd">كل جلسة خلصت، وهل عملت اللي كتبته ولا لا.</div>`;
+ b+=L.length?L.map(x=>`<div class="sr"><div class="srt"><span>${x.ok?'✅':'❌'} ${esc(x.task)}${x.part?' — '+esc(x.part):''} <span class="tg">جلسة ${x.k}/${x.n} · ${fd(x.d)}</span><br><span class="tg">${esc(x.what)}</span></span><button class="del" onclick="sesLDel('${x.id}')" aria-label="مسح">✕</button></div></div>`).join(''):'<div class="tg">فاضي</div>';return b}
+function sesLDel(id){S.sesLog=(S.sesLog||[]).filter(x=>x.id!==id);save();stDraw()}
+
 /* ===== الحاجات اليومية ===== */
 (function(){const st=document.createElement('style');st.textContent='.dyX input[type=text]{text-decoration:line-through;opacity:.5}';document.head.appendChild(st)})();
 function dyD(){S.dy=S.dy||{items:[],hist:[]};S.dy.items=S.dy.items||[];S.dy.hist=S.dy.hist||[];return S.dy}
@@ -1505,10 +1540,12 @@ function estBad(it,i){const s=it.subs[i];if(!s||!s.t)return false;if(s.c&&s.c.le
 function estGate(it,i){if(!estBad(it,i))return false;const s=it.subs[i];toast('اكتب الوقت المتوقع الأول');OP['k'+it.id+':'+i]=true;if(s.c&&s.c.length)s.c.forEach((q,j)=>{if(!q.est)OP['t'+kpath(it.id,i,j)]=true});else OP['t'+kpath(it.id,i,null)]=true;draw();return true}
 function tmPanel(it,o,i,j,force){const p=kpath(it.id,i,j),run=isRun(it.id,i,j);if(!force&&!OP['t'+p]&&!run)return'';
  const h=Math.floor((o.est||0)/60),m=(o.est||0)%60,a=`'${it.id}',${i==null?'null':i},${j==null?'null':j}`;
- return `<div class="tmp"><span class="tg">المتوقع</span><input type="number" min="0" max="23" inputmode="numeric" class="hm" value="${h||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)"><span class="tg">س</span><input type="number" min="0" max="59" inputmode="numeric" class="hm" value="${m||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)"><span class="tg">د</span>${run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`}</div>`}
+ return `<div class="tmp"><span class="tg">المتوقع</span><input type="number" min="0" max="23" inputmode="numeric" class="hm" value="${h||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)"><span class="tg">س</span><input type="number" min="0" max="59" inputmode="numeric" class="hm" value="${m||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)"><span class="tg">د</span>${run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`}</div>${sesRow(it,o,i,j,a)}`}
 function tmHtml(it){if(!it.subs.length)return'';const e=tmSumEst(it);return `<div class="tmp"><span class="tg">مجموع وقت الأجزاء</span> <b class="tg tsum" data-ts="${it.id}">${e?hm(e):'—'}</b></div>`}
-function tmStart(id,i,j){const o=tmGet(id,i,j);if(!o)return;
+function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
  if(!(o.est>0)){toast('اكتب الوقت المتوقع الأول');OP['t'+kpath(id,i,j)]=true;draw();return}
+ if(o.ses&&o.sd==null){o.sd=0;o.sb=o.ac||0;o.sw={}}
+ if(!sk&&sesNeedWhat(o)){sesWhat(id,i,j);return}
  if(S.pz){pzShow();return}
  if(S.brk)tmEndBreak();
  if(S.run)tmPauseSilent();
@@ -1558,7 +1595,7 @@ function pzOk(){const v=($('pzIn').value||'').trim();if(v.length<2||!S.pz)return
 function pzCheck(){if(TM||Date.now()<TMX)return;if(S.pz&&!$('pzOv'))pzShow()}
 function pzRoute(){if(S.run)tmPause();else pzCheck()}
 function tmSync(){try{if(!window.Android||!Android.setTimer)return;
- if(S.run){const o=tmGet(S.run.id,S.run.i,S.run.j),it=find(S.run.id),r=tmRem(o);Android.setTimer(JSON.stringify({k:'task',l:(o&&o!==it&&o.t)?o.t:(it?it.title:''),m:(o&&o!==it&&o.t&&it)?it.title:'',s:o?(Date.now()-tmElapsed(o)):Date.now(),e:(r!=null&&r>0)?Date.now()+r:0,bub:false,sz:S.al.bubSz||'m',rp:S.al.bubRp||0,rs:S.al.ringStop!==false}))}
+ if(S.run){const o=tmGet(S.run.id,S.run.i,S.run.j),it=find(S.run.id),r=tmRem(o);Android.setTimer(JSON.stringify({k:'task',l:(o&&o!==it&&o.t)?o.t:(it?it.title:''),m:(o&&o!==it&&o.t&&it)?it.title:'',s:o?(Date.now()-tmElapsed(o)):Date.now(),e:sesNext(o,r),bub:false,sz:S.al.bubSz||'m',rp:S.al.bubRp||0,rs:S.al.ringStop!==false}))}
  else if(S.brk)Android.setTimer(JSON.stringify({k:'break',l:S.brk.what,s:S.brk.t0,e:0,fz:S.brk.pzAt?brkMs(S.brk):-1,bub:false,sz:S.al.bubSz||'m',rp:S.al.bubRp||0,rs:S.al.ringStop!==false}));
  else Android.setTimer('');
  if(!TM&&Android.setTasks)Android.setTasks(JSON.stringify(notifPayload()))}catch(e){}}
@@ -1644,7 +1681,7 @@ function trMore(){const b=S.brk;if(!b)return;if(brkMs(b)<(b.cap||900000)){toast(
 function trUpd(){const o=$('trOv');if(!o)return;if(!S.run&&!S.brk){trClose();return}const t=trCur(),{p,gold,dots}=trProg(t),sv=$('trSv'),tt=$('trT');
  if(sv){const k=Math.round(p*40)+'|'+Math.round(trHealth(t)*20)+'|'+gold+'|'+(t?t.sp:0)+'|'+dots.join('');if(sv.dataset.k!==k){sv.dataset.k=k;sv.innerHTML=trSvg(t?t.sp:0,p,trHealth(t),false,gold&&!!S.run,190);const dd=$('trDots');if(dd)dd.innerHTML=dots.map(x=>x?'🟢':'⚪').join('')}}
  if(tt){if(S.run){const x=tmGet(S.run.id,S.run.i,S.run.j);if(x)tt.textContent=tmTxt(x)}else if(S.brk){const left=(S.brk.cap||900000)-brkMs(S.brk);tt.textContent=left>0?fmtMS(left):'+'+fmtMS(-left)}}}
-function trLoop(){try{trTick();trSweep();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)){b.al=1;save();ringOn(true);trOpen();trDraw()}
+function trLoop(){try{trTick();trSweep();sesCheck();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)){b.al=1;save();ringOn(true);trOpen();trDraw()}
  const r=S.run;if(r){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
  trUpd()}catch(e){}}
 function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding:70px 20px 20px;pointer-events:none';
