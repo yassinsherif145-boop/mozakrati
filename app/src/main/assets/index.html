@@ -1112,7 +1112,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=117;
+const APP_VER=118;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1343,7 +1343,7 @@ function sesRow(it,o,i,j,a){const ss=o.ses,n=ss?ss.n:'',len=ss?ss.len:0;
 function sesSet(id,i,j,len,n,box){const o=tmGet(id,i,j);if(!o)return;const old=o.ses;let c=n==null?(old?old.n:1):Math.max(1,Math.min(30,Math.round(+n||1)));
  if(!old||old.len!==len||old.n!==c){o.sd=null;o.sw=null}
  o.ses={len,rest:sesRest(len),n:c};o.est=sesDur(c,len);save();try{rmPop(id)}catch(e){}
- if(box){const t=box.querySelector('.sesT');if(t)t.textContent=hm(o.est);const q=box.parentNode.querySelectorAll('input.hm');if(q.length>=2){q[0].value=Math.floor(o.est/60)||'';q[1].value=o.est%60||''}}else draw()}
+ if(box){const t=box.querySelector('.sesT');if(t)t.innerHTML=hm(o.est);const q=box.parentNode.querySelectorAll('input.hm');if(q.length>=2){q[0].value=Math.floor(o.est/60)||'';q[1].value=o.est%60||''}}else draw()}
 function sesOff(id,i,j){const o=tmGet(id,i,j);if(!o)return;delete o.ses;o.sd=null;o.sw=null;save();draw()}
 function sesNeedWhat(o){return !!(o.ses&&(o.sd||0)<o.ses.n&&!(o.sw&&o.sw[(o.sd||0)+1]))}
 function sesNext(o,r){if(o&&o.ses&&o.sd!=null){const k=o.sd+1;if(k<=o.ses.n)return Date.now()+Math.max(1000,(o.sb||0)+k*o.ses.len*60000-tmElapsed(o))}return(r!=null&&r>0)?Date.now()+r:0}
@@ -1540,13 +1540,13 @@ function tmSumEst(it){return it.subs.reduce((a,s)=>a+tmPartEst(s),0)}
 function brMs(it){return (S.brl||[]).filter(x=>x.task===it.title).reduce((a,x)=>a+x.ms,0)}
 function brTog(id){const it=find(id);if(!it)return;it.brOn=!it.brOn;save();draw()}
 function estBad(it,i){const s=it.subs[i];if(!s||!s.t)return false;if(s.c&&s.c.length)return s.c.some(q=>!q.est);return !s.est}
-function estGate(it,i){if(!estBad(it,i))return false;const s=it.subs[i];toast('اكتب الوقت المتوقع الأول');OP['k'+it.id+':'+i]=true;if(s.c&&s.c.length)s.c.forEach((q,j)=>{if(!q.est)OP['t'+kpath(it.id,i,j)]=true});else OP['t'+kpath(it.id,i,null)]=true;draw();return true}
+function estGate(it,i){if(!estBad(it,i))return false;const s=it.subs[i];toast('حدد عدد الجلسات الأول');OP['k'+it.id+':'+i]=true;if(s.c&&s.c.length)s.c.forEach((q,j)=>{if(!q.est)OP['t'+kpath(it.id,i,j)]=true});else OP['t'+kpath(it.id,i,null)]=true;draw();return true}
 function tmPanel(it,o,i,j,force){const p=kpath(it.id,i,j),run=isRun(it.id,i,j);if(!force&&!OP['t'+p]&&!run)return'';
  const h=Math.floor((o.est||0)/60),m=(o.est||0)%60,a=`'${it.id}',${i==null?'null':i},${j==null?'null':j}`;
- return `<div class="tmp"><span class="tg">المتوقع</span><input type="number" min="0" max="23" inputmode="numeric" class="hm" value="${h||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)" onchange="sesAuto(${a})"><span class="tg">س</span><input type="number" min="0" max="59" inputmode="numeric" class="hm" value="${m||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)" onchange="sesAuto(${a})"><span class="tg">د</span>${run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`}</div>${sesRow(it,o,i,j,a)}`}
+ return `<div class="tmp">${run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`}</div>${sesRow(it,o,i,j,a)}`}
 function tmHtml(it){if(!it.subs.length)return'';const e=tmSumEst(it);return `<div class="tmp"><span class="tg">مجموع وقت الأجزاء</span> <b class="tg tsum" data-ts="${it.id}">${e?hm(e):'—'}</b></div>`}
 function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
- if(!(o.est>0)){toast('اكتب الوقت المتوقع الأول');OP['t'+kpath(id,i,j)]=true;draw();return}
+ if(!(o.est>0)){toast('حدد عدد الجلسات الأول');OP['t'+kpath(id,i,j)]=true;draw();return}
  if(o.ses&&o.sd==null){o.sd=0;o.sb=o.ac||0;o.sw={}}
  if(!sk&&sesNeedWhat(o)){sesWhat(id,i,j);return}
  if(S.pz){pzShow();return}

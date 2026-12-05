@@ -45,3 +45,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v115: جلسات (25+5/45+10): o.ses{len,rest,n}, o.sd/sb/sw، sesRow/sesSet/sesWhat/sesCheck/sesEnd/sesDist، S.sesLog + تبويب إعدادات j. الراحة بعد الجلسة = S.brk{ses:1,cap}. النهاية: stopAsk.
 - v116: appsLoad كاش localStorage(appsC)+تحميل متأخر (لاج تبويب التطبيقات)؛ sesAuto: توزيع تلقائي عند تغيير تقدير جزء له أجزاء صغيرة (من غير زرار)؛ القايمة اليومية بتفتح بسحب لفوق من تحت.
 - v117: الفعلي بيشمل الراحة والتوقيفات: o.rs (ms) بيتجمع في tmEndBreak، tmAct=tmElapsed+rs، tmPartMs/tmTaskMs/سجل tlog بيستخدموا tmAct؛ المقدر بالراحة؛ tmDiscard بيرجّع rs0.
+- v118: شلت خانة المتوقع (س/د) من لوحة الوقت؛ الجلسات بس. إصلاح عرض المجموع (innerHTML مش textContent).
