@@ -41,3 +41,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v111: accClean بينضف S.pp (سجل الأسباب) كمان: سطور «راكمت» بتيجي من S.accu + S.log.ac + S.pp. migration S.accC=3.
 - v112: wkIsDone/wkAllOk: التذكير الأسبوعي مايرنش لو كل التبويبات اتفتحت والخانات الـ3 مكتوبة (حتى من غير الـoverlay)؛ wkTopOn(): بعد خلاص السجل في يوم السجل ولو في مهام، السجل ينزل لتبويبه والمهام فوق.
 - v113: OverlayUi مسودة السبب والمدة (dr_p/dr_w/dr_m/dr_t) بتتحفظ وترجع لو الشاشة اتفتحت تاني خلال 5 دقايق بعد قتل العملية؛ بتتمسح عند OK.
+- v114: الحاجات اليومية: S.dy{items,hist,seen}, S.al.dyOn/dyT/dyRing/dyCh, dyOpen/dyDraw/dyAlarm، تبويب إعدادات y، سياق تحدي d، منبه native (Sched dy→DLY→AlarmService mode daily → route #daily)، سحب من الشمال.

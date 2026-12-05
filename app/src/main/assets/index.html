@@ -385,7 +385,7 @@ let K='study_v1',TM=false,FAKE=null,FH=null,fsSt='off',fsT=null;let S={subjects:
 const PAL=['#3b82f6','#ef4444','#16a34a','#f59e0b','#8b5cf6','#ec4899','#0d9488','#f97316'];
 function load(k){try{const r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}}
 S=load(K)||S;try{if(window.Android&&Android.loadState){const ns=Android.loadState();if(ns){const o=JSON.parse(ns);if(o&&(o.ts||0)>(S.ts||0))S=o}}}catch(e){}
-function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.notes=S.notes||{};S.act=S.act||{};S.miss=S.miss||[];S.pp=S.pp||[];S.al=Object.assign({on:true,after:2,hol:'06:00',gap:10,max:4,nq:3,types:['m'],lvl:1,scope:'all',pick:[],cut:20,warn:true,skip:null,hwd:1,exd:4,wn:3,qo:true,late:true,rsn:'06:10',rsnS:'06:30',rsnE:'07:10',rsnI:10,rsnOn:true,wkf:true,learn:true,rest:4},S.al||{});if(!Array.isArray(S.al.types)||!S.al.types.length)S.al.types=['m'];if(!Array.isArray(S.al.pick))S.al.pick=[];S.al.on=true;if(S.al.types.length>S.al.nq)S.al.types=S.al.types.slice(0,Math.max(1,S.al.nq));S.seen=S.seen||{};S.accu=S.accu||[];S.rsd=S.rsd||{};if(!S.kw)S.kw=[{w:'presentazione',d:7,on:true}];S.exLead=S.exLead||{};S.qpool=S.qpool||[];S.pat=S.pat||{};S.tlog=S.tlog||[];S.brl=S.brl||[];S.watch=S.watch||{apps:[],wait:30,on:true};S.run=S.run||null;S.brk=S.brk||null;S.pz=S.pz||null;S.wrs=S.wrs||{};S.tms=S.tms||{};S.wkd=S.wkd||{};wkMig();S.updUrl=S.updUrl||'https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/app/src/main/assets/index.html';ttMig();S.items.forEach(i=>{delete i.np;delete i.nd});
+function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.notes=S.notes||{};S.act=S.act||{};S.miss=S.miss||[];S.pp=S.pp||[];S.dy=S.dy||{items:[],hist:[]};S.al=Object.assign({on:true,after:2,hol:'06:00',gap:10,max:4,nq:3,types:['m'],lvl:1,scope:'all',pick:[],cut:20,warn:true,skip:null,hwd:1,exd:4,wn:3,qo:true,late:true,rsn:'06:10',rsnS:'06:30',rsnE:'07:10',rsnI:10,rsnOn:true,wkf:true,learn:true,rest:4,dyOn:true,dyT:'19:00',dyRing:true,dyCh:true},S.al||{});if(!Array.isArray(S.al.types)||!S.al.types.length)S.al.types=['m'];if(!Array.isArray(S.al.pick))S.al.pick=[];S.al.on=true;if(S.al.types.length>S.al.nq)S.al.types=S.al.types.slice(0,Math.max(1,S.al.nq));S.seen=S.seen||{};S.accu=S.accu||[];S.rsd=S.rsd||{};if(!S.kw)S.kw=[{w:'presentazione',d:7,on:true}];S.exLead=S.exLead||{};S.qpool=S.qpool||[];S.pat=S.pat||{};S.tlog=S.tlog||[];S.brl=S.brl||[];S.watch=S.watch||{apps:[],wait:30,on:true};S.run=S.run||null;S.brk=S.brk||null;S.pz=S.pz||null;S.wrs=S.wrs||{};S.tms=S.tms||{};S.wkd=S.wkd||{};wkMig();S.updUrl=S.updUrl||'https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/app/src/main/assets/index.html';ttMig();S.items.forEach(i=>{delete i.np;delete i.nd});
  if(!S.tt){S.tt={n:6,c:{}};S.subjects.forEach(s=>{(s.days||[]).forEach(d=>{for(let p=0;p<10;p++){if(!S.tt.c[d+'-'+p]){S.tt.c[d+'-'+p]=s.id;break}}})})}
  const T0=S.tt;T0.n=T0.n||6;T0.times=T0.times||[];T0.title=T0.title||'';T0.hours=T0.hours||'';
  if(!T0.days){const u=[...new Set(Object.keys(T0.c).map(k=>+k.split('-')[0]))];T0.days=u.length?u:[1,2,3,4,6]}
@@ -905,7 +905,7 @@ const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${
 function toneSet(){stDraw()}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['u','🔄 التحديثات'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['u','🔄 التحديثات'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';
@@ -933,7 +933,7 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+=sRow('الإشعارات تختفي والمهام تتأجل الساعة','بعد الساعة دي أي جزء ما اتعملش بيتحسب متأخر.',selH('cut',[[19,'7 م'],[20,'8 م'],[21,'9 م'],[22,'10 م']],a.cut));
   if(window.Android&&Android.pickTone){let tn='';try{tn=Android.toneName()}catch(e){}b+=sRow('نغمة المنبه','الصوت بيتعلى لأقصى درجة لوحده حتى لو نزّلته أو كان مقفول.',`<button class="ch" onclick="Android.pickTone()">${esc(tn||'الافتراضية')} ✎</button>`)}
   b+='<div class="row" style="margin-top:10px"><button class="ch" onclick="setClose();showAlarm(true)">معاينة المنبه</button><button class="ch" onclick="setClose();showWarn()">معاينة تحذير الامتحانات</button></div>';
- }else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a)}else if(stTab==='s'){
+ }else if(stTab==='y'){b+=dySettings(a)}else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a)}else if(stTab==='s'){
   b+=`<h4 style="margin:14px 0 0">كلمات خاصة (زي presentazione)</h4><div class="sd">لو بدأت اسم الامتحان بالكلمة دي بتظهرلك كاختيار في verifica، تقدر تقفلها أو تغيّرها أو تضيف كلمات.</div>`;
   (S.kw||[]).forEach((k,i)=>{b+=`<div class="sr"><div class="srt"><input type="text" value="${esc(k.w)}" style="flex:1;min-width:0;direction:ltr" onchange="kwSet(${i},'w',this.value)"><input type="checkbox" ${k.on?'checked':''} onchange="kwSet(${i},'on',this.checked)"><button class="del" onclick="kwDel(${i})" aria-label="احذف">×</button></div></div>`});
   b+=`<div class="row" style="margin-top:8px"><input type="text" id="kwNew" placeholder="كلمة جديدة" style="flex:1;min-width:0;direction:ltr"><button class="ch" onclick="kwAdd()">＋ إضافة</button></div>`;
@@ -957,14 +957,14 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+=sRow('وضع التجربة','','<button class="ch" onclick="testMenu()">🧪 تجربة</button>');
  }
  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">⚙ الإعدادات</b><button class="go" onclick="setClose()">تم</button></div><div class="stabs">${tabs.map(([k,l])=>`<button class="ch ${stTab===k?'on':''}" onclick="stTabSet('${k}')">${l}</button>`).join('')}</div>${b}`}
-function route(){nat('ready');const h=(location.hash||'').replace('#','');if(h==='alarm'){if(S.rsWait&&pendList().length)pendScreen();else if(alState().st==='started'){location.hash='';nat('started')}else showAlarm()}else if(h==='stop'){tmStop();if(!$('tsOv')){ringOn(false);location.hash='';nat('closeui')}}else if(h==='reason')reasonScreen([]);else if(h==='warn')showWarn();else if(h==='pend')pendScreen();else if(h==='wk')weeklyScreen();else if(h==='pz')pzRoute()}
+function route(){nat('ready');const h=(location.hash||'').replace('#','');if(h==='alarm'){if(S.rsWait&&pendList().length)pendScreen();else if(alState().st==='started'){location.hash='';nat('started')}else showAlarm()}else if(h==='stop'){tmStop();if(!$('tsOv')){ringOn(false);location.hash='';nat('closeui')}}else if(h==='reason')reasonScreen([]);else if(h==='warn')showWarn();else if(h==='pend')pendScreen();else if(h==='wk')weeklyScreen();else if(h==='daily')dyAlarm();else if(h==='pz')pzRoute()}
 window.addEventListener('hashchange',route);
 window.MZK={resumeT:()=>{pzPoll();tmResume()},today:todayTasks,
  notif:()=>{const ts=todayTasks();return{title:'مهام النهاردة ('+ts.length+')',lines:ts.map(t=>'• '+t.t+(t.ty==='exam'?' — باقي '+t.n+' أيام':'')+(t.parts.length?' ← '+t.parts.join('، '):''))}},
  ring:()=>fmt12(alarmMin(ymd(mid(NOW())))),settings:()=>S.al,
  done:id=>{const it=find(id);if(it&&!it.done){it.done=ymd(NOW());tmFin(it);save();draw()}},
  later:id=>{reasonScreen(todayTasks().filter(x=>!id||x.id===id))},
- alarm:showAlarm,warn:showWarn,show:h=>{if(h==='#alarm')showAlarm();else if(h==='#reason')reasonScreen([]);else if(h==='#warn')showWarn();else if(h==='#pend')pendScreen();else if(h==='#wk')weeklyScreen();else if(h==='#pz')pzRoute()}};
+ alarm:showAlarm,warn:showWarn,show:h=>{if(h==='#alarm')showAlarm();else if(h==='#reason')reasonScreen([]);else if(h==='#warn')showWarn();else if(h==='#pend')pendScreen();else if(h==='#wk')weeklyScreen();else if(h==='#daily')dyAlarm();else if(h==='#pz')pzRoute()}};
 function alarmTasks(){const ts=todayTasks(),sc=S.al.scope||'all';
  return ts.filter(t=>sc==='all'||(sc==='exam'&&t.ty==='exam')||(sc==='hw'&&t.ty==='hw')||(sc==='pick'&&(S.al.pick||[]).includes(t.id)))}
 function togPick(id){const a=(S.al.pick||[]).slice(),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);S.al.pick=a;save();stDraw()}
@@ -1000,10 +1000,10 @@ function mk1(k,L,nt){
  if(k==='s'){const d=digs([4,6,8][L-1]);return{k,q:d,a:d,show:false}}
  const d=digs([4,6,8][L-1]);return{k:'r',q:'اكتب الرقم بالعكس: '+d,a:d.split('').reverse().join('')}}
 const CHK=[['m','مسائل حساب'],['t','كتابة جملة'],['n','ترتيب أرقام'],['s','تذكّر رقم'],['r','رقم بالعكس']];
-const CHC=[['t','عداد المؤقت (إيقاف العداد)'],['a','المنبه'],['w','عداد التطبيقات']];
+const CHC=[['t','عداد المؤقت (إيقاف العداد)'],['a','المنبه'],['w','عداد التطبيقات'],['d','الحاجات اليومية']];
 function chMig(){if(S.ch)return;const a=S.al||{},w=S.watch||{},mp=x=>({copy:'t',calc:'m'})[x]||x,cv=(l,d)=>{const o=[];(l||[]).forEach(k=>{k=mp(k);if('mtnsr'.indexOf(k)>=0&&o.indexOf(k)<0)o.push(k)});return o.length?o:d},L=a.lvl||1;
  S.ch={t:{ty:cv(a.stT,['t']),n:a.stopN||2,l:L},a:{ty:cv(a.types,['m']),n:a.nq||3,n2:a.wn||3,l:L},w:{ty:cv(w.cts,['t']),n:w.chn||1,l:L}}}
-const CH=c=>{chMig();return S.ch[c]};
+const CH=c=>{chMig();if(c==='d'&&!S.ch.d)S.ch.d={ty:['m'],n:1,l:1};return S.ch[c]};
 let chCtx='a';
 function chCtxSet(k){chCtx=k;stDraw()}
 function chSet(c,k,v){const o=CH(c);o[k]=v;save();if(c==='w')wtSync();stDraw()}
@@ -1011,6 +1011,7 @@ function chTogT(c,k,on){const o=CH(c);let t=o.ty.slice();if(on){if(t.indexOf(k)<
 function chPage(a){const c=CH(chCtx),sel=(k,opts)=>`<select class="ch" onchange="chSet('${chCtx}','${k}',+this.value)">${opts.map(([v,l])=>`<option value="${v}" ${v===c[k]?'selected':''}>${l}</option>`).join('')}</select>`,N=[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']];
  let b='<h4 style="margin:2px 0 8px;font-size:16px">التحديات</h4><div class="row" style="flex-wrap:wrap;margin-bottom:8px">'+CHC.map(x=>`<button class="ch ${chCtx===x[0]?'on':''}" onclick="chCtxSet('${x[0]}')">${x[1]}</button>`).join('')+'</div>';
  if(chCtx==='t')b+=sRow('تفعيل التحدي','',`<input type="checkbox" ${a.stopGate===false?'':'checked'} onchange="setAl('stopGate',this.checked)">`);
+ if(chCtx==='d')b+=sRow('تفعيل التحدي','',`<input type="checkbox" ${a.dyCh===false?'':'checked'} onchange="setAl('dyCh',this.checked)">`);
  if(chCtx==='w')b+=sRow('تفعيل التحدي (لما تحدد أكتر من ١٥ دقيقة)','',`<input type="checkbox" ${(S.watch||{}).ch===false?'':'checked'} onchange="wSet('ch',this.checked)">`);
  b+=`<div class="sr"><div>أنواع التحدي</div><div class="row" style="flex-wrap:wrap">${CHK.map(([k,l])=>`<label class="ch ${c.ty.includes(k)?'on':''}"><input type="checkbox" ${c.ty.includes(k)?'checked':''} onchange="chTogT('${chCtx}','${k}',this.checked)"> ${l}</label>`).join('')}</div></div>`;
  b+=sRow(chCtx==='a'?'عدد التحديات قبل «ابتديت شغل»':'عدد التحديات','',sel('n',N));
@@ -1111,7 +1112,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=113;
+const APP_VER=114;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1193,7 +1194,8 @@ function wrAct(){nat('silence',20)}
 function wrCheck(){const q=AL.wr[AL.wi],v=nz($('alIn').value||'');
  if(v&&v===nz(q.t)){AL.wi++;if(AL.wi>=AL.wr.length){alStart();return}wrAct();alDraw()}else{$('alMsg').textContent='مش مطابقة، راجع الجملة واكتبها تاني'}}
 function warnOk(){closeWarn();nat('closeui')}
-function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[]},now=Date.now(),T=mid(NOW());
+function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[],dy:[]},now=Date.now(),T=mid(NOW());
+ if(dyOn()&&S.al.dyRing!==false&&dyD().items.some(x=>x.t&&!x.d)){for(let d=0;d<10;d++){const day=addD(T,d),t=day.getTime()+parseClock(S.al.dyT||'19:00')*60000;if(t>now&&!(d===0&&S.dy.seen===ymd(day)))out.dy.push(t)}}
  const a0=parseClock(S.al.rsnS||'06:30'),a1=Math.max(a0,parseClock(S.al.rsnE||'07:10')),gp=Math.max(5,S.al.rsnI||10);
  const wins=day=>{const o=[];for(let m=a0;m<=a1;m+=gp)o.push(day.getTime()+m*60000);return o};
  for(let d=0;d<10;d++){const day=addD(T,d),dm=alarmMinD(day.getDay()),rest=day.getDay()===RD()&&!S.items.some(i=>!i.done&&!i.m&&(i.xd||[]).indexOf(ymd(day))>=0);
@@ -1328,6 +1330,41 @@ function sdChk(i,c){const a=sdRowsOf();if(!a)return;while(a.length<=i)a.push({t:
 let sdX0=null,sdY0=0;
 try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];sdX0=(sdOn()&&e.touches.length===1&&t.clientX>innerWidth-26)?t.clientX:null;sdY0=t.clientY}catch(x){}},{passive:true});
 document.addEventListener('touchend',e=>{try{if(sdX0==null)return;const t=e.changedTouches[0],dx=t.clientX-sdX0,dy=Math.abs(t.clientY-sdY0);sdX0=null;if(dx<-70&&dy<70&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))sdOpen()}catch(x){}},{passive:true})}catch(e){}
+
+
+/* ===== الحاجات اليومية ===== */
+(function(){const st=document.createElement('style');st.textContent='.dyX input[type=text]{text-decoration:line-through;opacity:.5}';document.head.appendChild(st)})();
+function dyD(){S.dy=S.dy||{items:[],hist:[]};S.dy.items=S.dy.items||[];S.dy.hist=S.dy.hist||[];return S.dy}
+function dyOn(){return S.al.dyOn!==false}
+function dyN(){return dyD().items.filter(x=>x.t&&!x.d).length}
+function dyRow(i){const a=dyD().items,r=a[i]||{t:'',d:false};return `<div class="sdR${r.d?' dyX':''}"><input type="checkbox" ${r.d?'checked':''} onchange="dyChk(${i},this.checked)"><input type="text" value="${esc(r.t)}" oninput="dySet(${i},this.value)">${r.t?`<button class="del" onclick="dyDel(${i})" aria-label="مسح">✕</button>`:''}</div>`}
+function dyOpen(){if(!dyOn()){toast('الحاجات اليومية مقفولة من الإعدادات');return}if($('dyOv'))return;const o=document.createElement('div');o.id='dyOv';o.className='sdO';o.style.zIndex=80;document.body.appendChild(o);dyDraw()}
+function dyClose(){const o=$('dyOv');if(o)o.remove();if(window.__dyAl){window.__dyAl=0;nat('reasoned')}nativeSync()}
+function dyDraw(){const o=$('dyOv');if(!o)return;const n=dyD().items.length+3;let r='';for(let i=0;i<n;i++)r+=dyRow(i);
+ o.innerHTML=`<div class="row" style="justify-content:space-between"><button class="ch" onclick="dyClose()">✕ إغلاق</button></div><h2>📝 الحاجات اليومية</h2><div id="dyRows">${r}</div>`}
+function dySet(i,v){const a=dyD().items;while(a.length<=i)a.push({t:'',d:false});a[i].t=v;if(v&&!a[i].id)a[i].id='d'+Date.now()+'_'+i;while(a.length&&!a[a.length-1].t)a.pop();save();
+ const c=$('dyRows');if(c&&c.children.length-1-i<2){const d=document.createElement('div');d.innerHTML=dyRow(c.children.length);c.appendChild(d.firstChild)}}
+function dyDel(i){const a=dyD().items;if(i>=a.length)return;a.splice(i,1);save();dyDraw()}
+function dyChk(i,c){const a=dyD().items,it=a[i];if(!it||!it.t){dyDraw();return}it.d=c;save();const row=$('dyRows')&&$('dyRows').children[i];if(row)row.classList.toggle('dyX',c);
+ if(c)setTimeout(()=>{const d=dyD(),k=d.items.findIndex(x=>x.id===it.id);if(k<0||!d.items[k].d)return;d.items.splice(k,1);d.hist.push({id:it.id,t:it.t,at:ymd(mid(NOW()))});save();nativeSync();dyDraw()},900)}
+function dyBack(id){const d=dyD(),k=d.hist.findIndex(x=>x.id===id);if(k<0)return;const h=d.hist.splice(k,1)[0];d.items.push({id:h.id,t:h.t,d:false});save();nativeSync();stDraw()}
+function dyHDel(id){const d=dyD();d.hist=d.hist.filter(x=>x.id!==id);save();stDraw()}
+function dySettings(a){let b='';
+ b+=sRow('الحاجات اليومية','قايمة مهام يومية مالهاش علاقة بالمذاكرة. بتفتحها بالسحب من حافة الشاشة الشمال أو من الزرار تحت. الحاجة اللي تعملها بتتشطب وتختفي وتروح للسجل تحت.',tgl('dyOn',a.dyOn!==false));
+ b+=sRow('وقت التنبيه','بيرن كل يوم في الوقت ده لو لسه فيه حاجات في القايمة.',`<input type="time" value="${esc(a.dyT||'19:00')}" onchange="setAl('dyT',this.value||'19:00')">`);
+ b+=sRow('منبه وتحدي','بيرن بصوت، ولما تحل التحدي القايمة تفتح على طول حتى لو برا التطبيق. نوع التحدي وعدده من تبويب «التحدي».',tgl('dyRing',a.dyRing!==false));
+ b+='<div class="row" style="margin:10px 0"><button class="go" onclick="setClose();dyOpen()">افتح القايمة</button></div>';
+ const h=dyD().hist.slice().reverse();b+=`<h4 style="margin:14px 0 4px">السجل (${h.length})</h4><div class="sd">لو علّمت حاجة بالغلط رجّعها من هنا.</div>`;
+ b+=h.length?h.map(x=>`<div class="sr"><div class="srt"><span>${esc(x.t)} <span class="tg">${fd(x.at)}</span></span><span class="row" style="margin:0;flex-wrap:nowrap"><button class="ch" onclick="dyBack('${x.id}')">رجّعها</button><button class="del" onclick="dyHDel('${x.id}')" aria-label="مسح">✕</button></span></div></div>`).join(''):'<div class="tg">فاضي</div>';
+ return b}
+function dyAlarm(){if(!dyOn()||!dyN()){nat('reasoned');return}window.__dyAl=1;
+ const go=()=>{S.dy.seen=ymd(mid(NOW()));save();nat('reason');dyOpen();nativeSync()};
+ if(S.al.dyCh===false){go();return}
+ const c=CH('d'),qs=mkQsFor(c.ty,c.n,c.l,'dy'),ov=document.createElement('div');ov.id='dcOv';ov.style.cssText='position:fixed;inset:0;z-index:99;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow:auto';document.body.appendChild(ov);
+ chRun(ov,qs,'الحاجات اليومية',()=>{ov.remove();go()},()=>nat('silence',20))}
+let dyX0=null,dyY0=0;
+try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];dyX0=(dyOn()&&e.touches.length===1&&t.clientX<22)?t.clientX:null;dyY0=t.clientY}catch(x){}},{passive:true});
+document.addEventListener('touchend',e=>{try{if(dyX0==null)return;const t=e.changedTouches[0],dx=t.clientX-dyX0,dy=Math.abs(t.clientY-dyY0);dyX0=null;if(dx>70&&dy<70&&!$('dyOv')&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))dyOpen()}catch(x){}},{passive:true})}catch(e){}
 
 /* ===== كل المهام (استرجاع أي مهمة مخفية) ===== */
 function allShow(){const o=$('alOv')||document.createElement('div');o.id='alOv';o.className='sdO';const T=mid(NOW());

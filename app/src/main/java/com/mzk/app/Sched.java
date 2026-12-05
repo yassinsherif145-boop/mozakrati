@@ -63,6 +63,7 @@ public class Sched {
             long k = next(o.optJSONArray("cuts"), now);
             long q = next(o.optJSONArray("rsn"), now);
             long w = next(o.optJSONArray("wk"), now);
+            long y = next(o.optJSONArray("dy"), now);
             if (r > 0) {
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(r, showPi(c)), firePi(c, 1, "RING"));
             } else {
@@ -82,6 +83,11 @@ public class Sched {
                 exact(am, w, firePi(c, 5, "WKL"));
             } else {
                 am.cancel(firePi(c, 5, "WKL"));
+            }
+            if (y > 0) {
+                exact(am, y, firePi(c, 6, "DLY"));
+            } else {
+                am.cancel(firePi(c, 6, "DLY"));
             }
         } catch (Exception e) {
         }

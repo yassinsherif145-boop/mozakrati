@@ -18,6 +18,9 @@ public class AlarmReceiver extends BroadcastReceiver {
         } else if ("WKL".equals(a)) {
             start(c, "weekly");
             Sched.arm(c);
+        } else if ("DLY".equals(a)) {
+            start(c, "daily");
+            Sched.arm(c);
         } else if ("CUT".equals(a)) {
             Notifs.clear(c);
             Util.openAlarm(c, "#warn");
