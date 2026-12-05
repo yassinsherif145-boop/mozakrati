@@ -1112,7 +1112,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=115;
+const APP_VER=116;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1338,8 +1338,7 @@ const sesRest=len=>len===25?5:10;
 function sesDur(n,len){return n*(len+sesRest(len))}
 function sesRow(it,o,i,j,a){const ss=o.ses,n=ss?ss.n:'',len=ss?ss.len:0;
  let h=`<div class="tmp"><span class="tg">جلسات</span><button class="ch ${len===25?'on':''}" onclick="sesSet(${a},25,null)">25+5</button><button class="ch ${len===45?'on':''}" onclick="sesSet(${a},45,null)">45+10</button>`;
- if(ss)h+=`<input type="number" min="1" max="30" inputmode="numeric" class="hm" value="${n}" oninput="sesSet(${a},${len},this.value,this.parentNode)"><span class="tg">جلسة = <b class="sesT">${hm(sesDur(ss.n,len))}</b></span><button class="del" onclick="sesOff(${a})" aria-label="شيل الجلسات">✕</button>`;
- if(j==null&&i!=null&&o.c&&o.c.length&&o.est>0)h+=`<button class="ch" onclick="sesDist('${it.id}',${i})">وزّع على الصغيرة</button>`;
+ if(ss)h+=`<input type="number" min="1" max="30" inputmode="numeric" class="hm" value="${n}" oninput="sesSet(${a},${len},this.value,this.parentNode)" onchange="sesAuto(${a})"><span class="tg">جلسة = <b class="sesT">${hm(sesDur(ss.n,len))}</b></span><button class="del" onclick="sesOff(${a})" aria-label="شيل الجلسات">✕</button>`;
  return h+'</div>'}
 function sesSet(id,i,j,len,n,box){const o=tmGet(id,i,j);if(!o)return;const old=o.ses;let c=n==null?(old?old.n:1):Math.max(1,Math.min(30,Math.round(+n||1)));
  if(!old||old.len!==len||old.n!==c){o.sd=null;o.sw=null}
@@ -1358,7 +1357,9 @@ function sesEnd(r,o,k){tmPauseSilent();o.sd=k;save();tmSync();draw();ringOn(true
   if(k<o.ses.n){S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};save();tmSync();setTimeout(trOpen,50);draw()}else stopAsk(r)};
  $('ssY').onclick=()=>fin(true);$('ssN').onclick=()=>fin(false)}
 function sesAsk(msg,opts,cb){const v=sesBox('ssA',`<div style="font-size:17px;font-weight:800;margin-bottom:12px">${msg}</div><div class="row" style="justify-content:center">${opts.map((x,n)=>`<button class="${n?'ch':'go'}" data-o="${x[0]}">${x[1]}</button>`).join('')}</div>`);v.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.remove();cb(+b.dataset.o)})}
-function sesDist(id,i,pick){const it=find(id),s=it&&it.subs[i];if(!s)return;const ks=(s.c||[]).map((q,j)=>j).filter(j=>!s.c[j].d);if(!ks.length||!(s.est>0))return;const T=s.est,m=ks.length,f=l=>l+sesRest(l);
+function sesAuto(id,i,j){if(j!=null||i==null)return;const it=find(id),s=it&&it.subs[i];if(s&&s.c&&s.c.length&&s.est>0&&s.c.some(q=>!q.d&&!q.est))sesDist(id,i,null)}
+function sesDist(id,i,pick){const it=find(id),s=it&&it.subs[i];if(!s)return;const ks=(s.c||[]).map((q,j)=>j).filter(j=>!s.c[j].d&&!s.c[j].est);if(!ks.length||!(s.est>0))return;const T=s.est-(s.c||[]).reduce((a,q)=>a+((!q.d&&q.est)||0),0),m=ks.length,f=l=>l+sesRest(l);
+ if(T<=0)return;
  if(!pick&&T>=m*f(45)){sesAsk('توزّع جلسات 25 ولا 45؟',[[25,'25 د'],[45,'45 د']],p=>sesDist(id,i,p));return}
  const len=pick||25,cnt=Math.min(m,Math.floor(T/f(len)));
  if(cnt<1){toast('الوقت مش كفاية لجلسة واحدة');return}
@@ -1369,6 +1370,7 @@ function sesLDel(id){S.sesLog=(S.sesLog||[]).filter(x=>x.id!==id);save();stDraw(
 
 /* ===== الحاجات اليومية ===== */
 (function(){const st=document.createElement('style');st.textContent='.dyX input[type=text]{text-decoration:line-through;opacity:.5}';document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');st.textContent='@keyframes dyUp{from{transform:translateY(100%)}to{transform:none}}#dyOv{animation:dyUp .22s ease-out}';document.head.appendChild(st)})();
 function dyD(){S.dy=S.dy||{items:[],hist:[]};S.dy.items=S.dy.items||[];S.dy.hist=S.dy.hist||[];return S.dy}
 function dyOn(){return S.al.dyOn!==false}
 function dyN(){return dyD().items.filter(x=>x.t&&!x.d).length}
@@ -1385,7 +1387,7 @@ function dyChk(i,c){const a=dyD().items,it=a[i];if(!it||!it.t){dyDraw();return}i
 function dyBack(id){const d=dyD(),k=d.hist.findIndex(x=>x.id===id);if(k<0)return;const h=d.hist.splice(k,1)[0];d.items.push({id:h.id,t:h.t,d:false});save();nativeSync();stDraw()}
 function dyHDel(id){const d=dyD();d.hist=d.hist.filter(x=>x.id!==id);save();stDraw()}
 function dySettings(a){let b='';
- b+=sRow('الحاجات اليومية','قايمة مهام يومية مالهاش علاقة بالمذاكرة. بتفتحها بالسحب من حافة الشاشة الشمال أو من الزرار تحت. الحاجة اللي تعملها بتتشطب وتختفي وتروح للسجل تحت.',tgl('dyOn',a.dyOn!==false));
+ b+=sRow('الحاجات اليومية','قايمة مهام يومية مالهاش علاقة بالمذاكرة. بتفتحها بسحب صباعك لفوق من تحت الشاشة خالص، أو من الزرار تحت. الحاجة اللي تعملها بتتشطب وتختفي وتروح للسجل تحت.',tgl('dyOn',a.dyOn!==false));
  b+=sRow('وقت التنبيه','بيرن كل يوم في الوقت ده لو لسه فيه حاجات في القايمة.',`<input type="time" value="${esc(a.dyT||'19:00')}" onchange="setAl('dyT',this.value||'19:00')">`);
  b+=sRow('منبه وتحدي','بيرن بصوت، ولما تحل التحدي القايمة تفتح على طول حتى لو برا التطبيق. نوع التحدي وعدده من تبويب «التحدي».',tgl('dyRing',a.dyRing!==false));
  b+='<div class="row" style="margin:10px 0"><button class="go" onclick="setClose();dyOpen()">افتح القايمة</button></div>';
@@ -1398,8 +1400,8 @@ function dyAlarm(){if(!dyOn()||!dyN()){nat('reasoned');return}window.__dyAl=1;
  const c=CH('d'),qs=mkQsFor(c.ty,c.n,c.l,'dy'),ov=document.createElement('div');ov.id='dcOv';ov.style.cssText='position:fixed;inset:0;z-index:99;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow:auto';document.body.appendChild(ov);
  chRun(ov,qs,'الحاجات اليومية',()=>{ov.remove();go()},()=>nat('silence',20))}
 let dyX0=null,dyY0=0;
-try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];dyX0=(dyOn()&&e.touches.length===1&&t.clientX<22)?t.clientX:null;dyY0=t.clientY}catch(x){}},{passive:true});
-document.addEventListener('touchend',e=>{try{if(dyX0==null)return;const t=e.changedTouches[0],dx=t.clientX-dyX0,dy=Math.abs(t.clientY-dyY0);dyX0=null;if(dx>70&&dy<70&&!$('dyOv')&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))dyOpen()}catch(x){}},{passive:true})}catch(e){}
+try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];dyY0=(dyOn()&&e.touches.length===1&&t.clientY>innerHeight-30)?t.clientY:null;dyX0=t.clientX}catch(x){}},{passive:true});
+document.addEventListener('touchend',e=>{try{if(dyY0==null)return;const t=e.changedTouches[0],dy=t.clientY-dyY0,dx=Math.abs(t.clientX-dyX0);dyY0=null;if(dy<-70&&dx<80&&!$('dyOv')&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))dyOpen()}catch(x){}},{passive:true})}catch(e){}
 
 /* ===== كل المهام (استرجاع أي مهمة مخفية) ===== */
 function allShow(){const o=$('alOv')||document.createElement('div');o.id='alOv';o.className='sdO';const T=mid(NOW());
@@ -1540,7 +1542,7 @@ function estBad(it,i){const s=it.subs[i];if(!s||!s.t)return false;if(s.c&&s.c.le
 function estGate(it,i){if(!estBad(it,i))return false;const s=it.subs[i];toast('اكتب الوقت المتوقع الأول');OP['k'+it.id+':'+i]=true;if(s.c&&s.c.length)s.c.forEach((q,j)=>{if(!q.est)OP['t'+kpath(it.id,i,j)]=true});else OP['t'+kpath(it.id,i,null)]=true;draw();return true}
 function tmPanel(it,o,i,j,force){const p=kpath(it.id,i,j),run=isRun(it.id,i,j);if(!force&&!OP['t'+p]&&!run)return'';
  const h=Math.floor((o.est||0)/60),m=(o.est||0)%60,a=`'${it.id}',${i==null?'null':i},${j==null?'null':j}`;
- return `<div class="tmp"><span class="tg">المتوقع</span><input type="number" min="0" max="23" inputmode="numeric" class="hm" value="${h||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)"><span class="tg">س</span><input type="number" min="0" max="59" inputmode="numeric" class="hm" value="${m||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)"><span class="tg">د</span>${run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`}</div>${sesRow(it,o,i,j,a)}`}
+ return `<div class="tmp"><span class="tg">المتوقع</span><input type="number" min="0" max="23" inputmode="numeric" class="hm" value="${h||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)" onchange="sesAuto(${a})"><span class="tg">س</span><input type="number" min="0" max="59" inputmode="numeric" class="hm" value="${m||''}" placeholder="0" oninput="tmEst(${a},this.parentNode)" onchange="sesAuto(${a})"><span class="tg">د</span>${run?`<button class="ch" onclick="tmPause()">⏸ إيقاف</button>`:`<button class="ch" onclick="tmStart(${a})">▶ ابدأ</button>`}</div>${sesRow(it,o,i,j,a)}`}
 function tmHtml(it){if(!it.subs.length)return'';const e=tmSumEst(it);return `<div class="tmp"><span class="tg">مجموع وقت الأجزاء</span> <b class="tg tsum" data-ts="${it.id}">${e?hm(e):'—'}</b></div>`}
 function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
  if(!(o.est>0)){toast('اكتب الوقت المتوقع الأول');OP['t'+kpath(id,i,j)]=true;draw();return}
@@ -1746,12 +1748,13 @@ function appsInline(k){const d=usageData();if(!window.Android)return'';const we=
   return dt('ap'+k,'📱 ليه دخلت التطبيقات <b class="cnt">'+cs.length+'</b>',rows,'wc')}
 /* ===================== settings: apps tracking ===================== */
 let APPS=null,appQ='';
-function appsLoad(){if(APPS||!window.Android||!Android.appsList)return;try{APPS=JSON.parse(Android.appsList()||'[]')}catch(e){APPS=[]}}
+function appsRefresh(){try{const a=JSON.parse(Android.appsList()||'[]');APPS=a;try{localStorage.setItem('appsC',JSON.stringify({t:Date.now(),a}))}catch(e){}}catch(e){APPS=APPS||[]}wList()}
+function appsLoad(){if(APPS||!window.Android||!Android.appsList)return;try{const c=JSON.parse(localStorage.getItem('appsC')||'null');if(c&&c.a&&c.a.length){APPS=c.a;if(Date.now()-c.t>864e5)setTimeout(appsRefresh,3000);return}}catch(e){}setTimeout(appsRefresh,80)}
 const selW=(k,o,cur)=>`<select class="ch" onchange="wSet('${k}',+this.value)">${o.map(x=>`<option value="${x[0]}" ${x[0]===cur?'selected':''}>${x[1]}</option>`).join('')}</select>`;
 function wtSync(){try{if(!window.Android||!Android.setTracked)return;const w=S.watch||{};Android.setTracked(JSON.stringify({a:w.on===false?[]:(w.apps||[]),w:w.wait||30,ch:w.ch!==false,chn:CH('w').n||1,cl:CH('w').l||1,ct:CH('w').ty.join(','),sn:JSON.stringify(ensList())}))}catch(e){}}
 function wSet(k,v){S.watch=S.watch||{apps:[],wait:30,on:true};S.watch[k]=v;save();wtSync();stDraw()}
 function wApp(p,on){const w=S.watch=S.watch||{apps:[],wait:30,on:true},a=w.apps||(w.apps=[]),i=a.indexOf(p);if(on&&i<0)a.push(p);if(!on&&i>=0)a.splice(i,1);save();wtSync()}
-function wList(){const e=$('wList');if(!e)return;const sel=(S.watch&&S.watch.apps)||[],q=appQ.trim().toLowerCase();
+function wList(){const e=$('wList');if(!e)return;if(APPS==null){e.innerHTML='<div class="tg">بحمّل…</div>';return}const sel=(S.watch&&S.watch.apps)||[],q=appQ.trim().toLowerCase();
  const L=(APPS||[]).filter(a=>!q||a.n.toLowerCase().indexOf(q)>=0).sort((x,y)=>(sel.indexOf(y.p)>=0)-(sel.indexOf(x.p)>=0)||x.n.localeCompare(y.n));
  e.innerHTML=L.map(a=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" ${sel.indexOf(a.p)>=0?'checked':''} onchange="wApp('${esc(a.p)}',this.checked)"><span>${esc(a.n)}</span></label>`).join('')||'<div class="tg">لا يوجد</div>'}
 function stWatch(a){const w=S.watch=S.watch||{apps:[],wait:30,on:true};
