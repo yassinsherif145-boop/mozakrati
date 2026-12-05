@@ -1112,7 +1112,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=116;
+const APP_VER=117;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1529,9 +1529,10 @@ const brkLen=()=>Math.max(1,S.al.brkLen||15)*60000;
 const tmRem=o=>o&&o.est>0?(o.est+(o.xt||0))*60000-tmElapsed(o):null;
 const tmTxt=o=>{const r=tmRem(o);return r==null?fmtMS(tmElapsed(o)):fmtRem(r)};
 function tmElapsed(o){return (o.ac||0)+(o.ts?Date.now()-o.ts:0)}
-function tmPartMs(s){let t=tmElapsed(s);(s.c||[]).forEach(q=>{t+=tmElapsed(q)});return t}
+const tmAct=o=>tmElapsed(o)+(o.rs||0);
+function tmPartMs(s){let t=tmAct(s);(s.c||[]).forEach(q=>{t+=tmAct(q)});return t}
 function tmPartEst(s){return s.est||(s.c||[]).reduce((a,q)=>a+(q.est||0),0)}
-function tmTaskMs(it){let t=tmElapsed(it);it.subs.forEach(s=>{t+=tmPartMs(s)});return t}
+function tmTaskMs(it){let t=tmAct(it);it.subs.forEach(s=>{t+=tmPartMs(s)});return t}
 const isRun=(id,i,j)=>!!S.run&&S.run.id===id&&S.run.i===(i==null?null:i)&&S.run.j===(j==null?null:j);
 function tmTogP(id,i,j){const k='t'+kpath(id,i,j);OP[k]=!OP[k];draw()}
 function tmEst(id,i,j,box){const o=tmGet(id,i,j);if(!o)return;const q=box.querySelectorAll('input.hm');o.est=Math.min(99999,(Math.max(0,+q[0].value||0))*60+Math.max(0,+q[1].value||0));save();try{rmPop(id)}catch(e){}try{const it=find(id),e=tmSumEst(it);document.querySelectorAll('.tsum[data-ts="'+id+'"]').forEach(x=>{x.innerHTML=e?hm(e):'—'})}catch(e){}}
@@ -1551,12 +1552,12 @@ function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
  if(S.pz){pzShow();return}
  if(S.brk)tmEndBreak();
  if(S.run)tmPauseSilent();
- if(o.ss==null){o.ss=o.ac||0;o.s0=Date.now()}o.ts=Date.now();S.run={id,i:i==null?null:i,j:j==null?null:j};trEns(id);save();tmSync();draw();trOpen()}
+ if(o.ss==null){o.ss=o.ac||0;o.s0=Date.now();o.rs0=o.rs||0}o.ts=Date.now();S.run={id,i:i==null?null:i,j:j==null?null:j};trEns(id);save();tmSync();draw();trOpen()}
 function tmPauseSilent(){const r=S.run;if(!r)return;const o=tmGet(r.id,r.i,r.j);if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}S.run=null}
 function tmPause(){const r=S.run;if(!r)return;tmPauseSilent();S.pz={id:r.id,i:r.i,j:r.j};save();tmSync();pzShow();draw()}
 const brkMs=b=>(b.pzAt||Date.now())-b.t0;const brkTxt=b=>fmtMS(brkMs(b));
 function brkTog(){const b=S.brk;if(!b)return;if(b.pzAt){b.t0+=Date.now()-b.pzAt;b.pzAt=null}else b.pzAt=Date.now();save();draw()}
-function tmEndBreak(){const b=S.brk;if(!b)return;ringOn(false);const it=find(b.id),o=tmGet(b.id,b.i,b.j);
+function tmEndBreak(){const b=S.brk;if(!b)return;ringOn(false);const it=find(b.id),o=tmGet(b.id,b.i,b.j);if(o)o.rs=(o.rs||0)+Math.max(0,brkMs(b));
  S.brl=S.brl||[];S.brl.push({id:String(b.t0),t0:b.t0,d:ymd(NOW()),what:b.what,ms:Math.max(0,brkMs(b)),task:it?it.title:'',part:(o&&o!==it&&o.t)?o.t:''});if(S.brl.length>400)S.brl.shift();S.brk=null}
 const ENS_DEF=["Success isn't owned; it's leased, and rent is due every single day.","Well, well... if it isn't the 'one more minute' excuse, again!","Discipline is choosing between what you want now, and what you want most.","\"I'll start later,\" said the student; later never came, did it?","Don't watch the clock; do what it does: keep going, tick by tick.","Focus (n.): saying no to 100 good ideas, to say yes to one - right now!","Small steps, taken daily, beat giant leaps taken rarely; so, sit down.","It's 3:15, the tea is cold, and the exam is still coming: choose wisely."];
 function ringOn(v){window.__ringing=!!v;try{if(window.Android&&Android.ring&&S.al.ringStop!==false)Android.ring(!!v)}catch(e){}}
@@ -1574,19 +1575,19 @@ function stopAsk(r){const o=document.createElement('div');o.id='saOv';o.style.cs
  $('saY').onclick=()=>{o.remove();tmStopDo(r,false);tmMarkDone(r);trSweep()};
  $('saN').onclick=()=>{o.remove();tmStopDo(r,true)}}
 function tmMarkDone(r){const it=find(r.id);if(!it)return;try{if(r.j!=null){const q=it.subs[r.i].c[r.j];if(q&&!q.d)togKid(r.id,r.i,r.j)}else if(r.i!=null){const q=it.subs[r.i];if(q&&!q.d)togSub(r.id,r.i)}else if(!it.done)toggle(r.id)}catch(e){}}
-function tmDiscard(r){const o=tmGet(r.id,r.i,r.j);if(!o)return;if(o.ss!=null)o.ac=o.ss;o.ts=null;if(o.s0){const t=(find(r.id)||{}).title;S.brl=(S.brl||[]).filter(x=>!(x.t0>=o.s0&&x.task===t))}delete o.ss;delete o.s0}
-function tmStopDo(r,disc){r=r||tmCur();if(disc){trTick();const tr0=r&&S.trees&&S.trees[r.id];if(tr0&&tr0.g>=60000)trPlant(r.id,false);tmPauseSilent();S.brk=null;if(r)tmDiscard(r)}else{if(S.brk)tmEndBreak();tmPauseSilent();const o=r&&tmGet(r.id,r.i,r.j);if(o){delete o.ss;delete o.s0}}S.pz=null;S.brk=null;const o=$('pzOv');if(o)o.remove();save();tmSync();nativeSync();draw();if(location.hash==='#stop'){location.hash='';nat('closeui')}}
+function tmDiscard(r){const o=tmGet(r.id,r.i,r.j);if(!o)return;if(o.ss!=null)o.ac=o.ss;if(o.rs0!=null)o.rs=o.rs0;o.ts=null;if(o.s0){const t=(find(r.id)||{}).title;S.brl=(S.brl||[]).filter(x=>!(x.t0>=o.s0&&x.task===t))}delete o.ss;delete o.s0;delete o.rs0}
+function tmStopDo(r,disc){r=r||tmCur();if(disc){trTick();const tr0=r&&S.trees&&S.trees[r.id];if(tr0&&tr0.g>=60000)trPlant(r.id,false);tmPauseSilent();S.brk=null;if(r)tmDiscard(r)}else{if(S.brk)tmEndBreak();tmPauseSilent();const o=r&&tmGet(r.id,r.i,r.j);if(o){delete o.ss;delete o.s0;delete o.rs0}}S.pz=null;S.brk=null;const o=$('pzOv');if(o)o.remove();save();tmSync();nativeSync();draw();if(location.hash==='#stop'){location.hash='';nat('closeui')}}
 function tmResume(){const b=S.brk;if(!b)return;const id=b.id,i=b.i,j=b.j;tmEndBreak();tmStart(id,i,j)}
-function tmStopFor(id,i,j){const o=tmGet(id,i,j);if(o){delete o.ss;delete o.s0}if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}
+function tmStopFor(id,i,j){const o=tmGet(id,i,j);if(o){delete o.ss;delete o.s0;delete o.rs0}if(o&&o.ts){o.ac=(o.ac||0)+Date.now()-o.ts;o.ts=null}
  if(S.run&&S.run.id===id&&S.run.i===(i==null?null:i)&&S.run.j===(j==null?null:j))S.run=null;
  if(S.pz&&S.pz.id===id&&S.pz.i===(i==null?null:i)&&S.pz.j===(j==null?null:j)){S.pz=null;const e=$('pzOv');if(e)e.remove()}
  if(S.brk&&S.brk.id===id&&S.brk.i===(i==null?null:i)&&S.brk.j===(j==null?null:j))tmEndBreak()}
 function tmFin(it){tmStopFor(it.id,null,null);it.subs.forEach((s,i)=>{tmStopFor(it.id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(it.id,i,j))});
- const pc=s=>!(s.c&&s.c.length)||s.c.every(q=>q.d),est=it.est||it.subs.filter(pc).reduce((a,s)=>a+tmPartEst(s),0),act=Math.round((tmElapsed(it)+it.subs.filter(pc).reduce((a,s)=>a+tmPartMs(s),0))/60000);
+ const pc=s=>!(s.c&&s.c.length)||s.c.every(q=>q.d),est=it.est||it.subs.filter(pc).reduce((a,s)=>a+tmPartEst(s),0),act=Math.round((tmAct(it)+it.subs.filter(pc).reduce((a,s)=>a+tmPartMs(s),0))/60000);
  S.tms=S.tms||{};
  if(act>0||est>0){S.tlog=(S.tlog||[]).filter(x=>x.id!==it.id);S.tlog.push({id:it.id,d:ymd(NOW()),title:it.title,sub:(it.sid&&sname(it.sid))?sname(it.sid):'',est,act,parts:it.subs.filter(s=>s.t&&pc(s)).map(s=>({t:s.t,est:tmPartEst(s),act:Math.round(tmPartMs(s)/60000),kids:(s.c||[]).map(q=>({t:q.t,est:q.est||0,act:Math.round(tmElapsed(q)/60000)}))}))});if(S.tlog.length>200)S.tlog.shift()}
  it.subs.forEach(s=>{const m=Math.round(tmPartMs(s)/60000);if(s.t&&m>0&&pc(s)){const k=String(s.t).trim().toLowerCase();(S.tms[k]=S.tms[k]||[]).push({d:ymd(NOW()),m,e:tmPartEst(s)});if(S.tms[k].length>30)S.tms[k].shift()}});
- if(!it.subs.length){const m=Math.round(tmElapsed(it)/60000);if(m>0){const k=String(it.title).trim().toLowerCase();(S.tms[k]=S.tms[k]||[]).push({d:ymd(NOW()),m,e:it.est||0})}}}
+ if(!it.subs.length){const m=Math.round(tmAct(it)/60000);if(m>0){const k=String(it.title).trim().toLowerCase();(S.tms[k]=S.tms[k]||[]).push({d:ymd(NOW()),m,e:it.est||0})}}}
 /* الشاشة الإجبارية بعد الإيقاف المؤقت */
 let pzI=null;
 function pzShow(){if($('pzOv'))return;const o=document.createElement('div');o.id='pzOv';o.style.cssText='position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
