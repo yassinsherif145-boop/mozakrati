@@ -1000,7 +1000,7 @@ function mk1(k,L,nt){
  if(k==='s'){const d=digs([4,6,8][L-1]);return{k,q:d,a:d,show:false}}
  const d=digs([4,6,8][L-1]);return{k:'r',q:'اكتب الرقم بالعكس: '+d,a:d.split('').reverse().join('')}}
 const CHK=[['m','مسائل حساب'],['t','كتابة جملة'],['n','ترتيب أرقام'],['s','تذكّر رقم'],['r','رقم بالعكس']];
-const CHC=[['t','عداد المؤقت (إيقاف العداد)'],['a','المنبه'],['w','عداد التطبيقات'],['d','الحاجات اليومية']];
+const CHC=[['a','المنبه'],['w','عداد التطبيقات'],['d','الحاجات اليومية']];
 function chMig(){if(S.ch)return;const a=S.al||{},w=S.watch||{},mp=x=>({copy:'t',calc:'m'})[x]||x,cv=(l,d)=>{const o=[];(l||[]).forEach(k=>{k=mp(k);if('mtnsr'.indexOf(k)>=0&&o.indexOf(k)<0)o.push(k)});return o.length?o:d},L=a.lvl||1;
  S.ch={t:{ty:cv(a.stT,['t']),n:a.stopN||2,l:L},a:{ty:cv(a.types,['m']),n:a.nq||3,n2:a.wn||3,l:L},w:{ty:cv(w.cts,['t']),n:w.chn||1,l:L}}}
 const CH=c=>{chMig();if(c==='d'&&!S.ch.d)S.ch.d={ty:['m'],n:1,l:1};return S.ch[c]};
@@ -1112,7 +1112,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=121;
+const APP_VER=122;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1557,7 +1557,6 @@ function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
  if(i!=null&&j==null&&o.c&&o.c.length){const k=o.c.findIndex(q=>!q.d);if(k>=0){tmStart(id,i,k,sk);return}}
  if(!(o.est>0)){toast('حدد عدد الجلسات الأول');OP['t'+kpath(id,i,j)]=true;draw();return}
  if(o.ses&&o.sd==null){o.sd=0;o.sb=o.ac||0;o.sw={}}
- if(!sk&&sesNeedWhat(o)){sesWhat(id,i,j);return}
  if(S.pz){pzShow();return}
  if(S.brk)tmEndBreak();
  if(S.run)tmPauseSilent();
@@ -1574,7 +1573,7 @@ const ensList=()=>{try{return qSel(20).map(x=>x.t+'\u0001'+(x.a||''))}catch(e){r
 function tmCur(){return S.run||S.pz||(S.brk?{id:S.brk.id,i:S.brk.i,j:S.brk.j}:null)}
 function tmStop(){const r=tmCur();if(!r){S.stopPend=0;return}if($('saOv'))return;
  const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmElapsed(o)>=o.est*60000){stopAsk({id:r.id,i:r.i==null?null:r.i,j:r.j==null?null:r.j});return}
- if(S.al.stopGate===false){tmStopDo(r,true);return}if($('tsOv'))return;ringOn(true);S.stopPend=1;save();
+ if(1){tmStopDo(r,true);return}if($('tsOv'))return;ringOn(true);S.stopPend=1;save();
  const c=CH('t'),qs=mkQsFor(c.ty,c.n,c.l,'q6');
  const ov=document.createElement('div');ov.id='tsOv';ov.style.cssText='position:fixed;inset:0;z-index:99;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow:auto';document.body.appendChild(ov);
  chRun(ov,qs,'عشان تلغي العداد',()=>{ov.remove();ringOn(false);S.stopPend=0;tmStopDo(r,true)},()=>{if(window.__ringing){ringOn(false);clearTimeout(window.__rsT);window.__rsT=setTimeout(()=>{if($('tsOv'))ringOn(true)},20000)}})}
