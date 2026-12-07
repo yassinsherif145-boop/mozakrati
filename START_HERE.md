@@ -55,3 +55,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v125: AppWatch.prompt: لو التحدي اتحل وفيه مسودة (سبب+مدة) بعد قتل العملية → AUTO OK بدون شاشة؛ منبه نهاية الوقت التقديري برا التطبيق (Sched te→TND→AlarmService tend→route #tend→tendRoute: شاشة الشجرة + لمسة تسكّت)؛ MainActivity.fg.
 - v126: المهام الصغيرة كل واحدة بعرض كامل (flex 100%) والنص يلف سطور.
 - v126: الصغيرة اللي عنوانها أطول من 16 حرف بتاخد عرض الصف كله (.kc.kl).
+- v127: رجّعت تصميم الصغيرة جنب بعض (شلت .kc.kl)؛ الكلام الطويل بيلف داخل المربع (.kt wrap من v124).

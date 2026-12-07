@@ -173,7 +173,6 @@ input::placeholder{color:var(--mu);opacity:1}
 .kc .kt{font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;min-width:0;flex:1 1 auto}
 .kc.d .kt{text-decoration:line-through;opacity:.6}
 .kc.on{max-width:100%;flex-basis:100%;background:rgba(168,85,247,.16)}
-.kc.kl{max-width:100%;flex-basis:100%}
 .kc.on .kt{white-space:normal;max-width:none;flex:1}
 .kc .kb{display:flex;gap:2px;width:100%}
 .kc .del{font-size:13px;padding:0 5px}
@@ -452,7 +451,7 @@ function delKid(id,i,j){const it=find(id),s=it.subs[i];tmStopFor(id,i,j);s.c.spl
 function kcTog(id,i,j){const k='kc'+id+':'+i+':'+j;OP[k]=!OP[k];draw()}
 function kidsHtml(it,s,i){const k='k'+it.id+':'+i,open=OP[k]||(s.c&&s.c.length);if(!open)return'';
  const ch=(s.c||[]).map((q,j)=>{const ko='kc'+it.id+':'+i+':'+j,on=OP[ko];
-  return `<div class="kc ${q.d?'d':''} ${on?'on':''} ${String(q.t).length>16?'kl':''}"><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="kt" onclick="kcTog('${it.id}',${i},${j})">${esc(q.t)}</span>${on?`<div class="kb"><button class="del" onclick="editKid('${it.id}',${i},${j})" aria-label="عدّل">✎</button><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`:''}</div>`}).join('');
+  return `<div class="kc ${q.d?'d':''} ${on?'on':''} "><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="kt" onclick="kcTog('${it.id}',${i},${j})">${esc(q.t)}</span>${on?`<div class="kb"><button class="del" onclick="editKid('${it.id}',${i},${j})" aria-label="عدّل">✎</button><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`:''}</div>`}).join('');
  const inp=(!(s.c||[]).length||OP['ka'+it.id+':'+i])?`<div class="kc on kin"><input type="text" data-k="${it.id}:${i}" placeholder="مهمة صغيرة" onkeydown="if(event.key==='Enter'||event.keyCode===13)addKid('${it.id}',${i},this)"><button class="del" onclick="addKid('${it.id}',${i},this.previousElementSibling)" aria-label="أضف">＋</button></div>`:`<div class="kc kp" onclick="togKA('${it.id}',${i})">＋</div>`;
  return `<div class="kids">${ch}${inp}</div>`}
 function delSub(id,i){const s=find(id).subs[i];tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j));if(s.a){s.t='';s.d=false;s.on=null;s.c=[]}else{find(id).subs.splice(i,1);tmShift(id,i,null)}save();tmSync();draw()}
@@ -1114,7 +1113,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=126;
+const APP_VER=127;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
