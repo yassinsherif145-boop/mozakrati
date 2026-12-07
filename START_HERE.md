@@ -53,3 +53,4 @@ Latest: see top of `docs/NOTES_FULL.md` bottom sections (v84+). Page version `AP
 - v123: رجّعت سؤال 'هتعمل إيه في الجلسة' قبل كل جلسة (v122 كنت شلته بالغلط).
 - v124: عنوان الصغيرة بيلف؛ الاسترجاع من «ما اتعملش» بيخلّي المهمة it.keep (من غير أيام، بتفضل ظاهرة، sweep بيحدّث due لليوم، الأجزاء المعلّمة تفضل معلّمة)؛ pendCheck بس جوه نافذة rsnS..rsnE؛ خط بيخلص (trBar) في شاشة الشجرة + زرار تم في trEnd.
 - v125: AppWatch.prompt: لو التحدي اتحل وفيه مسودة (سبب+مدة) بعد قتل العملية → AUTO OK بدون شاشة؛ منبه نهاية الوقت التقديري برا التطبيق (Sched te→TND→AlarmService tend→route #tend→tendRoute: شاشة الشجرة + لمسة تسكّت)؛ MainActivity.fg.
+- v126: المهام الصغيرة كل واحدة بعرض كامل (flex 100%) والنص يلف سطور.
