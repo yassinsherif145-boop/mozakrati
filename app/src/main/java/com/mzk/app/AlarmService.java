@@ -92,7 +92,8 @@ public class AlarmService extends Service {
         boolean weekly = "weekly".equals(mode);
         boolean reason = "reason".equals(mode) || weekly;
         boolean daily = "daily".equals(mode);
-        route = daily ? "#daily" : (weekly ? "#wk" : (reason ? "#pend" : "#alarm"));
+        boolean tend = "tend".equals(mode);
+        route = tend ? "#tend" : (daily ? "#daily" : (weekly ? "#wk" : (reason ? "#pend" : "#alarm")));
         silent = "reason".equals(mode);
         Intent ai = new Intent(this, AlarmActivity.class);
         ai.putExtra("route", route);
@@ -101,8 +102,8 @@ public class AlarmService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, Notifs.ALARM)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle(daily ? "الحاجات اليومية" : (weekly ? "السجل الأسبوعي" : (reason ? "اكتب الأسباب" : "وقت المذاكرة")))
-                .setContentText(daily ? "افتح وشوف حاجات النهاردة" : (weekly ? "افتح واكتب السجل الأسبوعي" : (reason ? "افتح واكتب الأسباب" : "افتح وابدأ")))
+                .setContentTitle(tend ? "الوقت خلص" : daily ? "الحاجات اليومية" : (weekly ? "السجل الأسبوعي" : (reason ? "اكتب الأسباب" : "وقت المذاكرة")))
+                .setContentText(tend ? "الوقت التقديري خلص" : daily ? "افتح وشوف حاجات النهاردة" : (weekly ? "افتح واكتب السجل الأسبوعي" : (reason ? "افتح واكتب الأسباب" : "افتح وابدأ")))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setOngoing(true)
                 .setFullScreenIntent(pi, true)
@@ -114,7 +115,7 @@ public class AlarmService extends Service {
         grace = 0;
         nextTry = 0;
         hiddenSince = 0;
-        endAt = reason ? System.currentTimeMillis() + 10 * 60 * 1000L : (daily ? System.currentTimeMillis() + 30 * 60 * 1000L : 0);
+        endAt = reason ? System.currentTimeMillis() + 10 * 60 * 1000L : ((daily || tend) ? System.currentTimeMillis() + 30 * 60 * 1000L : 0);
         if (reason) {
             // هادي في الأول عشان لو مفيش حاجة تتكتب، وبيرن لو سبت الشاشة
             grace = System.currentTimeMillis() + 8000;

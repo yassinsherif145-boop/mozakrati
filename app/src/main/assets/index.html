@@ -958,14 +958,14 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+=sRow('وضع التجربة','','<button class="ch" onclick="testMenu()">🧪 تجربة</button>');
  }
  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">⚙ الإعدادات</b><button class="go" onclick="setClose()">تم</button></div><div class="stabs">${tabs.map(([k,l])=>`<button class="ch ${stTab===k?'on':''}" onclick="stTabSet('${k}')">${l}</button>`).join('')}</div>${b}`}
-function route(){nat('ready');const h=(location.hash||'').replace('#','');if(h==='alarm'){if(S.rsWait&&pendList().length)pendScreen();else if(alState().st==='started'){location.hash='';nat('started')}else showAlarm()}else if(h==='stop'){tmStop();if(!$('tsOv')){ringOn(false);location.hash='';nat('closeui')}}else if(h==='reason')reasonScreen([]);else if(h==='warn')showWarn();else if(h==='pend')pendScreen();else if(h==='wk')weeklyScreen();else if(h==='daily')dyAlarm();else if(h==='pz')pzRoute()}
+function route(){nat('ready');const h=(location.hash||'').replace('#','');if(h==='alarm'){if(S.rsWait&&pendList().length)pendScreen();else if(alState().st==='started'){location.hash='';nat('started')}else showAlarm()}else if(h==='stop'){tmStop();if(!$('tsOv')){ringOn(false);location.hash='';nat('closeui')}}else if(h==='reason')reasonScreen([]);else if(h==='warn')showWarn();else if(h==='pend')pendScreen();else if(h==='wk')weeklyScreen();else if(h==='daily')dyAlarm();else if(h==='tend')tendRoute();else if(h==='pz')pzRoute()}
 window.addEventListener('hashchange',route);
 window.MZK={resumeT:()=>{pzPoll();tmResume()},today:todayTasks,
  notif:()=>{const ts=todayTasks();return{title:'مهام النهاردة ('+ts.length+')',lines:ts.map(t=>'• '+t.t+(t.ty==='exam'?' — باقي '+t.n+' أيام':'')+(t.parts.length?' ← '+t.parts.join('، '):''))}},
  ring:()=>fmt12(alarmMin(ymd(mid(NOW())))),settings:()=>S.al,
  done:id=>{const it=find(id);if(it&&!it.done){it.done=ymd(NOW());tmFin(it);save();draw()}},
  later:id=>{reasonScreen(todayTasks().filter(x=>!id||x.id===id))},
- alarm:showAlarm,warn:showWarn,show:h=>{if(h==='#alarm')showAlarm();else if(h==='#reason')reasonScreen([]);else if(h==='#warn')showWarn();else if(h==='#pend')pendScreen();else if(h==='#wk')weeklyScreen();else if(h==='#daily')dyAlarm();else if(h==='#pz')pzRoute()}};
+ alarm:showAlarm,warn:showWarn,show:h=>{if(h==='#alarm')showAlarm();else if(h==='#reason')reasonScreen([]);else if(h==='#warn')showWarn();else if(h==='#pend')pendScreen();else if(h==='#wk')weeklyScreen();else if(h==='#daily')dyAlarm();else if(h==='#tend')tendRoute();else if(h==='#pz')pzRoute()}};
 function alarmTasks(){const ts=todayTasks(),sc=S.al.scope||'all';
  return ts.filter(t=>sc==='all'||(sc==='exam'&&t.ty==='exam')||(sc==='hw'&&t.ty==='hw')||(sc==='pick'&&(S.al.pick||[]).includes(t.id)))}
 function togPick(id){const a=(S.al.pick||[]).slice(),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);S.al.pick=a;save();stDraw()}
@@ -1113,7 +1113,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=124;
+const APP_VER=125;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1195,7 +1195,8 @@ function wrAct(){nat('silence',20)}
 function wrCheck(){const q=AL.wr[AL.wi],v=nz($('alIn').value||'');
  if(v&&v===nz(q.t)){AL.wi++;if(AL.wi>=AL.wr.length){alStart();return}wrAct();alDraw()}else{$('alMsg').textContent='مش مطابقة، راجع الجملة واكتبها تاني'}}
 function warnOk(){closeWarn();nat('closeui')}
-function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[],dy:[]},now=Date.now(),T=mid(NOW());
+function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[],dy:[],te:[]},now=Date.now(),T=mid(NOW());
+ try{if(S.run){const o=tmGet(S.run.id,S.run.i,S.run.j);if(o&&o.est>0&&o.ts&&!o.alr){const r=tmRem(o);if(r>1000)out.te.push(now+r)}}}catch(e){}
  if(dyOn()&&S.al.dyRing!==false&&dyD().items.some(x=>x.t&&!x.d)){for(let d=0;d<10;d++){const day=addD(T,d),t=day.getTime()+parseClock(S.al.dyT||'19:00')*60000;if(t>now&&!(d===0&&S.dy.seen===ymd(day)))out.dy.push(t)}}
  const a0=parseClock(S.al.rsnS||'06:30'),a1=Math.max(a0,parseClock(S.al.rsnE||'07:10')),gp=Math.max(5,S.al.rsnI||10);
  const wins=day=>{const o=[];for(let m=a0;m<=a1;m+=gp)o.push(day.getTime()+m*60000);return o};
@@ -1607,7 +1608,7 @@ function pzChk(){const b=$('pzBtn');if(b)b.disabled=($('pzIn').value||'').trim()
 function pzOk(){const v=($('pzIn').value||'').trim();if(v.length<2||!S.pz)return;S.brk={id:S.pz.id,i:S.pz.i,j:S.pz.j,what:v,t0:Date.now(),cap:900000};S.pz=null;save();setTimeout(trOpen,50);const o=$('pzOv');if(o)o.remove();clearInterval(pzI);tmSync();if(location.hash==='#pz')nat('closeui');draw()}
 function pzCheck(){if(TM||Date.now()<TMX)return;if(S.pz&&!$('pzOv'))pzShow()}
 function pzRoute(){if(S.run)tmPause();else pzCheck()}
-function tmSync(){try{if(!window.Android||!Android.setTimer)return;
+function tmSync(){try{if(window.Android&&Android.setSchedule&&!TM&&!window.__inSch){window.__inSch=1;try{Android.setSchedule(JSON.stringify(scheduleList()))}finally{window.__inSch=0}}}catch(e){}try{if(!window.Android||!Android.setTimer)return;
  if(S.run){const o=tmGet(S.run.id,S.run.i,S.run.j),it=find(S.run.id),r=tmRem(o);Android.setTimer(JSON.stringify({k:'task',l:(o&&o!==it&&o.t)?o.t:(it?it.title:''),m:(o&&o!==it&&o.t&&it)?it.title:'',s:o?(Date.now()-tmElapsed(o)):Date.now(),e:sesNext(o,r),bub:false,sz:S.al.bubSz||'m',rp:S.al.bubRp||0,rs:S.al.ringStop!==false}))}
  else if(S.brk)Android.setTimer(JSON.stringify({k:'break',l:S.brk.what,s:S.brk.t0,e:0,fz:S.brk.pzAt?brkMs(S.brk):-1,bub:false,sz:S.al.bubSz||'m',rp:S.al.bubRp||0,rs:S.al.ringStop!==false}));
  else Android.setTimer('');
@@ -1701,7 +1702,13 @@ function trLoop(){try{trTick();trSweep();sesCheck();const b=S.brk;if(b&&!b.pzAt&
 function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding:70px 20px 20px;pointer-events:none';
  v.innerHTML='<div style="pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.4);background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button><button class="ch" id="txOk">تم</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';
  document.body.appendChild(v);$('txF').onclick=()=>{v.remove();ringOn(false);tmStop()};$('txOk').onclick=()=>{v.remove();ringOn(false)}}
-function trExt(m){m=Math.round(m);if(!(m>0)||m>99999){toast('اكتب دقايق صح');return}ringOn(false);const v=$('txOv');if(v)v.remove();const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}save();tmSync();draw();trDraw()}
+function tendRoute(){const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(!r||!o){nat('reasoned');return}o.alr=1;save();trOpen();
+ const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding:70px 20px 20px';
+ v.innerHTML='<div style="box-shadow:0 6px 24px rgba(0,0,0,.4);background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">لمسة واحدة وبيسكت</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button><button class="ch" id="txOk">تم</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div></div>';
+ document.body.appendChild(v);
+ const q=()=>nat('reason');document.addEventListener('touchstart',q,{once:true,passive:true});document.addEventListener('click',q,{once:true});
+ $('txF').onclick=()=>{v.remove();nat('reason');tmStop();setTimeout(()=>nat('reasoned'),400)};$('txOk').onclick=()=>{v.remove();nat('reasoned')}}
+function trExt(m){m=Math.round(m);if(!(m>0)||m>99999){toast('اكتب دقايق صح');return}ringOn(false);nat('reasoned');const v=$('txOv');if(v)v.remove();const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}save();tmSync();draw();trDraw()}
 /* وقت متبقي */
 function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=nm;if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}
 let rmPT=0;

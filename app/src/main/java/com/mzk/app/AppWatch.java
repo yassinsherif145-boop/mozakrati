@@ -362,6 +362,29 @@ public class AppWatch extends Service {
 
     void prompt(String p, long now) {
         try {
+            try {
+                SharedPreferences sp0 = getSharedPreferences("watch", MODE_PRIVATE);
+                long n0 = System.currentTimeMillis();
+                String dw = sp0.getString("dr_w", "");
+                int dm = sp0.getInt("dr_m", 0);
+                if (p.equals(sp0.getString("dr_p", "")) && n0 - sp0.getLong("dr_t", 0L) < 300000L
+                        && n0 - sp0.getLong("cd_" + p, 0L) < 120000L && dw.trim().length() >= 2 && dm > 0) {
+                    NU.put(p, Long.valueOf(n0 + dm * 60000L));
+                    left.put(p, Long.valueOf(dm * 60000L));
+                    log(this, "AUTO OK after restart " + p + " dur=" + dm + "min");
+                    guardUntil = n0 + 8000L;
+                    Intent s0 = new Intent(this, AppWatch.class);
+                    s0.setAction("COMMIT");
+                    s0.putExtra("p", p);
+                    s0.putExtra("n", nameOf(p));
+                    s0.putExtra("w", dw);
+                    s0.putExtra("u", n0 + dm * 60000L);
+                    startService(s0);
+                    OverlayUi.drClear(this);
+                    return;
+                }
+            } catch (Exception e0) {
+            }
             Long lf0 = left.get(p);
             log(this, "PROMPT " + p + " left=" + (lf0 == null ? -1 : lf0.longValue() / 1000) + "s");
             Long lc = lastCommit.get(p);

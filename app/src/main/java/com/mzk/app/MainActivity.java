@@ -147,6 +147,20 @@ public class MainActivity extends Activity {
         });
     }
 
+    static boolean fg = false;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fg = true;
+    }
+
+    @Override
+    protected void onPause() {
+        fg = false;
+        super.onPause();
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
