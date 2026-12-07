@@ -170,7 +170,7 @@ input::placeholder{color:var(--mu);opacity:1}
 .kc{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:3px;background:rgba(168,85,247,.11);border-radius:7px;padding:2px 6px;max-width:48%;font-size:11px}
 .kc::before{content:'';position:absolute;right:-10px;top:50%;width:8px;border-top:2px solid #a855f7}
 .kc input[type=checkbox]{width:14px!important;height:14px!important;min-width:0!important;margin:0!important;border-radius:3px!important;padding:0!important}
-.kc .kt{font-size:11px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
+.kc .kt{font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;min-width:0;flex:1 1 auto}
 .kc.d .kt{text-decoration:line-through;opacity:.6}
 .kc.on{max-width:100%;flex-basis:100%;background:rgba(168,85,247,.16)}
 .kc.on .kt{white-space:normal;max-width:none;flex:1}
@@ -804,6 +804,7 @@ function shw(it){return prs(it.show)}
 function sweep(T){
  let ch=false;
  S.items.forEach(it=>{
+  if(it.keep){if(it.done||it.m){delete it.keep;ch=true}else if(it.due!==ymd(T)){it.due=ymd(T);if(prs(it.show)>T)it.show=ymd(T);ch=true}}
   if(it.type==='exam'&&it.np==='d'&&diff(prs(it.due),T)<=4){it.np='v';ch=true}
   if(!it.done&&!it.m&&(prs(it.due)<T||(!TM&&it.created!==ymd(T)&&diff(prs(it.due),T)===0))){it.m=true;patEval(it);it.mday=prs(it.due)<T?null:ymd(T);S.miss=S.miss.filter(r=>r.id!==it.id);S.miss.push({id:it.id,t:it.title+(it.sid&&sname(it.sid)?' ('+sname(it.sid)+')':''),ty:it.type,due:it.due,subs:it.subs.filter(s=>s.t&&!s.d).map(s=>s.t)});ch=true}
  });
@@ -816,7 +817,7 @@ function ntToggle(id){const it=find(id),T=mid(NOW()),n=diff(prs(it.due),T);
 function restoreMiss0(id){
  const i=S.miss.findIndex(r=>r.id===id);if(i<0)return;S.miss.splice(i,1);
  const it=find(id);
- if(it){const T=mid(NOW()),ex=it.type==='exam';it.m=false;it.done=null;it.due=ymd(ex?addD(T,1):T);it.show=ymd(T);it.start=ymd(T);if(ex)it.np='v'}
+ if(it){const T=mid(NOW()),ex=it.type==='exam';it.m=false;it.done=null;it.keep=true;it.due=ymd(T);it.show=ymd(T);it.start=ymd(T);if(ex)it.np='v'}
  save();draw();
 }
 function redoDone(id){
@@ -1112,7 +1113,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=123;
+const APP_VER=124;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1446,7 +1447,7 @@ function pendSave(){const a=$('rsInA'),m=$('rsInM'),ra=a?(a.value||'').trim():''
 function sentGate(msg,n,lv,cb){const qs=pickFrom(qShort(),'sg',Math.max(1,n));let i=0;const o=document.createElement('div');o.id='hcOv';o.className='ov';o.style.cssText='align-items:center;z-index:99';
  const dw=()=>{o.innerHTML=`<div class="sheet" style="border-radius:16px;max-width:460px;margin:16px"><div style="font-size:15px;margin-bottom:6px">${esc(msg)} (${i+1} من ${qs.length})</div><div dir="ltr" style="font-size:18px;font-weight:700;margin:8px 0;text-align:left">«${esc(qs[i].t)}»${qAu(qs[i].a)}</div><input type="text" id="hcIn" style="width:100%;font-size:17px" onpaste="return false" oninput="nat('silence',20)"><div id="hcMsg" style="color:var(--rd);min-height:20px"></div><div class="row"><button class="go" id="hcOk">تأكيد</button></div></div>`;$('hcOk').onclick=()=>{if(nz($('hcIn').value)===nz(qs[i].t)){i++;if(i>=qs.length){o.remove();cb()}else dw()}else $('hcMsg').textContent='مش مطابقة، اكتبها تاني'}};
  document.body.appendChild(o);dw()}
-function pendCheck(){if(TM||Date.now()<TMX||location.hash||$('rsOv')||$('wkOv')||S.al.rsnOn===false)return;if(S.rsWaitT&&Date.now()<S.rsWaitT)return;if(nowMin()<parseClock(S.al.rsnS||'06:30'))return;if(pendList().length)pendScreen()}
+function pendCheck(){if(TM||Date.now()<TMX||location.hash||$('rsOv')||$('wkOv')||S.al.rsnOn===false)return;if(S.rsWaitT&&Date.now()<S.rsWaitT)return;if(nowMin()<parseClock(S.al.rsnS||'06:30')||nowMin()>parseClock(S.al.rsnE||'07:10'))return;if(pendList().length)pendScreen()}
 /* ===================== weekly log: Monday ===================== */
 function wkMig(){if(S.wkm)return;S.wkm=1;const nn={};Object.keys(S.notes||{}).forEach(k=>{const d=prs(k);let nk=k;if(d.getDay()===5)nk=ymd(addD(d,3));const a=nn[nk]=nn[nk]||{};['g','b','l'].forEach(f=>{const v=(S.notes[k]||{})[f];if(v)a[f]=a[f]?a[f]+'\n'+v:v})});S.notes=nn}
 function closeWkS(){const o=$('wkOv');if(o)o.remove()}
@@ -1686,19 +1687,20 @@ function trClose(){const o=$('trOv');if(o)o.remove()}
 function trDots(d){return d.length>1?`<div id="trDots" style="font-size:20px;letter-spacing:4px">${d.map(x=>x?'🟢':'⚪').join('')}</div>`:''}
 function trDraw(){const o=$('trOv');if(!o)return;const r=S.run,b=S.brk;if(!r&&!b){trClose();return}
  let h='';const t=trCur(),{p,gold,dots}=trProg(t);
- if(r){const x=tmGet(r.id,r.i,r.j),it=find(r.id);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,gold,190)}</div>${trDots(dots)}<div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${x?tmTxt(x):''}</div><div style="font-size:18px;opacity:.9">${esc(it?it.title:'')}${x&&x!==it&&x.t?' — '+esc(x.t):''}</div>${gold?'<div style="font-size:13px;background:rgba(255,200,0,.25);padding:3px 10px;border-radius:10px">وقت زيادة بيتخصم من وقت اليوم</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmPause()">⏸ استراحة</button><button class="ch" style="color:#fff;border-color:#fff" onclick="tmStop()">⏹ إيقاف</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
+ if(r){const x=tmGet(r.id,r.i,r.j),it=find(r.id);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,gold,190)}</div>${trDots(dots)}<div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${x?tmTxt(x):''}</div><div style="font-size:18px;opacity:.9">${esc(it?it.title:'')}${x&&x!==it&&x.t?' — '+esc(x.t):''}</div>${x&&x.est>0?'<div style="width:78%;height:7px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden"><i id="trBar" style="display:block;height:100%;width:'+trBarW(x)+'%;background:#fff;border-radius:4px"></i></div>':''}${gold?'<div style="font-size:13px;background:rgba(255,200,0,.25);padding:3px 10px;border-radius:10px">وقت زيادة بيتخصم من وقت اليوم</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmPause()">⏸ استراحة</button><button class="ch" style="color:#fff;border-color:#fff" onclick="tmStop()">⏹ إيقاف</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
  else{const cap=b.cap||900000,left=cap-brkMs(b);h=`<div id="trSv">${trSvg(t?t.sp:0,p,trHealth(t),false,false,190)}</div>${trDots(dots)}<div style="font-size:15px;opacity:.9">استراحة: ${esc(b.what||'')}</div><div id="trT" style="font-size:54px;font-weight:800;direction:ltr">${left>0?fmtMS(left):'+'+fmtMS(-left)}</div>${left<=0?'<div style="font-size:16px;background:rgba(255,120,0,.35);padding:6px 14px;border-radius:12px">الاستراحة خلصت ⏰</div>':''}<div class="row" style="justify-content:center;margin-top:10px"><button class="go" onclick="tmResume()">▶ استكمال</button>${left<=0?'<button class="ch" style="color:#fff;border-color:#fff" onclick="trMore()">+15 د</button>':''}<button class="ch" style="color:#fff;border-color:#fff" onclick="brkTog()">${b.pzAt?'▶ كمّل العد':'⏸ وقف العد'}</button><button class="ch" style="color:#fff;border-color:#fff" onclick="trClose()">تصغير</button></div>`}
  o.innerHTML=h}
+function trBarW(x){const t=(x.est+(x.xt||0))*60000;return t>0?Math.max(0,Math.min(100,Math.round(tmRem(x)/t*1000)/10)):0}
 function trMore(){const b=S.brk;if(!b)return;if(brkMs(b)<(b.cap||900000)){toast('الزيادة بعد ما الاستراحة تخلص');return}b.cap=(b.cap||900000)+900000;b.al=0;ringOn(false);save();trDraw()}
 function trUpd(){const o=$('trOv');if(!o)return;if(!S.run&&!S.brk){trClose();return}const t=trCur(),{p,gold,dots}=trProg(t),sv=$('trSv'),tt=$('trT');
  if(sv){const k=Math.round(p*40)+'|'+Math.round(trHealth(t)*20)+'|'+gold+'|'+(t?t.sp:0)+'|'+dots.join('');if(sv.dataset.k!==k){sv.dataset.k=k;sv.innerHTML=trSvg(t?t.sp:0,p,trHealth(t),false,gold&&!!S.run,190);const dd=$('trDots');if(dd)dd.innerHTML=dots.map(x=>x?'🟢':'⚪').join('')}}
- if(tt){if(S.run){const x=tmGet(S.run.id,S.run.i,S.run.j);if(x)tt.textContent=tmTxt(x)}else if(S.brk){const left=(S.brk.cap||900000)-brkMs(S.brk);tt.textContent=left>0?fmtMS(left):'+'+fmtMS(-left)}}}
+ if(tt){if(S.run){const x=tmGet(S.run.id,S.run.i,S.run.j);if(x){tt.textContent=tmTxt(x);const bb=$('trBar');if(bb)bb.style.width=trBarW(x)+'%'}}else if(S.brk){const left=(S.brk.cap||900000)-brkMs(S.brk);tt.textContent=left>0?fmtMS(left):'+'+fmtMS(-left)}}}
 function trLoop(){try{trTick();trSweep();sesCheck();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)){b.al=1;save();ringOn(true);trOpen();trDraw()}
  const r=S.run;if(r){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
  trUpd()}catch(e){}}
 function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding:70px 20px 20px;pointer-events:none';
- v.innerHTML='<div style="pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.4);background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';
- document.body.appendChild(v);$('txF').onclick=()=>{v.remove();ringOn(false);tmStop()}}
+ v.innerHTML='<div style="pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.4);background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button><button class="ch" id="txOk">تم</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';
+ document.body.appendChild(v);$('txF').onclick=()=>{v.remove();ringOn(false);tmStop()};$('txOk').onclick=()=>{v.remove();ringOn(false)}}
 function trExt(m){m=Math.round(m);if(!(m>0)||m>99999){toast('اكتب دقايق صح');return}ringOn(false);const v=$('txOv');if(v)v.remove();const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}save();tmSync();draw();trDraw()}
 /* وقت متبقي */
 function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=nm;if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}
