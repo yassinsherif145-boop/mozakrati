@@ -2,7 +2,7 @@
 (function () {
   if (window.__mzkAI) return;
   window.__mzkAI = 1;
-  var AI_VER = 8, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
+  var AI_VER = 9, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
   function $(i) { return document.getElementById(i); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function stamp(t) { var d = new Date(t || Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
@@ -1034,5 +1034,28 @@
     w.__ai = 1; window.stDraw = w;
   }
   try { fab(); hookSettings(); } catch (e) { lg('ERR', 'ai init: ' + (e && e.message)); }
+  /* الوقت المتبقي لحد النوم: بيتحدّث لوحده وإنت جوه التطبيق (من غير إشعار ومن غير ما تخرج وتدخل) */
+  function rmLive() {
+    try {
+      if (document.hidden || typeof rmBar !== 'function') return;
+      var els = document.querySelectorAll('.rmb'); if (!els.length) return;
+      var h = rmBar(); if (!h) return;
+      var t = document.createElement('div'); t.innerHTML = h; var n = t.firstChild; if (!n) return;
+      for (var i = 0; i < els.length; i++) if (els[i].innerHTML !== n.innerHTML) els[i].innerHTML = n.innerHTML;
+    } catch (e) { }
+  }
+  var LASTD = Date.now();
+  function rmIdleDraw() {
+    try {
+      if (document.hidden || Date.now() - LASTD < 290000) return;
+      var a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      if (document.querySelector('.ov,#aiMain,#aiPv,#aiCf,#aiVf,#eiOv,#stPanel,#rmPop,#txOv,#ssE,#wlOv')) return;
+      LASTD = Date.now(); draw();
+    } catch (e) { lg('ERR', 'rmIdleDraw ' + (e && e.message)); }
+  }
+  setInterval(function () { rmLive(); rmIdleDraw(); }, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { rmLive(); LASTD = 0; setTimeout(rmIdleDraw, 400); } });
+  window.__mzkRm = rmLive;
   window.__mzkAIopen = aiOpen; window.__mzkLog = logOpen; window.__mzkSum = aiSum; window.__mzkCtx = appCtx; window.__mzkReport = buildReport;
 })();
