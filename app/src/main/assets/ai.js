@@ -915,7 +915,7 @@
       '<div id="gSt" style="font-size:12.5px;padding:0 18px"></div>' +
       '<div id="gIm" style="display:none;margin:0 16px 4px;font-size:12px;color:#1f1f1f;cursor:pointer"></div>' +
       '<div style="display:flex;justify-content:center;gap:8px;padding:4px 0"><button id="gTc">دردشة</button><button id="gTt">مهمة</button></div>' +
-      '<div style="margin:2px 12px 12px;background:#fff;border-radius:30px;display:flex;align-items:flex-end;gap:4px;padding:8px 12px;box-shadow:0 1px 5px rgba(0,0,0,.14)"><label style="cursor:pointer;font-size:28px;line-height:34px;padding:0 6px;color:#1f1f1f">+<input type="file" id="gImg" accept="image/*" hidden></label><label style="cursor:pointer;font-size:22px;line-height:34px;padding:0 4px">📷<input type="file" id="gCam" accept="image/*" capture="environment" hidden></label><textarea id="gTx" rows="1"></textarea><button id="gAct" style="' + bt + 'padding:0 2px;min-width:34px;height:34px"></button></div></div>';
+      '<div style="margin:2px 12px 12px;background:#fff;border-radius:30px;display:flex;align-items:flex-end;gap:4px;padding:8px 12px;box-shadow:0 1px 5px rgba(0,0,0,.14)"><label style="cursor:pointer;font-size:28px;line-height:34px;padding:0 6px;color:#1f1f1f">+<input type="file" id="gImg" accept="image/*" hidden></label><label style="cursor:pointer;display:flex;align-items:center;height:34px;padding:0 6px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.2-1.7A1 1 0 0 1 9.7 5h4.6a1 1 0 0 1 .8.4L16.3 7h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg><input type="file" id="gCam" accept="image/*" capture="environment" hidden></label><textarea id="gTx" rows="1"></textarea><button id="gAct" style="' + bt + 'padding:0 2px;min-width:34px;height:34px"></button></div></div>';
     document.body.appendChild(o);
     gModelUi(); gTabs(); gAct(); gRender(false);
     $('gQ').onclick = function () { closeOv('aiMain'); };
@@ -952,7 +952,6 @@
     var off = localStorage.getItem(OK) === '1';
     d.innerHTML = '<b>✨ المساعد (Gemini)</b><div class="sd" style="font-size:12px;opacity:.75;margin:4px 0">المفتاح بيتخزن على جهازك بس. اللي بتكتبه للمساعد بيتبعت لجوجل.</div>' +
       '<div class="row" style="gap:6px"><input type="text" id="aiK2" placeholder="' + (hasKey() ? 'المفتاح محفوظ ✓ (الصق جديد للتغيير)' : 'الصق مفتاح Gemini') + '" style="flex:1;direction:ltr"><button class="ch" id="aiK2s">حفظ</button></div>' +
-      '<div class="row" style="gap:6px;margin-top:6px"><input type="text" id="aiM2" value="' + E(localStorage.getItem(MK) || 'gemini-2.5-flash') + '" style="flex:1;direction:ltr"><button class="ch" id="aiM2s">الموديل</button></div>' +
       '<div class="row" style="gap:6px;margin-top:8px"><button class="ch" id="aiT">' + thkTxt() + '</button></div>' +
       '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="ch" id="aiL1">📋 سجل التطبيق</button><button class="ch" id="aiL3">📊 ملخص من السجل</button><button class="ch" id="aiL2">' + (off ? 'تشغيل السجل' : 'إيقاف السجل') + '</button></div>';
     return d;
@@ -968,7 +967,6 @@
           if (p && !$('aiSet')) {
             p.appendChild(setBlock());
             $('aiK2s').onclick = function () { var v = $('aiK2').value.trim(); if (!v) return; localStorage.setItem(KK, v); lg('ai', 'key saved'); try { toast('اتحفظ'); } catch (e) { } $('aiK2').value = ''; $('aiK2').placeholder = 'المفتاح محفوظ ✓'; };
-            $('aiM2s').onclick = function () { var v = $('aiM2').value.trim(); localStorage.setItem(MK, v || 'gemini-2.5-flash'); try { toast('اتحفظ'); } catch (e) { } };
             $('aiT').onclick = function () { var m = thinkMode(), n = m === 'auto' ? 'on' : m === 'on' ? 'off' : 'auto'; try { localStorage.setItem(THK, n); } catch (e) { } this.textContent = thkTxt(); };
             $('aiL1').onclick = logOpen;
             $('aiL3').onclick = aiSum;

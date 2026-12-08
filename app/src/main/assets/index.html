@@ -385,7 +385,7 @@ let K='study_v1',TM=false,FAKE=null,FH=null,fsSt='off',fsT=null;let S={subjects:
 const PAL=['#3b82f6','#ef4444','#16a34a','#f59e0b','#8b5cf6','#ec4899','#0d9488','#f97316'];
 function load(k){try{const r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}}
 S=load(K)||S;try{if(window.Android&&Android.loadState){const ns=Android.loadState();if(ns){const o=JSON.parse(ns);if(o&&(o.ts||0)>(S.ts||0))S=o}}}catch(e){}
-function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.notes=S.notes||{};S.act=S.act||{};S.miss=S.miss||[];S.pp=S.pp||[];S.dy=S.dy||{items:[],hist:[]};S.al=Object.assign({on:true,after:2,hol:'06:00',gap:10,max:4,nq:3,types:['m'],lvl:1,scope:'all',pick:[],cut:20,warn:true,skip:null,hwd:1,exd:4,wn:3,qo:true,late:true,rsn:'06:10',rsnS:'06:30',rsnE:'07:10',rsnI:10,rsnOn:true,wkf:true,learn:true,rest:4,dyOn:true,dyT:'19:00',dyRing:true,dyCh:true},S.al||{});if(!Array.isArray(S.al.types)||!S.al.types.length)S.al.types=['m'];if(!Array.isArray(S.al.pick))S.al.pick=[];S.al.on=true;if(S.al.types.length>S.al.nq)S.al.types=S.al.types.slice(0,Math.max(1,S.al.nq));S.seen=S.seen||{};S.accu=S.accu||[];S.rsd=S.rsd||{};if(!S.kw)S.kw=[{w:'presentazione',d:7,on:true}];S.exLead=S.exLead||{};S.qpool=S.qpool||[];S.pat=S.pat||{};S.tlog=S.tlog||[];S.brl=S.brl||[];S.watch=S.watch||{apps:[],wait:30,on:true};S.run=S.run||null;S.brk=S.brk||null;S.pz=S.pz||null;S.wrs=S.wrs||{};S.tms=S.tms||{};S.wkd=S.wkd||{};wkMig();S.updUrl=S.updUrl||'https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/app/src/main/assets/index.html';ttMig();S.items.forEach(i=>{delete i.np;delete i.nd});
+function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.notes=S.notes||{};S.act=S.act||{};S.miss=S.miss||[];S.pp=S.pp||[];S.trash=S.trash||[];S.dy=S.dy||{items:[],hist:[]};S.al=Object.assign({on:true,after:2,hol:'06:00',gap:10,max:4,nq:3,types:['m'],lvl:1,scope:'all',pick:[],cut:20,warn:true,skip:null,hwd:1,exd:4,wn:3,qo:true,late:true,rsn:'06:10',rsnS:'06:30',rsnE:'07:10',rsnI:10,rsnOn:true,wkf:true,learn:true,rest:4,dyOn:true,dyT:'19:00',dyRing:true,dyCh:true},S.al||{});if(!Array.isArray(S.al.types)||!S.al.types.length)S.al.types=['m'];if(!Array.isArray(S.al.pick))S.al.pick=[];S.al.on=true;if(S.al.types.length>S.al.nq)S.al.types=S.al.types.slice(0,Math.max(1,S.al.nq));S.seen=S.seen||{};S.accu=S.accu||[];S.rsd=S.rsd||{};if(!S.kw)S.kw=[{w:'presentazione',d:7,on:true}];S.exLead=S.exLead||{};S.qpool=S.qpool||[];S.pat=S.pat||{};S.tlog=S.tlog||[];S.brl=S.brl||[];S.watch=S.watch||{apps:[],wait:30,on:true};S.run=S.run||null;S.brk=S.brk||null;S.pz=S.pz||null;S.wrs=S.wrs||{};S.tms=S.tms||{};S.wkd=S.wkd||{};wkMig();S.updUrl=S.updUrl||'https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/app/src/main/assets/index.html';ttMig();S.items.forEach(i=>{delete i.np;delete i.nd});
  if(!S.tt){S.tt={n:6,c:{}};S.subjects.forEach(s=>{(s.days||[]).forEach(d=>{for(let p=0;p<10;p++){if(!S.tt.c[d+'-'+p]){S.tt.c[d+'-'+p]=s.id;break}}})})}
  const T0=S.tt;T0.n=T0.n||6;T0.times=T0.times||[];T0.title=T0.title||'';T0.hours=T0.hours||'';
  if(!T0.days){const u=[...new Set(Object.keys(T0.c).map(k=>+k.split('-')[0]))];T0.days=u.length?u:[1,2,3,4,6]}
@@ -397,7 +397,7 @@ function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.
  S.items.forEach(i=>{if(i.type==='exam'&&i.start&&i.show&&!i.done){const f=[i.start].concat(i.xd||[]).sort()[0];if(f>i.show)i.show=f}});
  S.subjects.forEach((s,i)=>{if(!s.color)s.color=PAL[i%PAL.length]});syncDays()}
 const NOW=()=>FAKE?prs(FAKE):new window.Date();
-const save=()=>{S.ts=Date.now();let js='';try{js=JSON.stringify(S);localStorage.setItem(K,js)}catch(e){};try{if(!TM&&window.Android&&Android.saveState)Android.saveState(js)}catch(e){};fsQueue()};
+const save=()=>{trPurge();S.ts=Date.now();let js='';try{js=JSON.stringify(S);localStorage.setItem(K,js)}catch(e){};try{if(!TM&&window.Android&&Android.saveState)Android.saveState(js)}catch(e){};fsQueue()};
 const $=i=>document.getElementById(i);
 const mid=d=>{if(!(d instanceof Date))d=new Date(d);return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const ymd=d=>{if(!(d instanceof Date))d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -437,7 +437,11 @@ function msg(m){$('msg').textContent=m}
 function find(id){return S.items.find(x=>x.id===id)}
 function toggle(id){const it=find(id);it.done=it.done?null:ymd(NOW());if(it.done){tmFin(it);patEval(it)}actMark();save();draw()}
 function accClean(){const ti=new Set(),ids=new Set();(S.items||[]).forEach(i=>{ti.add(i.title);ids.add(i.id)});(S.miss||[]).forEach(r=>{ids.add(r.id);ti.add(r.t)});const ok=t=>{const b=String(t).split(' — ')[0];if(ti.has(b))return true;for(const x of ti)if(x.replace(/ \([^)]*\)$/,'')===b)return true;return false};S.accu=(S.accu||[]).filter(a=>ids.has(a.id)&&ok(a.t));S.pp=(S.pp||[]).filter(p=>ids.has(p.id));S.rsd=S.rsd||{};Object.keys(S.log||{}).forEach(k=>{const e=S.log[k];if(e&&Array.isArray(e.ac))e.ac=e.ac.filter(ok)})}
-function delItem(id){const it0=find(id);if(it0){tmStopFor(id,null,null);it0.subs.forEach((s,i)=>{tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);patUnlearn(id);accClean();save();tmSync();draw()}
+function trPurge(){try{if(S.trash&&S.trash.length){const c=Date.now()-3*864e5;S.trash=S.trash.filter(r=>r&&r.t>c)}}catch(e){}}
+function trPush(id){try{const it=find(id);if(!it)return;const q=r=>JSON.parse(JSON.stringify(r));S.trash=(S.trash||[]).filter(r=>!(r.it&&r.it.id===id));S.trash.push({k:'item',t:Date.now(),it:q(it),miss:q((S.miss||[]).filter(r=>r.id===id)),pp:q((S.pp||[]).filter(r=>r.id===id)),accu:q((S.accu||[]).filter(r=>r.t===it.title||String(r.t).startsWith(it.title+' — ')))})}catch(e){}}
+function trPushDy(x){try{S.trash=S.trash||[];S.trash.push({k:'dy',t:Date.now(),dy:JSON.parse(JSON.stringify(x))})}catch(e){}}
+function trRestore(i){try{const r=(S.trash||[])[i];if(!r)return;if(r.k==='dy'){dyD().items.push(r.dy)}else if(!find(r.it.id)){S.items.push(r.it);S.miss=S.miss||[];S.pp=S.pp||[];S.accu=S.accu||[];(r.miss||[]).forEach(x=>S.miss.push(x));(r.pp||[]).forEach(x=>S.pp.push(x));(r.accu||[]).forEach(x=>S.accu.push(x))}S.trash.splice(i,1);save();try{tmSync()}catch(e){}try{nativeSync()}catch(e){}draw();try{stDraw()}catch(e){}}catch(e){}}
+function delItem(id){trPush(id);const it0=find(id);if(it0){tmStopFor(id,null,null);it0.subs.forEach((s,i)=>{tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);patUnlearn(id);accClean();save();tmSync();draw()}
 function addSub(id,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;if(find(id).subs.length>=subMax(find(id))){toast('وصلت أقصى عدد أجزاء — زوّد في المهام الصغيرة');return}el.dataset.busy=1;find(id).subs.push({t:v,d:false,on:null,ad:ymd(NOW())});OP['t'+kpath(id,find(id).subs.length-1,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250);return}draw();setTimeout(()=>{const e=document.querySelector('[data-i="'+id+'"]');if(e)e.focus()},0)}
 function setSub(id,i,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;el.dataset.busy=1;find(id).subs[i].t=v;OP['t'+kpath(id,i,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250)}else draw()}
 function chkDone(it){const nm=it.subs.filter(x=>x.t),T0=mid(NOW()),n0=diff(prs(it.due),T0),ok=it.big?(it.subs.length&&it.subs.every(x=>x.t&&x.d)):it.type==='exam'?(nm.length&&nm.every(x=>x.d)&&!it.subs.some((q,k)=>!q.t&&n0>=2&&planned(it,k)>=T0)):(nm.length&&nm.every(x=>x.d));if(ok){it.done=ymd(NOW());tmFin(it);patEval(it)}}
@@ -906,7 +910,7 @@ const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${
 function toneSet(){stDraw()}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['x','🗑 المحذوف'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';
@@ -938,6 +942,12 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+=`<h4 style="margin:14px 0 0">كلمات خاصة (زي presentazione)</h4><div class="sd">لو بدأت اسم الامتحان بالكلمة دي بتظهرلك كاختيار في verifica، تقدر تقفلها أو تغيّرها أو تضيف كلمات.</div>`;
   (S.kw||[]).forEach((k,i)=>{b+=`<div class="sr"><div class="srt"><input type="text" value="${esc(k.w)}" style="flex:1;min-width:0;direction:ltr" onchange="kwSet(${i},'w',this.value)"><input type="checkbox" ${k.on?'checked':''} onchange="kwSet(${i},'on',this.checked)"><button class="del" onclick="kwDel(${i})" aria-label="احذف">×</button></div></div>`});
   b+=`<div class="row" style="margin-top:8px"><input type="text" id="kwNew" placeholder="كلمة جديدة" style="flex:1;min-width:0;direction:ltr"><button class="ch" onclick="kwAdd()">＋ إضافة</button></div>`;
+ }else if(stTab==='x'){
+  trPurge();const TL=S.trash||[];
+  b+='<div class="sd" style="margin-bottom:6px">اللي بتمسحه بيفضل هنا ٣ أيام وبعدها بيتمسح نهائي لوحده.</div>';
+  if(!TL.length)b+='<div class="sd">مفيش حاجة محذوفة.</div>';
+  TL.map((r,i)=>[r,i]).reverse().forEach(([r,i])=>{const n=Math.max(1,Math.min(3,Math.ceil((r.t+3*864e5-Date.now())/864e5))),left=['','باقي يوم','باقي يومين','باقي ٣ أيام'][n],ic=r.k==='dy'?'☑️':(r.it&&r.it.type==='exam'?'📝':'📚'),tt=r.k==='dy'?(r.dy&&r.dy.t||''):(r.it.title||''),sb=(r.k!=='dy'&&r.it&&r.it.sid)?sname(r.it.sid):'';
+   b+=`<div class="row" style="align-items:center;gap:8px;margin-top:8px"><span style="font-size:20px">${ic}</span><div style="flex:1;min-width:0"><div>${esc(tt)}</div><div class="sd">${esc(sb)}${sb?' · ':''}${left}</div></div><button class="ch" onclick="trRestore(${i})">استرجاع</button></div>`});
  }else if(stTab==='u'){
   const A=window.Android&&Android.saveUpdate;
   b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');
@@ -1113,7 +1123,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=131;
+const APP_VER=132;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1205,6 +1215,8 @@ function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[],dy:[],te:[]},no
   const c=day.getTime()+(S.al.cut||20)*3600000;if(!rest&&c>now)out.cuts.push(c);
   if(day.getDay()===rvOn(ymd(day))){if(S.al.wkf!==false&&!(d===0&&!wkNeed())){const w0=wkStartMin(day.getDay());for(let m=w0;m<=w0+(a1-a0);m+=gp){const t=day.getTime()+m*60000;if(t>now)out.wk.push(t)}}}
   if(day.getDay()!==RD()&&day.getDay()!==rvOn(ymd(day))&&S.al.rsnOn!==false&&!(d===0&&!pendList().length))wins(day).forEach(t=>{if(t>now)out.rsn.push(t)})}
+ try{const G=300000,pl=[],put=t=>{let m=true,g=0;while(m&&g++<60){m=false;for(const p of pl){if(Math.abs(t-p)<G){t=p+G;m=true;break}}}pl.push(t);return t};
+  ['te','rings','cuts','wk','rsn','dy'].forEach(k=>{out[k]=(out[k]||[]).slice().sort((a,b)=>a-b).map(put)})}catch(e){}
  return out}
 function nativeSync(){try{if(window.Android&&!TM){if(Android.setTasks)Android.setTasks(JSON.stringify(notifPayload()));if(Android.setSchedule)Android.setSchedule(JSON.stringify(scheduleList()));tmSync();wtSync()}}catch(e){}}
 function draw(){
@@ -1394,7 +1406,7 @@ function dyDraw(){const o=$('dyOv');if(!o)return;const n=dyD().items.length+3;le
  o.innerHTML=`<div class="row" style="justify-content:space-between"><button class="ch" onclick="dyClose()">✕ إغلاق</button></div><h2>📝 <input type="text" value="${esc(S.al.dyName||'الحاجات اليومية')}" oninput="S.al.dyName=this.value;save()" style="border:0;background:transparent;color:inherit;font:inherit;width:80%"></h2><div id="dyRows">${r}</div>`}
 function dySet(i,v){const a=dyD().items;while(a.length<=i)a.push({t:'',d:false});a[i].t=v;if(v&&!a[i].id)a[i].id='d'+Date.now()+'_'+i;while(a.length&&!a[a.length-1].t)a.pop();save();
  const c=$('dyRows');if(c&&c.children.length-1-i<2){const d=document.createElement('div');d.innerHTML=dyRow(c.children.length);c.appendChild(d.firstChild)}}
-function dyDel(i){const a=dyD().items;if(i>=a.length)return;a.splice(i,1);save();dyDraw()}
+function dyDel(i){const a=dyD().items;if(i>=a.length)return;trPushDy(a[i]);a.splice(i,1);save();dyDraw()}
 function dyChk(i,c){const a=dyD().items,it=a[i];if(!it||!it.t){dyDraw();return}it.d=c;save();const row=$('dyRows')&&$('dyRows').children[i];if(row)row.classList.toggle('dyX',c);
  if(c)setTimeout(()=>{const d=dyD(),k=d.items.findIndex(x=>x.id===it.id);if(k<0||!d.items[k].d)return;d.items.splice(k,1);d.hist.push({id:it.id,t:it.t,at:ymd(mid(NOW()))});save();nativeSync();dyDraw()},900)}
 function dyBack(id){const d=dyD(),k=d.hist.findIndex(x=>x.id===id);if(k<0)return;const h=d.hist.splice(k,1)[0];d.items.push({id:h.id,t:h.t,d:false});save();nativeSync();stDraw()}
@@ -1423,7 +1435,7 @@ function allShow(){const o=$('alOv')||document.createElement('div');o.id='alOv';
  o.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><button class="ch" onclick="$('alOv').remove()">✕ إغلاق</button></div><h2>كل المهام</h2>`+(L.map(i=>`<div class="li" style="margin:8px 0"><div class="lt">${esc(i.title)} <span class="tg">${i.type==='exam'?'امتحان':'واجب'} · ${fd(i.due)} · ${st(i)}</span></div><div class="row" style="margin-top:6px;gap:6px">${(i.m||i.done||!vis(i,T))?`<button class="ch" onclick="allBack('${i.id}')">رجّعها النهاردة</button>`:''}<button class="ch" style="color:var(--rd)" onclick="askDlg('تمسح المهمة دي نهائي؟',()=>{purgeItem('${i.id}');draw();allShow()})">مسح</button></div></div>`).join('')||'<div class="tg">مفيش مهام</div>');
  if(!o.parentNode)document.body.appendChild(o)}
 function allBack(id){const it=find(id),T=mid(NOW());if(!it)return;it.m=false;it.done=null;S.miss=(S.miss||[]).filter(r=>r.id!==id);const ty=ymd(T);if(prs(it.due)<=T)it.due=ymd(addD(T,1));it.show=ty;if(it.start&&it.start>ty)it.start=ty;save();tmSync();draw();allShow();toast('رجعت النهاردة')}
-function purgeItem(id){const it=find(id);if(it){tmStopFor(id,null,null);it.subs.forEach((q,i)=>{tmStopFor(id,i,null);(q.c||[]).forEach((w,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);S.miss=(S.miss||[]).filter(r=>r.id!==id);S.pp=(S.pp||[]).filter(q=>q.id!==id);if(it)S.accu=(S.accu||[]).filter(q=>!(q.t===it.title||String(q.t).startsWith(it.title+' — ')));try{patUnlearn(id)}catch(e){}save();tmSync()}
+function purgeItem(id){trPush(id);const it=find(id);if(it){tmStopFor(id,null,null);it.subs.forEach((q,i)=>{tmStopFor(id,i,null);(q.c||[]).forEach((w,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);S.miss=(S.miss||[]).filter(r=>r.id!==id);S.pp=(S.pp||[]).filter(q=>q.id!==id);if(it)S.accu=(S.accu||[]).filter(q=>!(q.t===it.title||String(q.t).startsWith(it.title+' — ')));try{patUnlearn(id)}catch(e){}save();tmSync()}
 function missPartDel(id,j){const r=(S.miss||[]).find(x=>x.id===id);if(!r||!r.subs||j>=r.subs.length)return;const t=r.subs[j];r.subs.splice(j,1);const it=find(id);if(it){const q=it.subs.findIndex(z=>z.t===t);if(q>=0)it.subs.splice(q,1)}save();draw()}
 function missDel(id){askDlg('تمسح المهمة دي نهائي؟ هتتشال من السجل ومن الأسباب.',()=>{purgeItem(id);draw()})}
 function rsDel(id){askDlg('تمسح المهمة دي نهائي؟',()=>{purgeItem(id);const L=pendList();closeReason();if(L.length)pendForm(L);else draw()})}
