@@ -2,6 +2,7 @@ package com.mzk.app;
 
 import android.content.Context;
 import android.os.Build;
+import android.os.Bundle;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -30,45 +31,172 @@ import java.io.FileOutputStream;
 public class Bridge {
     final Context c;
 
-    android.media.MediaRecorder rec;
+    // ===== مايك: تعرف على الكلام على الجهاز نفسه (لحظي، من غير Gemini) =====
+    android.speech.SpeechRecognizer sr;
+    boolean sttOn = false;
+    String sttLang = "";
+    final android.os.Handler mh = new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable sttGo = new Runnable() {
+        @Override
+        public void run() {
+            sttBegin();
+        }
+    };
 
-    @android.webkit.JavascriptInterface
-    public boolean recStart() {
-        try {
-            String perm = android.Manifest.permission.RECORD_AUDIO;
-            if (c.checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                if (c instanceof android.app.Activity) ((android.app.Activity) c).requestPermissions(new String[]{perm}, 33);
-                return false;
+    void sttJs(final String js) {
+        if (c instanceof MainActivity) {
+            final android.webkit.WebView w = ((MainActivity) c).wv;
+            if (w != null) {
+                w.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        w.evaluateJavascript(js, null);
+                    }
+                });
             }
-            if (rec != null) rec.release();
-            rec = new android.media.MediaRecorder();
-            rec.setAudioSource(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION);
-            rec.setOutputFormat(android.media.MediaRecorder.OutputFormat.AAC_ADTS);
-            rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
-            rec.setAudioSamplingRate(16000);
-            rec.setAudioEncodingBitRate(64000);
-            rec.setMaxDuration(120000);
-            rec.setOutputFile(new java.io.File(c.getCacheDir(), "mic.aac").getAbsolutePath());
-            rec.prepare();
-            rec.start();
-            return true;
-        } catch (Exception e) {
-            return false;
         }
     }
 
-    @android.webkit.JavascriptInterface
-    public String recStop() {
+    @JavascriptInterface
+    public boolean sttStart(String lang) {
+        String perm = android.Manifest.permission.RECORD_AUDIO;
+        if (c.checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
+            if (c instanceof android.app.Activity) ((android.app.Activity) c).requestPermissions(new String[]{perm}, 33);
+            return false;
+        }
+        sttLang = lang == null ? "" : lang;
+        sttOn = true;
+        mh.post(sttGo);
+        return true;
+    }
+
+    @JavascriptInterface
+    public void sttStop() {
+        sttOn = false;
+        mh.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (sr != null) sr.stopListening();
+                } catch (Exception e) {
+                }
+            }
+        });
+        mh.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!sttOn) sttKill();
+            }
+        }, 2500);
+    }
+
+    void sttKill() {
         try {
-            try { rec.stop(); } catch (Exception ignored) { }
-            rec.release();
-            rec = null;
-            java.io.File f = new java.io.File(c.getCacheDir(), "mic.aac");
-            byte[] d = java.nio.file.Files.readAllBytes(f.toPath());
-            f.delete();
-            return android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP);
+            if (sr != null) {
+                sr.cancel();
+                sr.destroy();
+            }
         } catch (Exception e) {
-            return "";
+        }
+        sr = null;
+    }
+
+    String sttFirst(Bundle b) {
+        java.util.ArrayList<String> l = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+        return (l != null && !l.isEmpty()) ? l.get(0) : null;
+    }
+
+    void sttBegin() {
+        if (!sttOn) return;
+        try {
+            if (!android.speech.SpeechRecognizer.isRecognitionAvailable(c)) {
+                sttOn = false;
+                sttJs("window.__stt&&__stt('E','nosvc')");
+                return;
+            }
+            if (sr == null) {
+                sr = android.speech.SpeechRecognizer.createSpeechRecognizer(c);
+                sr.setRecognitionListener(new android.speech.RecognitionListener() {
+                    @Override
+                    public void onReadyForSpeech(Bundle p) {
+                    }
+
+                    @Override
+                    public void onBeginningOfSpeech() {
+                    }
+
+                    @Override
+                    public void onRmsChanged(float v) {
+                    }
+
+                    @Override
+                    public void onBufferReceived(byte[] b) {
+                    }
+
+                    @Override
+                    public void onEndOfSpeech() {
+                    }
+
+                    @Override
+                    public void onEvent(int t, Bundle b) {
+                    }
+
+                    @Override
+                    public void onPartialResults(Bundle b) {
+                        String t = sttFirst(b);
+                        if (t != null && sttOn) sttJs("window.__stt&&__stt('P'," + JSONObject.quote(t) + ")");
+                    }
+
+                    @Override
+                    public void onResults(Bundle b) {
+                        String t = sttFirst(b);
+                        if (t != null) sttJs("window.__stt&&__stt('F'," + JSONObject.quote(t) + ")");
+                        if (sttOn) mh.postDelayed(sttGo, 120);
+                        else sttKill();
+                    }
+
+                    @Override
+                    public void onError(int e) {
+                        if (!sttOn) {
+                            sttKill();
+                            return;
+                        }
+                        if (e == 7 || e == 6) {
+                            mh.postDelayed(sttGo, 200);
+                            return;
+                        }
+                        if (e == 8) {
+                            sttKill();
+                            mh.postDelayed(sttGo, 500);
+                            return;
+                        }
+                        sttOn = false;
+                        sttKill();
+                        sttJs("window.__stt&&__stt('E'," + e + ")");
+                    }
+                });
+            }
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, c.getPackageName());
+            i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 2500L);
+            i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 2000L);
+            if (!sttLang.isEmpty()) {
+                i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, sttLang);
+            } else if (Build.VERSION.SDK_INT >= 33) {
+                java.util.ArrayList<String> al = new java.util.ArrayList<String>();
+                al.add("ar-EG");
+                al.add("it-IT");
+                al.add("en-US");
+                i.putExtra("android.speech.extra.ENABLE_LANGUAGE_DETECTION", true);
+                i.putExtra("android.speech.extra.LANGUAGE_DETECTION_ALLOWED_LANGUAGES", al);
+            }
+            sr.startListening(i);
+        } catch (Exception e) {
+            sttOn = false;
+            sttJs("window.__stt&&__stt('E','x')");
         }
     }
 

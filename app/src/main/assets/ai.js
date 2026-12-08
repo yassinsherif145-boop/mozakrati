@@ -2,7 +2,7 @@
 (function () {
   if (window.__mzkAI) return;
   window.__mzkAI = 1;
-  var AI_VER = 7, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
+  var AI_VER = 8, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
   function $(i) { return document.getElementById(i); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function stamp(t) { var d = new Date(t || Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
@@ -335,18 +335,19 @@
     return '';
   }
   function applyRows() {
-    var ok = 0, bad = [], i;
+    var ok = 0, bad = [], vf = [], i;
     for (i = 0; i < ROWS.length; i++) {
       var c = $('aiC' + i); if (!c || !c.checked) continue;
       var r = { ty: $('aiT' + i).value, sid: $('aiS' + i).value, title: $('aiN' + i).value.trim(), d: parseDMY($('aiD' + i).value), tp: $('aiP' + i).value.split('\n').map(function (z) { return z.trim(); }).filter(Boolean) };
       if (!r.title) { bad.push('مهمة ' + (i + 1) + ': الاسم فاضي'); continue; }
       if (!r.d) { bad.push('مهمة ' + (i + 1) + ': التاريخ غلط'); continue; }
       if (r.ty === 'hw' && !r.sid) { bad.push('مهمة ' + (i + 1) + ': اختار المادة'); continue; }
-      var er = addOne(r); if (er) bad.push('مهمة ' + (i + 1) + ': ' + er); else { ok++; c.checked = false; }
+      var er = addOne(r); if (er) bad.push('مهمة ' + (i + 1) + ': ' + er); else { ok++; c.checked = false; vf.push(verifyAdd(r)); }
     }
     if (bad.length) { try { toast(bad[0] + (bad.length > 1 ? ' (+' + (bad.length - 1) + ')' : '')); } catch (e) { } if (ok === 0) return; }
-    closeOv('aiPv'); closeOv('aiMain');
-    try { toast('اتضاف ' + ok + (ok === 1 ? ' مهمة ✓' : ' مهام ✓')); } catch (e) { }
+    closeOv('aiPv'); closeOv('aiMain'); sttOff();
+    sysMsg('✅ تأكيد من التطبيق (مش من Gemini):\n' + vf.concat(bad).join('\n'));
+    showVerify(vf, bad);
   }
 
   /* ================= ملخصات من السجل ================= */
@@ -547,6 +548,7 @@
   function gBusyUi() { var a = $('gAct'); if (a) a.disabled = BUSY; }
   function gAct() {
     var a = $('gAct'), t = $('gTx'); if (!a || !t) return;
+    if (STT.on) { a.innerHTML = '<span style="display:inline-flex;width:34px;height:34px;border-radius:50%;background:#d93025;color:#fff;align-items:center;justify-content:center;font-size:16px">■</span>'; return; }
     var has = !!(t.value.trim() || IMG);
     a.innerHTML = has ? '<span style="display:inline-flex;width:34px;height:34px;border-radius:50%;background:#1f1f1f;color:#fff;align-items:center;justify-content:center;font-size:18px">↑</span>' : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1f1f1f" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   }
@@ -647,21 +649,70 @@
     return out.join('\n') || 'مفيش';
   }
   function greet(b) { }
-  var REC = false;
+  /* مايك: تعرف على الكلام على الجهاز نفسه (Android SpeechRecognizer) — لحظي، من غير Gemini */
+  var STTN = { 'ar-EG': 'عربي', 'it-IT': 'Italiano', 'en-US': 'English', '': 'تلقائي' }, STTL = ['ar-EG', 'it-IT', 'en-US', ''];
+  var STT = { on: false, base: '' };
+  function sttLang() { var v = null; try { v = localStorage.getItem('mzk_stt'); } catch (e) { } return v === null ? 'ar-EG' : v; }
+  function sttErr(c) {
+    var m = { nosvc: 'خدمة التعرف على الصوت مش موجودة على الموبايل (محتاج تطبيق Google).', '9': 'وافق على إذن الميكروفون ودوس تاني.', '1': 'التعرف محتاج نت.', '2': 'التعرف محتاج نت.', '3': 'مشكلة في الميكروفون.', '4': 'سيرفر الصوت مش بيرد. جرّب تاني.', '5': 'مشكلة في التعرف. جرّب تاني.', '12': 'اللغة دي مش مدعومة على جهازك.', '13': 'اللغة دي محتاجة تتحمّل من إعدادات جوجل.' };
+    return m[String(c)] || ('التعرف فشل (' + c + ').');
+  }
+  function micUi() { gAct(); var b = $('gLg'); if (b) b.textContent = '🌐 ' + (STTN[sttLang()] || ''); }
+  window.__stt = function (k, v) {
+    var ta = $('gTx');
+    try {
+      if (k === 'P') { if (STT.on && ta) { ta.value = (STT.base ? STT.base + ' ' : '') + v; gGrow(); gAct(); } }
+      else if (k === 'F') { STT.base = ((STT.base ? STT.base + ' ' : '') + v).trim(); if (ta) { ta.value = STT.base; gGrow(); gAct(); } }
+      else if (k === 'E') { STT.on = false; micUi(); setSt(sttErr(v)); }
+    } catch (e) { }
+    lg('stt', k + (k === 'E' ? ' ' + v : ' ' + String(v).length + 'ch'));
+  };
+  function sttOff() { if (!STT.on) return; STT.on = false; try { Android.sttStop(); } catch (e) { } micUi(); }
   function gMic() {
-    if (!window.Android || !Android.recStart) { setSt('المايك محتاج تحديث التطبيق'); return; }
-    if (!REC) {
-      if (!Android.recStart()) { setSt('وافق على إذن الميكروفون ودوس تاني'); return; }
-      REC = true; setSt('🔴 بسجّل… دوس المايك تاني لما تخلص'); return;
-    }
-    REC = false; var d = Android.recStop();
-    if (!d) { setSt('التسجيل فشل. جرّب تاني.'); return; }
-    setSt('⏳ بكتب كلامك…');
-    gem(null, function (e, t) {
-      var ta = $('gTx'); if (!ta) return;
-      if (e) { setSt(errMsg(e)); return; }
-      setSt(''); ta.value += (ta.value ? ' ' : '') + String(t || '').trim(); gAct(); gGrow();
-    }, { json: false, temp: 0, sys: 'Transcribe this audio word for word. Speaker: an Egyptian student at an Italian-language school, speaking Egyptian Arabic mixed with Italian school terms (verifica, compito, interrogazione, funzione esponenziale...) and some English. Write Arabic words in Arabic letters (Egyptian spelling), Italian/English words in Latin letters, never translate. His subjects: ' + JSON.stringify(subjNames().map(function (x) { return x.name; })) + '. If a word is unclear pick the most likely one for study context (exams, homework, dates, subjects). Dates and numbers as digits. The recording may be in a noisy place (metro, street, crowd) with other people talking: transcribe ONLY the main speaker, the one closest to the microphone and loudest; ignore background voices, announcements, music and noise. If there is no clear main speaker output nothing. Do not correct, answer or add anything. Output only the transcript, empty if silent.', contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/aac', data: d } }] }] });
+    if (!window.Android || !Android.sttStart) { setSt('المايك محتاج تحديث التطبيق'); return; }
+    if (STT.on) { sttOff(); setSt(''); return; }
+    var ta = $('gTx'); STT.base = ta ? ta.value.trim() : '';
+    var ok = false; try { ok = Android.sttStart(sttLang()); } catch (e) { lg('ERR', 'sttStart ' + e.message); }
+    if (!ok) { setSt('وافق على إذن الميكروفون ودوس تاني'); return; }
+    STT.on = true; setSt('🎙 اتكلم… الكلام بيتكتب لوحده. دوس ■ لما تخلص', 1); micUi();
+  }
+  /* تأكيد من بيانات التطبيق نفسه (مش من كلام Gemini) */
+  function sysMsg(t) { try { if (CUR) { CUR.m.push({ r: 'a', x: t }); CUR.ts = Date.now(); chSave(); } } catch (e) { } }
+  function verifyAdd(r) {
+    try {
+      var f = null, i, x;
+      for (i = S.items.length - 1; i >= 0; i--) { x = S.items[i]; if (x.type === r.ty && x.due === r.d && String(x.title).indexOf(r.title) === 0) { f = x; break; } }
+      if (!f) return '✗ «' + r.title + '»: مش لاقيها في بيانات التطبيق';
+      var n = (f.subs || []).length;
+      return '✓ «' + f.title + '» (' + (f.type === 'exam' ? 'امتحان' : 'واجب') + ') — الموعد ' + fmtDMY(f.due) + ' — بتظهر من ' + fmtDMY(f.show || f.start || '') + (n ? ' — ' + n + ' جزء' : '');
+    } catch (e) { return '? «' + r.title + '»: مقدرتش أتأكد'; }
+  }
+  function opRef(x) {
+    var p = x.path || [], t = S, i;
+    for (i = 0; i < p.length - 1; i++) t = t[p[i]];
+    var k = p[p.length - 1];
+    return { t: t, k: k, len: Array.isArray(t[k]) ? t[k].length : (Array.isArray(t) ? t.length : -1) };
+  }
+  function preOp(x) { try { return opRef(x); } catch (e) { return null; } }
+  function verifyOp(x, pr) {
+    var nm = x.op + ' ' + (x.path || []).join('.');
+    try {
+      if (!pr) return '? ' + nm + ': مقدرتش أتأكد';
+      var t = pr.t, k = pr.k, v = clean(x.value), ok;
+      if (x.op === 'set') ok = JSON.stringify(t[k]) === JSON.stringify(v);
+      else if (x.op === 'push') ok = Array.isArray(t[k]) && t[k].length === pr.len + 1 && JSON.stringify(t[k][t[k].length - 1]) === JSON.stringify(v);
+      else if (x.op === 'del') ok = Array.isArray(t) ? t.length === pr.len - 1 : t[k] === undefined;
+      else ok = false;
+      return (ok ? '✓ ' : '✗ ') + nm;
+    } catch (e) { return '? ' + nm + ': مقدرتش أتأكد'; }
+  }
+  function showVerify(vf, bad) {
+    closeOv('aiVf');
+    var o = document.createElement('div'); o.id = 'aiVf';
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:100%;max-width:520px;max-height:80%;overflow:auto"><b>التطبيق راجع النتيجة بنفسه:</b><div dir="auto" style="font-size:13.5px;line-height:1.7;margin:8px 0">' + vf.map(E).join('<br>') + (bad.length ? '<br><span style="color:#b3261e">' + bad.map(E).join('<br>') + '</span>' : '') + '</div><button class="go" id="vfOk">تمام</button></div>';
+    document.body.appendChild(o);
+    $('vfOk').onclick = function () { closeOv('aiVf'); };
   }
   var ACTS = '\nEDITING: you may change app DATA only, never code. When the user asks for any add/edit/delete, do it: end your reply with one short line then a block ```actions [..]``` of JSON ops. ' +
     '{"op":"addTasks","items":[{"type":"exam|hw","title":"","subject":"","date":"YYYY-MM-DD","topics":[]}]} adds tasks. ' +
@@ -693,8 +744,8 @@
     $('cfN').onclick = function () { closeOv('aiCf'); };
     $('cfY').onclick = function () {
       var snap = JSON.stringify(S);
-      try { list.forEach(applyOp); save(); draw(); } catch (e) { restore(snap); lg('ERR', 'ai edit: ' + e.message); closeOv('aiCf'); toast('التعديل فشل ومفيش حاجة اتغيرت'); return; }
-      o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px">اتنفّذ ✓<br><button class="ch" id="cfU">تراجع</button> <button class="go" id="cfN">تمام</button></div>';
+      var vl = []; try { list.forEach(function (x) { var pr = preOp(x); applyOp(x); vl.push(verifyOp(x, pr)); }); save(); draw(); sysMsg('✅ تأكيد من التطبيق (مش من Gemini):\n' + vl.join('\n')); } catch (e) { restore(snap); lg('ERR', 'ai edit: ' + e.message); closeOv('aiCf'); toast('التعديل فشل ومفيش حاجة اتغيرت'); return; }
+      o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;max-height:80%;overflow:auto"><b>اتنفّذ — ده اللي التطبيق لقاه فعلًا:</b><div dir="auto" style="font-size:13px;margin:8px 0">' + vl.map(E).join('<br>') + '</div><button class="ch" id="cfU">تراجع</button> <button class="go" id="cfN">تمام</button></div>';
       $('cfN').onclick = function () { closeOv('aiCf'); };
       $('cfU').onclick = function () { restore(snap); closeOv('aiCf'); };
     };
@@ -872,6 +923,7 @@
   }
   function gSend() {
     if (BUSY) return;
+    sttOff();
     var ta = $('gTx'), tx = ta.value.trim();
     if (!tx && !IMG) return;
     if (MODE === 'task') return taskSend(tx);
@@ -918,14 +970,17 @@
       '<div style="margin:2px 12px 12px;background:#fff;border-radius:30px;display:flex;align-items:flex-end;gap:4px;padding:8px 12px;box-shadow:0 1px 5px rgba(0,0,0,.14)"><label style="cursor:pointer;font-size:28px;line-height:34px;padding:0 6px;color:#1f1f1f">+<input type="file" id="gImg" accept="image/*" hidden></label><label style="cursor:pointer;display:flex;align-items:center;height:34px;padding:0 6px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444746" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.2-1.7A1 1 0 0 1 9.7 5h4.6a1 1 0 0 1 .8.4L16.3 7h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg><input type="file" id="gCam" accept="image/*" capture="environment" hidden></label><textarea id="gTx" rows="1"></textarea><button id="gAct" style="' + bt + 'padding:0 2px;min-width:34px;height:34px"></button></div></div>';
     document.body.appendChild(o);
     gModelUi(); gTabs(); gAct(); gRender(false);
-    $('gQ').onclick = function () { closeOv('aiMain'); };
+    $('gQ').onclick = function () { sttOff(); closeOv('aiMain'); };
     $('gNw').onclick = function () { CUR = null; MODE = 'chat'; gTabs(); setSt(''); gRender(false); };
     $('gMenu').onclick = function () { gDrawer(true); };
     $('gRp').onclick = gReport;
     $('gTc').onclick = function () { MODE = 'chat'; gTabs(); gRender(true); };
     $('gTt').onclick = function () { MODE = 'task'; gTabs(); gRender(false); };
-    $('gAct').onclick = function () { var ta = $('gTx'); if (ta.value.trim() || IMG) gSend(); else gMic(); };
-    $('gTx').oninput = function () { gGrow(); gAct(); };
+    $('gAct').onclick = function () { var ta = $('gTx'); if (STT.on) { gMic(); return; } if (ta.value.trim() || IMG) gSend(); else gMic(); };
+    var lgb = document.createElement('button'); lgb.id = 'gLg'; lgb.type = 'button'; lgb.style.cssText = 'border:0;background:#eef2f9;color:#1f1f1f;border-radius:14px;padding:4px 9px;font-size:12px;font-family:inherit;box-shadow:none;margin-bottom:5px'; $('gAct').parentNode.insertBefore(lgb, $('gAct'));
+    lgb.onclick = function () { var c = sttLang(), n = STTL[(STTL.indexOf(c) + 1) % STTL.length]; try { localStorage.setItem('mzk_stt', n); } catch (e) { } if (STT.on) { sttOff(); setSt('اتغيّرت اللغة. دوس المايك تاني.', 1); } micUi(); };
+    micUi();
+    $('gTx').oninput = function () { if (STT.on) STT.base = this.value.trim(); gGrow(); gAct(); };
     $('gIm').onclick = function () { IMG = null; gImUi(); gAct(); };
     $('gMd').onchange = function () {
       var v = this.value;
