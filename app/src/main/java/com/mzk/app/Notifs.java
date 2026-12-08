@@ -310,6 +310,17 @@ public class Notifs {
                     .setChronometerCountDown(fz < 0 && e > System.currentTimeMillis())
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setContentIntent(PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class), FLAGS));
+            android.widget.RemoteViews tv = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_timer);
+            long now = System.currentTimeMillis();
+            boolean down = fz < 0 && e > now;
+            long base = android.os.SystemClock.elapsedRealtime() + (down ? e - now : s - now);
+            tv.setTextViewText(R.id.tm_name, l.isEmpty() ? mt : l);
+            tv.setChronometerCountDown(R.id.tm_time, down);
+            tv.setChronometer(R.id.tm_time, base, null, fz < 0);
+            if (fz >= 0) tv.setTextViewText(R.id.tm_time, OverlayUi.clk(fz));
+            b.setUsesChronometer(false).setShowWhen(false)
+                    .setStyle(new Notification.DecoratedCustomViewStyle())
+                    .setCustomContentView(tv).setCustomBigContentView(tv);
             if ("break".equals(k)) {
                 Intent in = new Intent(c, ActionActivity.class);
                 in.setAction("resumeT");

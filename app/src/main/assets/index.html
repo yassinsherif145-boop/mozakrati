@@ -1113,7 +1113,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=128;
+const APP_VER=129;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1383,11 +1383,11 @@ function sesLDel(id){S.sesLog=(S.sesLog||[]).filter(x=>x.id!==id);save();stDraw(
 function dyD(){S.dy=S.dy||{items:[],hist:[]};S.dy.items=S.dy.items||[];S.dy.hist=S.dy.hist||[];return S.dy}
 function dyOn(){return S.al.dyOn!==false}
 function dyN(){return dyD().items.filter(x=>x.t&&!x.d).length}
-function dyRow(i){const a=dyD().items,r=a[i]||{t:'',d:false};return `<div class="sdR${r.d?' dyX':''}"><input type="checkbox" ${r.d?'checked':''} onchange="dyChk(${i},this.checked)"><input type="text" value="${esc(r.t)}" oninput="dySet(${i},this.value)">${r.t?`<button class="del" onclick="dyDel(${i})" aria-label="مسح">✕</button>`:''}</div>`}
+function dyRow(i){const a=dyD().items,r=a[i]||{t:'',d:false};return `<div class="sdR${r.d?' dyX':''}"><input type="checkbox" ${r.d?'checked':''} onchange="dyChk(${i},this.checked)"><textarea class="ag" rows="1" style="flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;resize:none;overflow:hidden" oninput="dySet(${i},this.value);agr(this)">${esc(r.t)}</textarea>${r.t?`<button class="del" onclick="dyDel(${i})" aria-label="مسح">✕</button>`:''}</div>`}
 function dyOpen(){if(!dyOn()){toast('الحاجات اليومية مقفولة من الإعدادات');return}if($('dyOv'))return;const o=document.createElement('div');o.id='dyOv';o.className='sdO';o.style.zIndex=80;document.body.appendChild(o);dyDraw()}
 function dyClose(){const o=$('dyOv');if(o)o.remove();if(window.__dyAl){window.__dyAl=0;nat('reasoned')}nativeSync()}
 function dyDraw(){const o=$('dyOv');if(!o)return;const n=dyD().items.length+3;let r='';for(let i=0;i<n;i++)r+=dyRow(i);
- o.innerHTML=`<div class="row" style="justify-content:space-between"><button class="ch" onclick="dyClose()">✕ إغلاق</button></div><h2>📝 الحاجات اليومية</h2><div id="dyRows">${r}</div>`}
+ o.innerHTML=`<div class="row" style="justify-content:space-between"><button class="ch" onclick="dyClose()">✕ إغلاق</button></div><h2>📝 <input type="text" value="${esc(S.al.dyName||'الحاجات اليومية')}" oninput="S.al.dyName=this.value;save()" style="border:0;background:transparent;color:inherit;font:inherit;width:80%"></h2><div id="dyRows">${r}</div>`}
 function dySet(i,v){const a=dyD().items;while(a.length<=i)a.push({t:'',d:false});a[i].t=v;if(v&&!a[i].id)a[i].id='d'+Date.now()+'_'+i;while(a.length&&!a[a.length-1].t)a.pop();save();
  const c=$('dyRows');if(c&&c.children.length-1-i<2){const d=document.createElement('div');d.innerHTML=dyRow(c.children.length);c.appendChild(d.firstChild)}}
 function dyDel(i){const a=dyD().items;if(i>=a.length)return;a.splice(i,1);save();dyDraw()}
@@ -1699,15 +1699,8 @@ function trUpd(){const o=$('trOv');if(!o)return;if(!S.run&&!S.brk){trClose();ret
 function trLoop(){try{trTick();trSweep();sesCheck();const b=S.brk;if(b&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)){b.al=1;save();ringOn(true);trOpen();trDraw()}
  const r=S.run;if(r){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
  trUpd()}catch(e){}}
-function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding:70px 20px 20px;pointer-events:none';
- v.innerHTML='<div style="pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.4);background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">خلصت المهمة؟ ولا عايز وقت زيادة (هتحل تحدي)</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button><button class="ch" id="txOk">تم</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div><div class="row" style="justify-content:center;margin-top:8px"><input type="number" id="txN" min="1" max="240" inputmode="numeric" placeholder="دقايق" style="width:90px"><button class="ch" onclick="trExt(+$(\'txN\').value)">زوّد</button></div></div>';
- document.body.appendChild(v);$('txF').onclick=()=>{v.remove();ringOn(false);tmStop()};$('txOk').onclick=()=>{v.remove();ringOn(false)}}
-function tendRoute(){const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(!r||!o){nat('reasoned');return}o.alr=1;save();trOpen();
- const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding:70px 20px 20px';
- v.innerHTML='<div style="box-shadow:0 6px 24px rgba(0,0,0,.4);background:var(--sf);color:var(--tx);border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:center"><div style="font-size:20px;font-weight:800;margin-bottom:6px">الوقت التقديري خلص ⏰</div><div class="tg" style="margin-bottom:12px">لمسة واحدة وبيسكت</div><div class="row" style="justify-content:center"><button class="go" id="txF">خلصت</button><button class="ch" id="txOk">تم</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="ch" onclick="trExt(5)">+5 د</button><button class="ch" onclick="trExt(10)">+10 د</button><button class="ch" onclick="trExt(15)">+15 د</button></div></div>';
- document.body.appendChild(v);
- const q=()=>nat('reason');document.addEventListener('touchstart',q,{once:true,passive:true});document.addEventListener('click',q,{once:true});
- $('txF').onclick=()=>{v.remove();nat('reason');tmStop();setTimeout(()=>nat('reasoned'),400)};$('txOk').onclick=()=>{v.remove();nat('reasoned')}}
+function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:97;text-align:center';v.innerHTML='<button class="go" id="txOk" style="font-size:22px;padding:14px 44px">تمام ✓</button>';document.body.appendChild(v);$('txOk').onclick=()=>{v.remove();ringOn(false);nat('reasoned')}}
+function tendRoute(){const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(!r||!o){nat('reasoned');return}o.alr=1;save();trOpen();if($('txOv'))return;const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:97;text-align:center';v.innerHTML='<button class="go" id="txOk" style="font-size:22px;padding:14px 44px">تمام ✓</button>';document.body.appendChild(v);$('txOk').onclick=()=>{v.remove();ringOn(false);nat('reasoned')}}
 function trExt(m){m=Math.round(m);if(!(m>0)||m>99999){toast('اكتب دقايق صح');return}ringOn(false);nat('reasoned');const v=$('txOv');if(v)v.remove();const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}save();tmSync();draw();trDraw()}
 /* وقت متبقي */
 function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=nm;if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}

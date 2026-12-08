@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:layoutDirection="rtl">
+    <TextView android:id="@+id/tm_name" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:maxLines="2" android:ellipsize="end" android:textSize="13sp"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" />
+    <Chronometer android:id="@+id/tm_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+        android:textSize="34sp" android:textStyle="bold" />
+</LinearLayout>
