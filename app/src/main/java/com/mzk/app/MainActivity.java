@@ -22,6 +22,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     WebView wv;
     ValueCallback<Uri[]> chooser;
+    java.io.File camFile;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -66,6 +67,24 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (chooser != null) chooser.onReceiveValue(null);
                 chooser = cb;
+                camFile = null;
+                if (p.isCaptureEnabled()) {
+                    try {
+                        java.io.File d = new java.io.File(getCacheDir(), "apk");
+                        d.mkdirs();
+                        camFile = new java.io.File(d, "cam.jpg");
+                        camFile.delete();
+                        Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", camFile);
+                        Intent c = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        c.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u);
+                        c.setClipData(android.content.ClipData.newRawUri("", u));
+                        c.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(c, 8);
+                        return true;
+                    } catch (Exception e) {
+                        camFile = null;
+                    }
+                }
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
@@ -208,6 +227,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == 8) {
+            if (chooser != null) {
+                Uri[] r = null;
+                if (res == RESULT_OK && camFile != null && camFile.length() > 0)
+                    r = new Uri[]{androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fp", camFile)};
+                chooser.onReceiveValue(r);
+                chooser = null;
+            }
+            return;
+        }
         if (req == 9) {
             if (res == RESULT_OK && data != null && data.getData() != null && pendText != null) {
                 try {

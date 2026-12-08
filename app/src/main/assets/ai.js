@@ -1,8 +1,8 @@
-/* مذاكرتي — إضافات: سجل التطبيق + المساعد الذكي (Gemini). ملف منفصل بيتحقن من MainActivity بعد تحميل الصفحة. ES5 عمداً (WebView قديم). */
+/* مذاكرتي — إضافات: سجل التطبيق + المساعد الذكي (Gemini) + ملخصات من السجل. ملف منفصل بيتحقن من MainActivity بعد تحميل الصفحة. ES5 عمداً (WebView قديم). */
 (function () {
   if (window.__mzkAI) return;
   window.__mzkAI = 1;
-  var AI_VER = 1, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff';
+  var AI_VER = 5, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
   function $(i) { return document.getElementById(i); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function stamp(t) { var d = new Date(t || Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
@@ -21,19 +21,57 @@
       localStorage.setItem(LK, s);
     } catch (e) { }
   }
+
+  /* أرشيف يومي مضغوط (بيعيش سنة) — بيتبني من نفس السجل، للملخصات الأسبوعية/الشهرية/السنوية */
+  var DY = {}, dt = null;
+  try { DY = JSON.parse(localStorage.getItem(DK) || '{}') || {}; } catch (e) { DY = {}; }
+  var FL = { toggle: 'علّم مهمة', delItem: 'مسح مهمة', addSub: 'أضاف جزء', togSub: 'علّم جزء', addKid: 'أضاف مهمة صغيرة', togKid: 'علّم مهمة صغيرة', addItem: 'أضاف مهمة', eiSave: 'عدّل مهمة', eiDel: 'مسح مهمة من التعديل', tmStart: 'بدأ عدّاد', tmPause: 'وقف عدّاد مؤقت', tmResume: 'كمّل عدّاد', tmStop: 'ضغط إيقاف العدّاد', tmFin: 'خلّص جزء بالعدّاد', brkTog: 'استراحة', trPlant: 'زرع شجرة', sweep: 'راجع المتأخر', showAlarm: 'المنبه رن', alStart: 'قال ابتديت شغل', alLater: 'أجّل المنبه', rsSave: 'كتب سبب', pendSave: 'كتب سبب متأخر', weeklyScreen: 'فتح السجل الأسبوعي', wkFin: 'خلّص السجل الأسبوعي', restoreMiss: 'استرجع متأخر', redoDone: 'رجّع مهمة' };
+  var IMP = { tmFin: 1, tmStop: 1, rsSave: 1, pendSave: 1, wkFin: 1, addItem: 1, eiSave: 1, eiDel: 1, delItem: 1, restoreMiss: 1, redoDone: 1, trPlant: 1, alStart: 1 };
+  function dayFlush() {
+    dt = null;
+    try {
+      var ks = Object.keys(DY).sort();
+      while (ks.length > 400) delete DY[ks.shift()];
+      var s = JSON.stringify(DY);
+      while (s.length > 900000 && ks.length > 30) { delete DY[ks.shift()]; s = JSON.stringify(DY); }
+      localStorage.setItem(DK, s);
+    } catch (e) { }
+  }
+  function dayRec(ty, msg, n) {
+    try {
+      var k = iso(new Date(n)), d = DY[k];
+      if (!d) d = DY[k] = { f: {}, e: [], x: 0, a: n, z: n };
+      d.z = n;
+      var hm = pad(new Date(n).getHours()) + ':' + pad(new Date(n).getMinutes());
+      if (ty === 'fn') {
+        var nm = msg.split('(')[0];
+        if (FL[nm]) d.f[nm] = (d.f[nm] || 0) + 1;
+        if (IMP[nm] && d.e.length < 25) d.e.push(hm + ' ' + msg.slice(0, 90));
+      } else if (ty === 'ai' && (msg.indexOf('added') === 0 || msg.indexOf('summary') === 0)) {
+        if (d.e.length < 25) d.e.push(hm + ' مساعد: ' + msg.slice(0, 90));
+      } else if (ty === 'ERR') {
+        d.x++; if (d.e.length < 40) d.e.push(hm + ' خطأ: ' + msg.slice(0, 90));
+      } else if (ty === 'tl' || ty === 'brl') {
+        if (d.e.length < 40) d.e.push(hm + (ty === 'tl' ? ' سجل وقت: ' : ' سجل استراحة: ') + msg.slice(0, 200));
+      }
+      if (!dt) dt = setTimeout(dayFlush, 3000);
+    } catch (e) { }
+  }
+
   function lg(ty, msg) {
     try {
       if (localStorage.getItem(OK) === '1') return;
       msg = String(msg); if (msg.length > 300) msg = msg.slice(0, 300) + '…';
       var n = Date.now(), l = LG[LG.length - 1];
+      dayRec(ty, msg, n);
       if (l && l[1] === ty && l[2] === msg && n - l[4] < 60000) { l[3]++; l[4] = n; }
       else LG.push([n, ty, msg, 1, n]);
       if (LG.length > 1500) LG.splice(0, 200);
       if (!ft) ft = setTimeout(flush, 1500);
     } catch (e) { }
   }
-  window.addEventListener('pagehide', flush);
-  document.addEventListener('visibilitychange', function () { lg('app', document.hidden ? 'hidden' : 'visible'); if (document.hidden) flush(); });
+  window.addEventListener('pagehide', function () { flush(); dayFlush(); });
+  document.addEventListener('visibilitychange', function () { lg('app', document.hidden ? 'hidden' : 'visible'); if (document.hidden) { flush(); dayFlush(); } });
   function dig() {
     var o = [];
     try { o.push('ver' + APP_VER); } catch (e) { }
@@ -79,6 +117,17 @@
   }, true);
 
   var FN = ['toggle', 'delItem', 'addSub', 'setSub', 'togSub', 'addKid', 'togKid', 'delKid', 'delSub', 'setType', 'addItem', 'editItem', 'eiSave', 'eiDel', 'exAddDay', 'exDelDay', 'exSetDue', 'tmStart', 'tmPause', 'tmPauseSilent', 'brkTog', 'tmEndBreak', 'tmStop', 'tmStopDo', 'tmResume', 'tmFin', 'trPlant', 'sweep', 'showAlarm', 'alStart', 'alLater', 'closeAlarm', 'reasonScreen', 'rsSave', 'pendScreen', 'pendSave', 'pendGo', 'pendLater', 'weeklyScreen', 'wkFin', 'wkLater', 'expo', 'impo', 'updApply', 'restoreMiss', 'redoDone', 'rmTog', 'wSet', 'nativeSync', 'patEval', 'ntToggle', 'wrSet', 'ppDel', 'wrDel', 'delTl', 'delBrl', 'apxEdit', 'forOpen', 'notifPayload', 'route', 'enterTest', 'exitTest'];
+  var lastSnap = {};
+  function snap(arr, tag) {
+    try {
+      var a = S[arr]; if (!a || !a.length) return;
+      var x = a[a.length - 1], ids = {};
+      try { S.subjects.forEach(function (s) { ids[s.id] = s.name; }); } catch (e) { }
+      var s = JSON.stringify(x, function (k, v) { return (typeof v === 'string' && ids[v]) ? ids[v] : v; });
+      if (!s || lastSnap[tag] === s) return;
+      lastSnap[tag] = s; lg(tag, s.slice(0, 200));
+    } catch (e) { }
+  }
   function wrap(n) {
     var f = window[n];
     if (typeof f !== 'function' || f.__w) return;
@@ -86,6 +135,8 @@
       lg('fn', n + '(' + ar(arguments) + ')');
       try {
         var r = f.apply(this, arguments);
+        if (n === 'tmFin') snap('tlog', 'tl');
+        if (n === 'tmEndBreak') snap('brl', 'brl');
         if (n === 'notifPayload') { try { lg('notif', 'tasks:' + (r && r.tasks ? r.tasks.length : '?') + (r && r.hush ? ' hush' : '') + (r && r.rest ? ' rest' : '')); } catch (e) { } }
         return r;
       } catch (e) { lg('ERR', n + ': ' + (e && e.message) + ' | ' + dig()); throw e; }
@@ -131,12 +182,13 @@
     flush(); closeOv('aiLg');
     var o = document.createElement('div'); o.id = 'aiLg';
     o.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
-    o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:14px;padding:12px;width:100%;max-width:520px"><div style="font-weight:800;margin-bottom:6px">سجل التطبيق (' + LG.length + ' سطر)</div><textarea id="aiLgT" readonly rows="15" style="width:100%;font-size:11px;direction:ltr"></textarea><div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="go" id="aiLgC1">نسخ آخر 150</button><button class="ch" id="aiLgC2">نسخ الكل</button><button class="ch" id="aiLgX" style="color:var(--rd)">مسح</button><button class="ch" id="aiLgQ">قفل</button></div></div>';
+    o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:14px;padding:12px;width:100%;max-width:520px"><div style="font-weight:800;margin-bottom:6px">سجل التطبيق (' + LG.length + ' سطر)</div><textarea id="aiLgT" readonly rows="15" style="width:100%;font-size:11px;direction:ltr"></textarea><div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="go" id="aiLgC1">نسخ آخر 150</button><button class="ch" id="aiLgC2">نسخ الكل</button><button class="ch" id="aiLgS">💾 حفظ كملف</button><button class="ch" id="aiLgX" style="color:var(--rd)">مسح</button><button class="ch" id="aiLgQ">قفل</button></div></div>';
     document.body.appendChild(o);
     var ta = $('aiLgT'); ta.value = logText(150);
     function cp(n) { ta.value = logText(n); ta.select(); try { document.execCommand('copy'); } catch (e) { } try { toast('اتنسخ'); } catch (e) { } }
     $('aiLgC1').onclick = function () { cp(150); };
     $('aiLgC2').onclick = function () { cp(0); };
+    $('aiLgS').onclick = function () { try { Android.saveText('mzk-log-' + iso(new Date()) + '.txt', logText(0) + '\n\n=== أرشيف يومي ===\n' + JSON.stringify(DY)); } catch (e) { try { toast('الحفظ مش متاح'); } catch (x) { } } };
     $('aiLgX').onclick = function () { LG = []; flush(); ta.value = ''; try { toast('اتمسح'); } catch (e) { } };
     $('aiLgQ').onclick = function () { closeOv('aiLg'); };
   }
@@ -170,14 +222,19 @@
       'Rules: NEVER invent tasks, dates or topics that are not in the input. If a date is missing, leave "date" empty and explain in "unclear". "topics" = the chapters/lessons/exercises mentioned for that task, in the original wording, one per element. "title" is short (kind + subject, e.g. "Verifica Italiano"). "note" = anything else useful from the input, or "".\n' +
       'Reply ONLY with JSON: {"items":[{"type":"exam|hw","title":"","subject":"","date":"YYYY-MM-DD","topics":[],"note":""}],"unclear":""}. If the input has no tasks return {"items":[],"unclear":"reason in Arabic"}. Write "unclear" and "note" in Egyptian Arabic.';
   }
-  function gem(parts, cb) {
+  /* o = {sys, json:false, contents, model} ; cb(err, text, modelUsed) */
+  function gem(parts, cb, o) {
     var key = ''; try { key = localStorage.getItem(KK) || ''; } catch (e) { }
     if (!key) return cb({ nokey: 1 });
-    var models = [(localStorage.getItem(MK) || 'gemini-2.5-flash'), 'gemini-2.5-flash-lite'], i = 0;
+    var pick = (o && o.model) || localStorage.getItem(MK) || 'gemini-2.5-flash';
+    var models = [pick]; if (pick !== 'gemini-2.5-flash-lite') models.push('gemini-2.5-flash-lite');
+    var i = 0, sp = (o && o.sys) ? o.sys : sysPrompt(), gc = { temperature: 0.2 };
+    if (!o || o.json !== false) gc.responseMimeType = 'application/json';
+    var cont = (o && o.contents) ? o.contents : [{ role: 'user', parts: parts }];
     (function go() {
       var m = models[i], url = 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
-      var body = JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt() }] }, contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } });
-      var ctl = null, to = null; try { ctl = new AbortController(); to = setTimeout(function () { ctl.abort(); }, 50000); } catch (e) { }
+      var body = JSON.stringify({ systemInstruction: { parts: [{ text: sp }] }, contents: cont, generationConfig: gc });
+      var ctl = null, to = null; try { ctl = new AbortController(); to = setTimeout(function () { ctl.abort(); }, 60000); } catch (e) { }
       lg('ai', 'gemini ' + m + ' req ' + body.length + ' chars');
       var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }; if (ctl) opt.signal = ctl.signal;
       fetch(url, opt).then(function (r) { clearTimeout(to); return r.text().then(function (t) { return { s: r.status, t: t }; }); }).then(function (r) {
@@ -185,7 +242,7 @@
         if ((r.s === 429 || r.s === 503 || r.s === 404) && i < models.length - 1) { i++; return go(); }
         if (r.s !== 200) { var em = ''; try { em = JSON.parse(r.t).error.message; } catch (e) { } lg('ERR', 'gemini ' + r.s + ' ' + String(em).slice(0, 140)); return cb({ status: r.s, msg: em }); }
         var tx = ''; try { tx = JSON.parse(r.t).candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { }
-        cb(null, tx);
+        cb(null, tx, m);
       }).catch(function (e) { clearTimeout(to); lg('ERR', 'gemini net: ' + (e && e.message)); cb({ net: 1, msg: String(e && e.message) }); });
     })();
   }
@@ -193,7 +250,7 @@
     if (e.nokey) return 'حط مفتاح Gemini الأول.';
     if (e.net) return 'مفيش اتصال بالنت (أو الطلب اتأخر). جرّب تاني.';
     if (e.status === 400 || e.status === 403) return 'المفتاح مش مقبول. تأكد إنه منسوخ صح.';
-    if (e.status === 429) return 'خلصت الكوتة المجانية دلوقتي. استنى شوية وجرّب تاني.';
+    if (e.status === 429) { if (/limit:\s*0/i.test(String(e.msg || ''))) return 'الموديل ده مش متاح في الخطة المجانية. اختار موديل تاني من فوق.'; return 'خلصت الكوتة المجانية دلوقتي. استنى شوية وجرّب تاني.'; }
     return 'حصلت مشكلة (' + (e.status || '؟') + '). السجل اتسجّل فيه التفاصيل.';
   }
   function parseJson(tx) {
@@ -281,6 +338,68 @@
     try { toast('اتضاف ' + ok + (ok === 1 ? ' مهمة ✓' : ' مهام ✓')); } catch (e) { }
   }
 
+  /* ================= ملخصات من السجل ================= */
+  /* بيجمّع الأرشيف اليومي لفترة. أكتر من 62 يوم = تجميع شهري (عشان الحجم). */
+  function digest(days, full) {
+    var ks = Object.keys(DY).sort(), t = today(), f = new Date(t.getTime()); f.setDate(f.getDate() - (days - 1));
+    var from = iso(f), to = iso(t), first = ks[0] || '', use = [], i, k, d, nm, o = [];
+    for (i = 0; i < ks.length; i++) if (ks[i] >= from && ks[i] <= to) use.push(ks[i]);
+    o.push('تغطية السجل: أول يوم مسجّل ' + (first || 'مفيش') + ' | الفترة المطلوبة ' + from + ' لحد ' + to + ' | أيام فيها سجل: ' + use.length + ' من ' + days);
+    if (days > 62) {
+      var M = {}, mk;
+      for (i = 0; i < use.length; i++) {
+        k = use[i]; d = DY[k]; mk = k.slice(0, 7); if (!M[mk]) M[mk] = { n: 0, x: 0, f: {} };
+        M[mk].n++; M[mk].x += d.x || 0;
+        for (nm in d.f) M[mk].f[nm] = (M[mk].f[nm] || 0) + d.f[nm];
+      }
+      Object.keys(M).sort().forEach(function (m) {
+        var p = [], q; for (q in M[m].f) p.push((FL[q] || q) + '×' + M[m].f[q]);
+        o.push(m + ' (فتح التطبيق ' + M[m].n + ' يوم): ' + (p.join('، ') || 'مفيش أحداث') + (M[m].x ? ' | أخطاء:' + M[m].x : ''));
+      });
+      return o.join('\n');
+    }
+    for (i = 0; i < use.length; i++) {
+      k = use[i]; d = DY[k];
+      var p = [], q; for (q in d.f) p.push((FL[q] || q) + '×' + d.f[q]);
+      var dn = ''; try { dn = DAYS[new Date(k + 'T12:00:00').getDay()]; } catch (e) { }
+      o.push(k + ' (' + dn + '): ' + (p.join('، ') || 'مفيش أحداث مهمة') + (d.x ? ' | أخطاء:' + d.x : ''));
+      if (full) for (var j = 0; j < d.e.length; j++) o.push('   ' + d.e[j]);
+    }
+    return o.join('\n');
+  }
+  function sumSys(dg) {
+    return 'You answer questions about ONE student\'s activity in his study app, using ONLY the activity-log digest below. Never guess, never invent numbers, tasks, dates or reasons.\n' +
+      'The log records only: button taps, adding/ticking/deleting tasks and parts, timer start/pause/stop/finish, breaks, trees planted, alarms (rang / later / started), written reasons, the weekly review, assistant additions, and errors. Lines starting with "سجل وقت" or "سجل استراحة" are RAW records copied from the time log of the app (field names unknown to you): report only the fields whose meaning is obvious (subject names, dates, clear labels); for numbers whose unit or meaning is unclear say so instead of guessing. The log does NOT record text of notes or phone-app usage minutes, and time records exist only for sessions finished after this feature was installed.\n' +
+      'If the digest does not contain the answer: start with "معنديش فكرة", then say in one short line WHY (e.g. no log for that period, the log began on a later date, or that kind of event is not recorded) and what must be added to the app\'s logging to know it.\n' +
+      'Reply in short, organised Egyptian Arabic plain text (short lines, no markdown tables, no ** marks). When asked for a summary: group by day or by week, state counts exactly as in the digest, and mention days with no log as "مفيش سجل".\n' +
+      'Today is ' + iso(today()) + ' (' + DAYS[today().getDay()] + ').\n--- DIGEST ---\n' + dg;
+  }
+  function aiSum() {
+    closeOv('aiSum');
+    var o = document.createElement('div'); o.id = 'aiSum';
+    o.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+    o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:100%;max-width:520px;max-height:92vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">📊 ملخص من السجل</b><button class="ch" id="smQ">قفل</button></div>' +
+      '<div style="font-size:12px;opacity:.75;margin:6px 0">بيتعمل من سجل التطبيق بس. اللي مش مسجّل بيقولك إنه معندوش فكرة.</div>' +
+      '<input type="text" id="smQs" style="width:100%" placeholder="سؤال (اختياري) — فاضي = ملخص عام">' +
+      '<div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap"><button class="go" id="smW">آخر أسبوع</button><button class="ch" id="smM">آخر شهر</button><button class="ch" id="smY">آخر سنة</button></div>' +
+      '<div id="smOut" style="font-size:14px;margin-top:6px;white-space:pre-wrap;line-height:1.7"></div></div>';
+    document.body.appendChild(o);
+    $('smQ').onclick = function () { closeOv('aiSum'); };
+    function run(days) {
+      var q = $('smQs').value.trim(), out = $('smOut'), dg = digest(days, true);
+      if (dg.length > 70000) dg = digest(days, false);
+      out.textContent = '⏳ بجمع السجل…';
+      lg('ai', 'summary ' + days + 'd' + (q ? ' q' : ''));
+      gem([{ text: q || 'لخّصلي اللي حصل في الفترة دي بتنظيم.' }], function (e, t) {
+        if (e) { out.textContent = errMsg(e); return; }
+        out.textContent = String(t || '').trim() || 'الرد فاضي. جرّب تاني.';
+      }, { sys: sumSys(dg), json: false });
+    }
+    $('smW').onclick = function () { run(7); };
+    $('smM').onclick = function () { run(30); };
+    $('smY').onclick = function () { run(365); };
+  }
+
   /* ================= شاشة المساعد ================= */
   var IMG = null;
   function shrink(file, cb) {
@@ -300,36 +419,281 @@
     r.readAsDataURL(file);
   }
   function hasKey() { try { return !!localStorage.getItem(KK); } catch (e) { return false; } }
-  function aiOpen() {
-    closeOv('aiMain'); IMG = null;
-    var o = document.createElement('div'); o.id = 'aiMain';
-    o.style.cssText = 'position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px';
-    o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:100%;max-width:520px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">✨ المساعد</b><button class="ch" id="aiQ">قفل</button></div>' +
-      (hasKey() ? '' : '<div style="font-size:13px;margin:8px 0;background:rgba(245,158,11,.15);border-radius:8px;padding:8px">محتاج مفتاح Gemini (مجاني) من aistudio.google.com/apikey<br><input type="text" id="aiK" placeholder="الصق المفتاح هنا" style="width:100%;direction:ltr;margin-top:6px"><button class="go" id="aiKs" style="margin-top:6px">حفظ المفتاح</button></div>') +
-      '<div style="font-size:13px;opacity:.8;margin:6px 0">اكتب أو اتكلم (ميكروفون الكيبورد) أو صوّر: امتحانات وواجبات بتواريخها وأجزائها، حتى لو ملخبطة.</div>' +
-      '<textarea id="aiTx" rows="6" style="width:100%" placeholder="مثال: عندي verifica ايطالي يوم 9/12 فيها الدرس 3 و 4 و 5..."></textarea>' +
-      '<div class="row" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><label class="ch" style="cursor:pointer">📷 صورة<input type="file" id="aiImg" accept="image/*" hidden></label><span id="aiImS" style="font-size:12px;opacity:.8"></span><button class="go" id="aiGo" style="margin-right:auto">ابعت</button></div>' +
-      '<div id="aiSt" style="font-size:13px;margin-top:8px;min-height:18px"></div></div>';
-    document.body.appendChild(o);
-    $('aiQ').onclick = function () { closeOv('aiMain'); };
-    if ($('aiKs')) $('aiKs').onclick = function () { var v = $('aiK').value.trim(); if (!v) return; try { localStorage.setItem(KK, v); } catch (e) { } lg('ai', 'key saved'); aiOpen(); };
-    $('aiImg').onchange = function () {
-      var f = this.files && this.files[0]; if (!f) return;
-      $('aiImS').textContent = 'بجهّز الصورة…';
-      shrink(f, function (e, b64) { if (e) { IMG = null; $('aiImS').textContent = 'الصورة مش مقروءة'; return; } IMG = b64; $('aiImS').textContent = '✓ صورة جاهزة'; });
+  /* ================= المحادثة (شكل Gemini) ================= */
+  var CK = 'mzk_aichats', MLK = 'mzk_gmodels', CHATS = [], CUR = null, MODE = 'chat', BUSY = false;
+  try { CHATS = JSON.parse(localStorage.getItem(CK) || '[]') || []; } catch (e) { CHATS = []; }
+  function chSave() {
+    try {
+      while (CHATS.length > 30) CHATS.pop();
+      var s = JSON.stringify(CHATS);
+      while (s.length > 400000 && CHATS.length > 1) { CHATS.pop(); s = JSON.stringify(CHATS); }
+      localStorage.setItem(CK, s);
+    } catch (e) { }
+  }
+  function star(n) { return '<svg width="' + n + '" height="' + n + '" viewBox="0 0 24 24"><defs><linearGradient id="gsg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1ba1e3"/><stop offset=".35" stop-color="#4285f4"/><stop offset=".65" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs><path fill="url(#gsg)" d="M12 0C12.6 6.6 17.4 11.4 24 12C17.4 12.6 12.6 17.4 12 24C11.4 17.4 6.6 12.6 0 12C6.6 11.4 11.4 6.6 12 0Z"/></svg>'; }
+  function md(t) {
+    var s = E(t);
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code style="background:#e8eaed;border-radius:4px;padding:0 3px">$1</code>');
+    s = s.replace(/^[ \t]*[*\-] /gm, '\u2022 ');
+    return s.replace(/\n/g, '<br>');
+  }
+  function jsn(v, cap) {
+    var ids = {}; try { S.subjects.forEach(function (s) { ids[s.id] = s.name; }); } catch (e) { }
+    try {
+      var s = JSON.stringify(v, function (k, x) { return (typeof x === 'string' && ids[x]) ? ids[x] : x; });
+      if (s === undefined) return 'null';
+      return s.length > cap ? s.slice(0, cap) + '…(مقطوع)' : s;
+    } catch (e) { return '?'; }
+  }
+  function errLines(n) {
+    var o = [];
+    for (var i = 0; i < LG.length; i++) if (LG[i][1] === 'ERR') o.push(stamp(LG[i][0]) + ' ' + LG[i][2] + (LG[i][3] > 1 ? ' ×' + LG[i][3] : ''));
+    return o.slice(-n).join('\n') || '(مفيش أخطاء مسجلة)';
+  }
+  function appCtx() {
+    var o = [];
+    function g(k) { try { return S[k]; } catch (e) { return null; } }
+    function sl(k, n) { var a = g(k); return (a && a.slice) ? a.slice(-n) : a; }
+    o.push('TODAY: ' + iso(today()) + ' (' + DAYS[today().getDay()] + ')');
+    try { o.push('APP_VER: ' + APP_VER); } catch (e) { }
+    o.push('SUBJECTS: ' + jsn(g('subjects'), 3000));
+    o.push('ITEMS (exams/homework; type hw|exam, due = date, done, subs = parts): ' + jsn(g('items'), 30000));
+    o.push('TIMETABLE (raw): ' + jsn(g('tt'), 6000));
+    o.push('TIME_LOG (raw, last 150): ' + jsn(sl('tlog', 150), 12000));
+    o.push('BREAK_LOG (raw, last 80): ' + jsn(sl('brl', 80), 5000));
+    o.push('MISSED (raw, last 80): ' + jsn(sl('miss', 80), 6000));
+    o.push('WEEKLY_REASONS (raw): ' + jsn(g('wrs'), 5000));
+    o.push('WEEKLY_DONE (raw): ' + jsn(g('wkd'), 2000));
+    o.push('RUNNING_NOW (timer/break/pause): ' + jsn({ run: g('run'), brk: g('brk'), pz: g('pz') }, 1500));
+    try { if (window.Android && Android.usageData) { var u = Android.usageData(); o.push('PHONE_APP_USAGE (raw from phone; unit unclear unless obvious): ' + String(u).slice(0, 8000)); } } catch (e) { }
+    o.push('TRACKED_APPS_SETTINGS (raw): ' + jsn(g('watch'), 2000));
+    o.push('ACTIVITY_LAST_30_DAYS:\n' + digest(30, true).slice(0, 25000));
+    o.push('ACTIVITY_LAST_365_DAYS_BY_MONTH:\n' + digest(365, false).slice(0, 8000));
+    o.push('RECENT_ERRORS:\n' + errLines(30));
+    o.push('RECENT_LOG_LINES:\n' + logText(60));
+    var r = o.join('\n\n'); return r.length > 110000 ? r.slice(0, 110000) : r;
+  }
+  function chatSys() {
+    return 'You are the built-in assistant of ONE student\'s study app "مذاكرتي". You are READ-ONLY.\n' +
+      'STRICT RULES:\n' +
+      '1. Answer ONLY from the APP DATA below (tasks, subjects, timetable, time/break logs, missed items, weekly reasons, activity digest, recent errors, recent log lines). Never invent or guess tasks, dates, numbers, reasons or causes. Never use outside knowledge for facts about him.\n' +
+      '2. If the data does not contain the answer, begin with "معنديش فكرة", then one short line saying WHY (not recorded / no log for that period / the log starts later) and what would have to be recorded to know it.\n' +
+      '3. Questions unrelated to the app (general knowledge, homework help): reply "ده برا البرنامج — بجاوب من بيانات البرنامج بس."\n' +
+      '4. You cannot add, edit or delete anything. If he asks to add tasks, tell him to use the "مهمة" tab next to the chat tab.\n' +
+      '5. Problems/bugs: look at RECENT_ERRORS and RECENT_LOG_LINES, state exactly what is there (quote the lines), and say plainly if nothing is recorded. Never present a guessed cause as fact; mark any hypothesis with "احتمال". Tell him to press the 🛠 button at the top to copy the full report for the developer.\n' +
+      '6. Raw JSON fields: interpret only the obvious ones; if a number\'s unit or meaning is unclear, say so.\n' +
+      'STYLE: short Egyptian Arabic, plain text, short lines, no tables, no headings, ** only around key words.\n' +
+      '=== APP DATA ===\n' + appCtx();
+  }
+  function buildReport(desc) {
+    flush();
+    var o = ['=== تقرير مشكلة — مذاكرتي ===', 'الوقت: ' + stamp(), 'الوصف: ' + (desc || '(مفيش وصف)'), 'الحالة: ' + dig() + ' | ai' + AI_VER];
+    try { o.push('UA: ' + navigator.userAgent); } catch (e) { }
+    try { if (window.Android && Android.apkVer) o.push('APK ' + Android.apkVer()); } catch (e) { }
+    o.push('--- آخر الأخطاء ---'); o.push(errLines(30));
+    try { o.push('--- حالة جارية ---'); o.push(jsn({ run: S.run, brk: S.brk, pz: S.pz }, 1500)); } catch (e) { }
+    o.push('--- ملخص آخر 3 أيام ---'); o.push(digest(3, true));
+    o.push('--- آخر 200 سطر سجل ---'); o.push(logText(200));
+    return o.join('\n');
+  }
+  function getModels() {
+    var d = [{ id: 'gemini-2.5-flash', n: '2.5 Flash' }, { id: 'gemini-2.5-flash-lite', n: '2.5 Flash-Lite' }, { id: 'gemini-2.5-pro', n: '2.5 Pro' }];
+    try { var l = JSON.parse(localStorage.getItem(MLK) || 'null'); if (l && l.length) d = l; } catch (e) { }
+    var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', f = false, i;
+    for (i = 0; i < d.length; i++) if (d[i].id === cur) f = true;
+    if (!f) d.unshift({ id: cur, n: cur });
+    return d;
+  }
+  function fetchModels(cb) {
+    var key = ''; try { key = localStorage.getItem(KK) || ''; } catch (e) { }
+    if (!key) return cb(0);
+    fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key)).then(function (r) { return r.json(); }).then(function (j) {
+      var a = (j.models || []).filter(function (m) {
+        var n = m.name || '';
+        return /^models\/gemini/.test(n) && (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && !/embed|tts|image|live|audio|robotics|computer|aqa|learnlm|vision/.test(n);
+      }).map(function (m) { return { id: m.name.replace('models/', ''), n: String(m.displayName || m.name).replace(/^Gemini\s*/i, '') }; });
+      if (a.length) { try { localStorage.setItem(MLK, JSON.stringify(a)); } catch (e) { } }
+      lg('ai', 'models ' + a.length); cb(a.length);
+    }).catch(function (e) { lg('ERR', 'models: ' + (e && e.message)); cb(0); });
+  }
+  function gCss() {
+    if ($('gCss')) return;
+    var s = document.createElement('style'); s.id = 'gCss';
+    s.textContent = '@keyframes gsp{from{transform:rotate(0)}to{transform:rotate(360deg)}}#gTx::placeholder{color:#80868b}#gTx{border:0;outline:0;background:transparent;resize:none;font-size:16px;font-family:inherit;color:#1f1f1f;padding:6px 4px;min-height:24px;max-height:110px;flex:1;width:100%;box-shadow:none}';
+    document.head.appendChild(s);
+  }
+  function setSt(t, info) { var s = $('gSt'); if (s) { s.textContent = t; s.style.color = info ? '#5f6368' : '#b3261e'; } }
+  function gGrow() { var t = $('gTx'); if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 110) + 'px'; }
+  function gImUi() { var d = $('gIm'); if (!d) return; d.style.display = IMG ? 'block' : 'none'; d.textContent = IMG ? '🖼 صورة جاهزة — دوس هنا للإلغاء ✕' : ''; }
+  function gBusyUi() { var a = $('gAct'); if (a) a.disabled = BUSY; }
+  function gAct() {
+    var a = $('gAct'), t = $('gTx'); if (!a || !t) return;
+    var has = !!(t.value.trim() || IMG);
+    a.innerHTML = has ? '<span style="display:inline-flex;width:34px;height:34px;border-radius:50%;background:#1f1f1f;color:#fff;align-items:center;justify-content:center;font-size:18px">↑</span>' : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1f1f1f" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  }
+  function gTabs() {
+    var c = $('gTc'), t = $('gTt'); if (!c) return;
+    var base = 'border:0;border-radius:18px;padding:7px 18px;font-size:14px;font-family:inherit;';
+    var on = base + 'background:#fff;color:#1f1f1f;box-shadow:0 1px 3px rgba(0,0,0,.15)', off = base + 'background:transparent;color:#444;box-shadow:none';
+    c.style.cssText = MODE === 'chat' ? on : off; t.style.cssText = MODE === 'task' ? on : off;
+    var ta = $('gTx'); if (ta) ta.placeholder = MODE === 'chat' ? 'اسأل Gemini' : 'اكتب مهامك (ملخبطة عادي)';
+  }
+  function gModelUi() {
+    var s = $('gMd'); if (!s) return;
+    var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', l = getModels(), h = '', i;
+    for (i = 0; i < l.length; i++) h += '<option value="' + E(l[i].id) + '"' + (l[i].id === cur ? ' selected' : '') + '>Gemini ' + E(l[i].n) + '</option>';
+    h += '<option value="__r">↻ تحديث القائمة…</option>';
+    s.innerHTML = h;
+  }
+  function gCopy(txt) {
+    var t = document.createElement('textarea'); t.value = txt; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) { } t.remove();
+    try { toast('اتنسخ'); } catch (e) { }
+  }
+  function gRender(sc) {
+    var b = $('gBody'); if (!b) return;
+    var m = CUR ? CUR.m : [], h = '', i;
+    if (MODE === 'task' || (!m.length && !BUSY)) {
+      h = '<div style="min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px">' + star(54) +
+        '<div style="font-size:26px;margin-top:14px;color:#1f1f1f">' + (MODE === 'chat' ? 'من أين نبدأ؟' : 'اكتب أو صوّر مهامك') + '</div>' +
+        '<div style="font-size:12.5px;color:#5f6368;margin-top:8px;line-height:1.7">' + (MODE === 'chat' ? 'بجاوب من بيانات البرنامج وسجله بس. مبألفش ومبعدّلش حاجة.' : 'هرتّبها وأعرضها عليك الأول. مفيش حاجة بتتضاف غير بموافقتك.') + '</div>' +
+        (hasKey() ? '' : '<div style="margin-top:14px;background:rgba(245,158,11,.15);border-radius:12px;padding:8px;font-size:13px;width:100%;text-align:right">محتاج مفتاح Gemini (مجاني) من aistudio.google.com/apikey<br><input type="text" id="gK" placeholder="الصق المفتاح هنا" style="width:100%;direction:ltr;margin-top:6px"><button class="go" id="gKs" style="margin-top:6px">حفظ المفتاح</button></div>') + '</div>';
+    } else {
+      for (i = 0; i < m.length; i++) {
+        var x = m[i];
+        if (x.r === 'u') h += '<div style="display:flex;margin:12px 0"><div style="background:#e3eaf5;border-radius:20px;padding:9px 14px;max-width:86%;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word">' + E(x.x) + (x.i ? ' 🖼' : '') + '</div></div>';
+        else if (x.r === 'e') h += '<div style="color:#b3261e;font-size:13.5px;margin:10px 0">⚠ ' + E(x.x) + '</div>';
+        else h += '<div style="margin:14px 0">' + star(18) + '<div style="font-size:15px;line-height:1.85;margin-top:4px;word-break:break-word">' + md(x.x) + '</div>' + (x.n ? '<div style="font-size:11px;color:#80868b">اتجاوب بـ ' + E(x.n) + '</div>' : '') + '<span class="gCp" data-i="' + i + '" style="font-size:12px;color:#5f6368;cursor:pointer;display:inline-block;padding:2px 0">⧉ نسخ</span></div>';
+      }
+      if (BUSY) h += '<div style="margin:14px 0;display:flex;align-items:center;gap:8px;color:#5f6368;font-size:14px"><span style="display:inline-block;animation:gsp 1.4s linear infinite">' + star(20) + '</span> بفكّر…</div>';
+    }
+    b.innerHTML = h;
+    b.onclick = function (e) {
+      var t = e.target;
+      if (t && t.className && String(t.className).indexOf('gCp') >= 0 && CUR) { var k = +t.getAttribute('data-i'); if (CUR.m[k]) gCopy(CUR.m[k].x); }
     };
-    $('aiGo').onclick = function () {
-      var tx = $('aiTx').value.trim();
-      if (!tx && !IMG) { $('aiSt').textContent = 'اكتب حاجة أو صوّر.'; return; }
-      var parts = [{ text: tx || '(اقرأ الصورة المرفقة)' }]; if (IMG) parts.push({ inlineData: { mimeType: 'image/jpeg', data: IMG } });
-      var b = $('aiGo'); b.disabled = true; $('aiSt').textContent = '⏳ بفهم كلامك…';
-      gem(parts, function (e, t) {
-        b.disabled = false;
-        if (e) { $('aiSt').textContent = errMsg(e); return; }
-        var js = parseJson(t);
-        if (!js) { lg('ERR', 'ai parse failed'); $('aiSt').textContent = 'الرد مش مفهوم. جرّب تاني.'; return; }
-        $('aiSt').textContent = ''; openPreview(js);
-      });
+    if ($('gKs')) $('gKs').onclick = function () { var v = $('gK').value.trim(); if (!v) return; try { localStorage.setItem(KK, v); } catch (e) { } lg('ai', 'key saved'); gRender(false); };
+    if (sc) b.scrollTop = b.scrollHeight;
+  }
+  function gDrawer(open) {
+    var d = $('gDr'); if (d) d.remove();
+    if (!open) return;
+    var card = $('gCard'); if (!card) return;
+    d = document.createElement('div'); d.id = 'gDr'; d.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;background:rgba(0,0,0,.25)';
+    var h = '<div style="position:absolute;top:0;bottom:0;right:0;width:80%;background:#f0f4f9;padding:12px;overflow:auto"><button class="gNew" style="border:0;background:#dde5f2;border-radius:20px;padding:9px 16px;font-size:14px;font-family:inherit;color:#1f1f1f">✎ محادثة جديدة</button><div style="font-size:13px;color:#5f6368;margin:14px 4px 6px">المحادثات</div>', i;
+    if (!CHATS.length) h += '<div style="font-size:13px;color:#80868b;padding:8px 4px">مفيش محادثات لسه</div>';
+    for (i = 0; i < CHATS.length; i++) h += '<div class="gCh" data-id="' + E(CHATS[i].id) + '" style="display:flex;align-items:center;padding:10px 8px;border-radius:12px;cursor:pointer;background:' + (CUR && CUR.id === CHATS[i].id ? '#dde5f2' : 'transparent') + '"><span class="gCh" data-id="' + E(CHATS[i].id) + '" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;font-size:14px">' + E(CHATS[i].t || 'محادثة') + '</span><span class="gDel" data-id="' + E(CHATS[i].id) + '" style="padding:0 6px;color:#b3261e">✕</span></div>';
+    h += '</div>'; d.innerHTML = h; card.appendChild(d);
+    function up(t, c) { while (t && t !== d) { if (t.className && String(t.className).indexOf(c) >= 0) return t; t = t.parentNode; } return null; }
+    d.onclick = function (e) {
+      var t = e.target, el;
+      if (t === d) return gDrawer(false);
+      if ((el = up(t, 'gNew'))) { CUR = null; MODE = 'chat'; gDrawer(false); gTabs(); gRender(false); return; }
+      if ((el = up(t, 'gDel'))) {
+        var id = el.getAttribute('data-id'); CHATS = CHATS.filter(function (c) { return c.id !== id; }); if (CUR && CUR.id === id) CUR = null; chSave(); gDrawer(true); gRender(false); return;
+      }
+      if ((el = up(t, 'gCh'))) {
+        var id2 = el.getAttribute('data-id'), f = null, q; for (q = 0; q < CHATS.length; q++) if (CHATS[q].id === id2) f = CHATS[q];
+        if (f) { CUR = f; MODE = 'chat'; gDrawer(false); gTabs(); gRender(true); }
+      }
+    };
+  }
+  function gReport() {
+    closeOv('aiRp');
+    var last = ''; try { if (CUR) for (var i = CUR.m.length - 1; i >= 0; i--) if (CUR.m[i].r === 'u') { last = CUR.m[i].x; break; } } catch (e) { }
+    var o = document.createElement('div'); o.id = 'aiRp';
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+    o.innerHTML = '<div style="background:#fff;color:#1f1f1f;border-radius:20px;padding:14px;width:100%;max-width:520px;max-height:92vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">🛠 تقرير مشكلة للمطوّر</b><button class="ch" id="rpQ">قفل</button></div><div style="font-size:12px;color:#5f6368;margin:6px 0">اكتب المشكلة بجملة، وبعدين انسخ التقرير وابعته في الشات. فيه آخر الأخطاء والسجل والحالة (من غير مفتاحك).</div><textarea id="rpD" rows="2" style="width:100%" placeholder="المشكلة (مثال: العدّاد وقف لوحده)"></textarea><textarea id="rpT" readonly rows="10" style="width:100%;margin-top:6px;font-size:11px;direction:ltr"></textarea><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="go" id="rpC">نسخ التقرير</button><button class="ch" id="rpS">💾 حفظ كملف</button></div></div>';
+    document.body.appendChild(o);
+    var d = $('rpD'), t = $('rpT'); d.value = last; t.value = buildReport(last);
+    d.oninput = function () { t.value = buildReport(d.value); };
+    $('rpQ').onclick = function () { closeOv('aiRp'); };
+    $('rpC').onclick = function () { gCopy(t.value); };
+    $('rpS').onclick = function () { try { Android.saveText('mzk-report-' + iso(new Date()) + '.txt', t.value); } catch (e) { try { toast('الحفظ مش متاح'); } catch (x) { } } };
+  }
+  function gMic() {
+    var ta = $('gTx');
+    try {
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SR) {
+        var r = new SR(); r.lang = 'ar-EG'; r.interimResults = false;
+        r.onresult = function (ev) { try { ta.value += (ta.value ? ' ' : '') + ev.results[0][0].transcript; gAct(); gGrow(); } catch (e) { } };
+        r.onerror = function () { ta.focus(); try { toast('استخدم ميكروفون الكيبورد'); } catch (e) { } };
+        r.start(); lg('ai', 'mic start'); return;
+      }
+    } catch (e) { }
+    ta.focus(); try { toast('استخدم ميكروفون الكيبورد'); } catch (e) { }
+  }
+  function taskSend(tx) {
+    var parts = [{ text: tx || '(اقرأ الصورة المرفقة)' }]; if (IMG) parts.push({ inlineData: { mimeType: 'image/jpeg', data: IMG } });
+    BUSY = true; setSt('⏳ بفهم كلامك…', 1); gBusyUi();
+    gem(parts, function (e, t) {
+      BUSY = false; gBusyUi();
+      if (e) { setSt(errMsg(e)); return; }
+      var js = parseJson(t);
+      if (!js) { lg('ERR', 'ai parse failed'); setSt('الرد مش مفهوم. جرّب تاني.'); return; }
+      setSt(''); var ta = $('gTx'); if (ta) { ta.value = ''; gGrow(); } IMG = null; gImUi(); gAct(); openPreview(js);
+    });
+  }
+  function gSend() {
+    if (BUSY) return;
+    var ta = $('gTx'), tx = ta.value.trim();
+    if (!tx && !IMG) return;
+    if (MODE === 'task') return taskSend(tx);
+    setSt('');
+    if (!CUR) { CUR = { id: 'c' + Date.now(), t: '', ts: Date.now(), m: [] }; CHATS.unshift(CUR); }
+    if (!CUR.t) CUR.t = (tx || 'صورة').slice(0, 40);
+    var img = IMG; CUR.m.push({ r: 'u', x: tx || '(صورة)', i: img ? 1 : 0 }); CUR.ts = Date.now();
+    IMG = null; ta.value = ''; gGrow(); gImUi(); gAct(); chSave();
+    BUSY = true; gBusyUi(); gRender(true);
+    var con = [], k, mm = CUR.m.filter(function (z) { return z.r === 'u' || z.r === 'a'; }).slice(-13);
+    while (mm.length && mm[0].r !== 'u') mm.shift();
+    for (k = 0; k < mm.length; k++) {
+      var pt = [{ text: mm[k].x }];
+      if (k === mm.length - 1 && img) pt.push({ inlineData: { mimeType: 'image/jpeg', data: img } });
+      con.push({ role: mm[k].r === 'u' ? 'user' : 'model', parts: pt });
+    }
+    var cur = CUR, pick = localStorage.getItem(MK) || 'gemini-2.5-flash';
+    lg('ai', 'chat q ' + tx.length + ' chars');
+    gem(null, function (e, t, used) {
+      BUSY = false; gBusyUi();
+      if (e) cur.m.push({ r: 'e', x: errMsg(e) });
+      else { var a = { r: 'a', x: String(t || '').trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
+      chSave(); if (CUR === cur) gRender(true);
+    }, { sys: chatSys(), json: false, contents: con });
+  }
+  function aiOpen() {
+    closeOv('aiMain'); IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
+    var o = document.createElement('div'); o.id = 'aiMain';
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:98;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px';
+    var bt = 'border:0;background:none;font-family:inherit;color:#1f1f1f;box-shadow:none;';
+    o.innerHTML = '<div id="gCard" style="position:relative;width:100%;max-width:520px;height:58vh;min-height:430px;max-height:660px;border-radius:28px;background:linear-gradient(180deg,#fbfcfe 0%,#f3f7fd 55%,#d9e7fa 100%);color:#1f1f1f;display:flex;flex-direction:column;overflow:hidden;font-family:inherit">' +
+      '<div style="display:flex;align-items:center;gap:4px;padding:10px 12px 4px"><button id="gMenu" style="' + bt + 'font-size:24px;padding:2px 6px">☰</button><select id="gMd" style="border:0;background:transparent;font-size:15px;font-weight:600;color:#1f1f1f;max-width:48%;min-width:0;box-shadow:none;text-overflow:ellipsis"></select><span style="flex:1"></span><button id="gRp" style="' + bt + 'font-size:19px;padding:2px 3px">🛠</button><button id="gNw" style="' + bt + 'font-size:21px;padding:2px 3px">✎</button><button id="gQ" style="' + bt + 'font-size:21px;padding:2px 3px">✕</button></div>' +
+      '<div id="gBody" style="flex:1;overflow:auto;padding:4px 16px"></div>' +
+      '<div id="gSt" style="font-size:12.5px;padding:0 18px"></div>' +
+      '<div id="gIm" style="display:none;margin:0 16px 4px;font-size:12px;color:#1f1f1f;cursor:pointer"></div>' +
+      '<div style="display:flex;justify-content:center;gap:8px;padding:4px 0"><button id="gTc">دردشة</button><button id="gTt">مهمة</button></div>' +
+      '<div style="margin:2px 12px 12px;background:#fff;border-radius:30px;display:flex;align-items:flex-end;gap:4px;padding:8px 12px;box-shadow:0 1px 5px rgba(0,0,0,.14)"><label style="cursor:pointer;font-size:28px;line-height:34px;padding:0 6px;color:#1f1f1f">+<input type="file" id="gImg" accept="image/*" hidden></label><label style="cursor:pointer;font-size:22px;line-height:34px;padding:0 4px">📷<input type="file" id="gCam" accept="image/*" capture="environment" hidden></label><textarea id="gTx" rows="1"></textarea><button id="gAct" style="' + bt + 'padding:0 2px;min-width:34px;height:34px"></button></div></div>';
+    document.body.appendChild(o);
+    gModelUi(); gTabs(); gAct(); gRender(false);
+    $('gQ').onclick = function () { closeOv('aiMain'); };
+    $('gNw').onclick = function () { CUR = null; MODE = 'chat'; gTabs(); setSt(''); gRender(false); };
+    $('gMenu').onclick = function () { gDrawer(true); };
+    $('gRp').onclick = gReport;
+    $('gTc').onclick = function () { MODE = 'chat'; gTabs(); gRender(true); };
+    $('gTt').onclick = function () { MODE = 'task'; gTabs(); gRender(false); };
+    $('gAct').onclick = function () { var ta = $('gTx'); if (ta.value.trim() || IMG) gSend(); else gMic(); };
+    $('gTx').oninput = function () { gGrow(); gAct(); };
+    $('gIm').onclick = function () { IMG = null; gImUi(); gAct(); };
+    $('gMd').onchange = function () {
+      var v = this.value;
+      if (v === '__r') { setSt('بحدّث القائمة…', 1); fetchModels(function (n) { gModelUi(); setSt(n ? 'اتحدّثت (' + n + ' موديل). مش كلهم مجاني؛ لو واحد مش مجاني هيقولك.' : 'مقدرتش أحدّث القائمة (المفتاح أو النت).', n ? 1 : 0); }); return; }
+      try { localStorage.setItem(MK, v); } catch (e) { } lg('ai', 'model ' + v); setSt('');
+    };
+    $('gCam').onchange = $('gImg').onchange = function () {
+      var inp = this, f = inp.files && inp.files[0]; if (!f) return;
+      setSt('بجهّز الصورة…', 1);
+      shrink(f, function (e, b64) { inp.value = ''; if (e) { IMG = null; setSt('الصورة مش مقروءة'); return; } IMG = b64; setSt(''); gImUi(); gAct(); });
     };
   }
 
@@ -346,7 +710,7 @@
     d.innerHTML = '<b>✨ المساعد (Gemini)</b><div class="sd" style="font-size:12px;opacity:.75;margin:4px 0">المفتاح بيتخزن على جهازك بس. اللي بتكتبه للمساعد بيتبعت لجوجل.</div>' +
       '<div class="row" style="gap:6px"><input type="text" id="aiK2" placeholder="' + (hasKey() ? 'المفتاح محفوظ ✓ (الصق جديد للتغيير)' : 'الصق مفتاح Gemini') + '" style="flex:1;direction:ltr"><button class="ch" id="aiK2s">حفظ</button></div>' +
       '<div class="row" style="gap:6px;margin-top:6px"><input type="text" id="aiM2" value="' + E(localStorage.getItem(MK) || 'gemini-2.5-flash') + '" style="flex:1;direction:ltr"><button class="ch" id="aiM2s">الموديل</button></div>' +
-      '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="ch" id="aiL1">📋 سجل التطبيق</button><button class="ch" id="aiL2">' + (off ? 'تشغيل السجل' : 'إيقاف السجل') + '</button></div>';
+      '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="ch" id="aiL1">📋 سجل التطبيق</button><button class="ch" id="aiL3">📊 ملخص من السجل</button><button class="ch" id="aiL2">' + (off ? 'تشغيل السجل' : 'إيقاف السجل') + '</button></div>';
     return d;
   }
   function hookSettings() {
@@ -362,6 +726,7 @@
             $('aiK2s').onclick = function () { var v = $('aiK2').value.trim(); if (!v) return; localStorage.setItem(KK, v); lg('ai', 'key saved'); try { toast('اتحفظ'); } catch (e) { } $('aiK2').value = ''; $('aiK2').placeholder = 'المفتاح محفوظ ✓'; };
             $('aiM2s').onclick = function () { var v = $('aiM2').value.trim(); localStorage.setItem(MK, v || 'gemini-2.5-flash'); try { toast('اتحفظ'); } catch (e) { } };
             $('aiL1').onclick = logOpen;
+            $('aiL3').onclick = aiSum;
             $('aiL2').onclick = function () { var off = localStorage.getItem(OK) === '1'; localStorage.setItem(OK, off ? '0' : '1'); this.textContent = off ? 'إيقاف السجل' : 'تشغيل السجل'; };
           }
         }
@@ -371,5 +736,5 @@
     w.__ai = 1; window.stDraw = w;
   }
   try { fab(); hookSettings(); } catch (e) { lg('ERR', 'ai init: ' + (e && e.message)); }
-  window.__mzkAIopen = aiOpen; window.__mzkLog = logOpen;
+  window.__mzkAIopen = aiOpen; window.__mzkLog = logOpen; window.__mzkSum = aiSum; window.__mzkCtx = appCtx; window.__mzkReport = buildReport;
 })();
