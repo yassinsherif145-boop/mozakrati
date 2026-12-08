@@ -2,7 +2,7 @@
 (function () {
   if (window.__mzkAI) return;
   window.__mzkAI = 1;
-  var AI_VER = 5, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
+  var AI_VER = 6, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
   function $(i) { return document.getElementById(i); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function stamp(t) { var d = new Date(t || Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
@@ -553,6 +553,150 @@
   function gRender(sc) {
     var b = $('gBody'); if (!b) return;
     var m = CUR ? CUR.m : [], h = '', i;
+    if (!m.length && !BUSY) { b.innerHTML = ''; return; }
+    if (MODE === 'task' || (!m.length && !BUSY)) {
+      h = '<div style="min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px">' + star(54) +
+        '<div style="font-size:26px;margin-top:14px;color:#1f1f1f">' + (MODE === 'chat' ? 'من أين نبدأ؟' : 'اكتب أو صوّر مهامك') + '</div>' +
+        '<div style="font-size:12.5px;color:#5f6368;margin-top:8px;line-height:1.7">' + (MODE === 'chat' ? 'بجاوب من بيانات البرنامج وسجله بس. مبألفش ومبعدّلش حاجة.' : 'هرتّبها وأعرضها عليك الأول. مفيش حاجة بتتضاف غير بموافقتك.') + '</div>' +
+        (hasKey() ? '' : '<div style="margin-top:14px;background:rgba(245,158,11,.15);border-radius:12px;padding:8px;font-size:13px;width:100%;text-align:right">محتاج مفتاح Gemini (مجاني) من aistudio.google.com/apikey<br><input type="text" id="gK" placeholder="الصق المفتاح هنا" style="width:100%;direction:ltr;margin-top:6px"><button class="go" id="gKs" style="margin-top:6px">حفظ المفتاح</button></div>') + '</div>';
+    } else {
+      for (i = 0; i < m.length; i++) {
+        var x = m[i];
+        if (x.r === 'u') h += '<div style="display:flex;margin:12px 0"><div style="background:#e3eaf5;border-radius:20px;padding:9px 14px;max-width:86%;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word">' + E(x.x) + (x.i ? ' 🖼' : '') + '</div></div>';
+        else if (x.r === 'e') h += '<div style="color:#b3261e;font-size:13.5px;margin:10px 0">⚠ ' + E(x.x) + '</div>';
+        else h += '<div style="margin:14px 0">' + star(18) + '<div style="font-size:15px;line-height:1.85;margin-top:4px;word-break:break-word">' + md(x.x) + '</div>' + (x.n ? '<div style="font-size:11px;color:#80868b">اتجاوب بـ ' + E(x.n) + '</div>' : '') + '<span class="gCp" data-i="' + i + '" style="font-size:12px;color:#5f6368;cursor:pointer;display:inline-block;padding:2px 0">⧉ نسخ</span></div>';
+      }
+      if (BUSY) h += '<div style="margin:14px 0;display:flex;align-items:center;gap:8px;color:#5f6368;font-size:14px"><span style="display:inline-block;animation:gsp 1.4s linear infinite">' + star(20) + '</span> بفكّر…</div>';
+    }
+    b.innerHTML = h;
+    b.onclick = function (e) {
+      var t = e.target;
+      if (t && t.className && String(t.className).indexOf('gCp') >= 0 && CUR) { var k = +t.getAttribute('data-i'); if (CUR.m[k]) gCopy(CUR.m[k].x); }
+    };
+    if ($('gKs')) $('gKs').onclick = function () { var v = $('gK').value.trim(); if (!v) return; try { localStorage.setItem(KK, v); } catch (e) { } lg('ai', 'key saved'); gRender(false); };
+    if (sc) b.scrollTop = b.scrollHeight;
+  }
+  function gDrawer(open) {
+    var d = $('gDr'); if (d) d.remove();
+    if (!open) return;
+    var card = $('gCard'); if (!card) return;
+    d = document.createElement('div'); d.id = 'gDr'; d.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;background:rgba(0,0,0,.25)';
+    var h = '<div style="position:absolute;top:0;bottom:0;right:0;width:80%;background:#f0f4f9;padding:12px;overflow:auto"><button class="gNew" style="border:0;background:#dde5f2;border-radius:20px;padding:9px 16px;font-size:14px;font-family:inherit;color:#1f1f1f">✎ محادثة جديدة</button><div style="font-size:13px;color:#5f6368;margin:14px 4px 6px">المحادثات</div>', i;
+    if (!CHATS.length) h += '<div style="font-size:13px;color:#80868b;padding:8px 4px">مفيش محادثات لسه</div>';
+    for (i = 0; i < CHATS.length; i++) h += '<div class="gCh" data-id="' + E(CHATS[i].id) + '" style="display:flex;align-items:center;padding:10px 8px;border-radius:12px;cursor:pointer;background:' + (CUR && CUR.id === CHATS[i].id ? '#dde5f2' : 'transparent') + '"><span class="gCh" data-id="' + E(CHATS[i].id) + '" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;font-size:14px">' + E(CHATS[i].t || 'محادثة') + '</span><span class="gDel" data-id="' + E(CHATS[i].id) + '" style="padding:0 6px;color:#b3261e">✕</span></div>';
+    h += '</div>'; d.innerHTML = h; card.appendChild(d);
+    function up(t, c) { while (t && t !== d) { if (t.className && String(t.className).indexOf(c) >= 0) return t; t = t.parentNode; } return null; }
+    d.onclick = function (e) {
+      var t = e.target, el;
+      if (t === d) return gDrawer(false);
+      if ((el = up(t, 'gNew'))) { CUR = null; MODE = 'chat'; gDrawer(false); gTabs(); gRender(false); return; }
+      if ((el = up(t, 'gDel'))) {
+        var id = el.getAttribute('data-id'); CHATS = CHATS.filter(function (c) { return c.id !== id; }); if (CUR && CUR.id === id) CUR = null; chSave(); gDrawer(true); gRender(false); return;
+      }
+      if ((el = up(t, 'gCh'))) {
+        var id2 = el.getAttribute('data-id'), f = null, q; for (q = 0; q < CHATS.length; q++) if (CHATS[q].id === id2) f = CHATS[q];
+        if (f) { CUR = f; MODE = 'chat'; gDrawer(false); gTabs(); gRender(true); }
+      }
+    };
+  }
+  function gReport() {
+    closeOv('aiRp');
+    var last = ''; try { if (CUR) for (var i = CUR.m.length - 1; i >= 0; i--) if (CUR.m[i].r === 'u') { last = CUR.m[i].x; break; } } catch (e) { }
+    var o = document.createElement('div'); o.id = 'aiRp';
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+    o.innerHTML = '<div style="background:#fff;color:#1f1f1f;border-radius:20px;padding:14px;width:100%;max-width:520px;max-height:92vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">🛠 تقرير مشكلة للمطوّر</b><button class="ch" id="rpQ">قفل</button></div><div style="font-size:12px;color:#5f6368;margin:6px 0">اكتب المشكلة بجملة، وبعدين انسخ التقرير وابعته في الشات. فيه آخر الأخطاء والسجل والحالة (من غير مفتاحك).</div><textarea id="rpD" rows="2" style="width:100%" placeholder="المشكلة (مثال: العدّاد وقف لوحده)"></textarea><textarea id="rpT" readonly rows="10" style="width:100%;margin-top:6px;font-size:11px;direction:ltr"></textarea><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="go" id="rpC">نسخ التقرير</button><button class="ch" id="rpS">💾 حفظ كملف</button></div></div>';
+    document.body.appendChild(o);
+    var d = $('rpD'), t = $('rpT'); d.value = last; t.value = buildReport(last);
+    d.oninput = function () { t.value = buildReport(d.value); };
+    $('rpQ').onclick = function () { closeOv('aiRp'); };
+    $('rpC').onclick = function () { gCopy(t.value); };
+    $('rpS').onclick = function () { try { Android.saveText('mzk-report-' + iso(new Date()) + '.txt', t.value); } catch (e) { try { toast('الحفظ مش متاح'); } catch (x) { } } };
+  }
+  var REC = false;
+  function gMic() {
+    if (!window.Android || !Android.recStart) { setSt('المايك محتاج تحديث التطبيق'); return; }
+    if (!REC) {
+      if (!Android.recStart()) { setSt('وافق على إذن الميكروفون ودوس تاني'); return; }
+      REC = true; setSt('🔴 بسجّل… دوس المايك تاني لما تخلص'); return;
+    }
+    REC = false; var d = Android.recStop();
+    if (!d) { setSt('التسجيل فشل. جرّب تاني.'); return; }
+    setSt('⏳ بكتب كلامك…');
+    gem(null, function (e, t) {
+      var ta = $('gTx'); if (!ta) return;
+      if (e) { setSt(errMsg(e)); return; }
+      setSt(''); ta.value += (ta.value ? ' ' : '') + String(t || '').trim(); gAct(); gGrow();
+    }, { json: false, sys: 'Transcribe the audio exactly as spoken. The speaker uses Egyptian Arabic mixed with Italian and English words. Keep Egyptian dialect; write Italian/English words in Latin letters. Output only the transcript, empty if silent.', contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/aac', data: d } }] }] });
+  }
+  var ACTS = '\nEDITING (overrides any earlier read-only statement): you may change app DATA only, never code. Only when the user asks, end your reply with a block ```actions [..]``` of JSON ops. ' +
+    '{"op":"addTasks","items":[{"type":"exam|hw","title":"","subject":"","date":"YYYY-MM-DD","topics":[]}]} adds tasks. ' +
+    '{"op":"set"|"push"|"del","path":["tt"|"subjects"|"items"|"dy"|"al", key or index, ...],"value":..} edits data; follow the exact structure of the raw data. Several del on one list: highest index first. Never say it is done: the user must confirm first.';
+  function clean(v) {
+    if (typeof v === 'string') return v.replace(/[<>"`\\]/g, '');
+    if (v && typeof v === 'object') { var o = Array.isArray(v) ? [] : {}; Object.keys(v).forEach(function (k) { if (!/^(__proto__|constructor|prototype)$/.test(k)) o[k] = clean(v[k]); }); return o; }
+    return v;
+  }
+  function applyOp(x) {
+    var p = x.path || [], t = S, i;
+    if (['tt', 'subjects', 'items', 'dy', 'al'].indexOf(p[0]) < 0 || p.length < 2 && x.op !== 'push') throw new Error('path');
+    for (i = 0; i < p.length; i++) if (/^(__proto__|constructor|prototype)$/.test(p[i])) throw new Error('key');
+    for (i = 0; i < p.length - 1; i++) { t = t[p[i]]; if (!t || typeof t !== 'object') throw new Error('missing ' + p[i]); }
+    var k = p[p.length - 1], v = clean(x.value);
+    if (x.op === 'push') { if (!Array.isArray(t[k])) throw new Error('not list'); t[k].push(v); }
+    else if (x.op === 'del') { if (Array.isArray(t)) t.splice(+k, 1); else delete t[k]; }
+    else if (x.op === 'set') { if (t[k] != null && (typeof t[k] !== typeof v || Array.isArray(t[k]) !== Array.isArray(v))) throw new Error('type'); t[k] = v; }
+    else throw new Error('op');
+  }
+  function restore(snap) { var o = JSON.parse(snap); ['tt', 'subjects', 'items', 'dy', 'al'].forEach(function (k) { S[k] = o[k]; }); save(); draw(); }
+  function confirmActs(list) {
+    closeOv('aiCf');
+    var o = document.createElement('div'); o.id = 'aiCf';
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:100%;max-height:80%;overflow:auto"><b>أنفّذ التعديل ده؟</b><div dir="ltr" style="font-size:12px;white-space:pre-wrap;word-break:break-word;margin:8px 0">' +
+      E(list.map(function (x) { return x.op + ' ' + (x.path || []).join('.') + ' ' + (x.value === undefined ? '' : JSON.stringify(x.value)); }).join('\n')) + '</div><button class="go" id="cfY">نفّذ</button> <button class="ch" id="cfN">إلغاء</button></div>';
+    document.body.appendChild(o);
+    $('cfN').onclick = function () { closeOv('aiCf'); };
+    $('cfY').onclick = function () {
+      var snap = JSON.stringify(S);
+      try { list.forEach(applyOp); save(); draw(); } catch (e) { restore(snap); lg('ERR', 'ai edit: ' + e.message); closeOv('aiCf'); toast('التعديل فشل ومفيش حاجة اتغيرت'); return; }
+      o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px">اتنفّذ ✓<br><button class="ch" id="cfU">تراجع</button> <button class="go" id="cfN">تمام</button></div>';
+      $('cfN').onclick = function () { closeOv('aiCf'); };
+      $('cfU').onclick = function () { restore(snap); closeOv('aiCf'); };
+    };
+  }
+  function aiActs(t) {
+    var m = /```actions\s*([\s\S]*?)```/.exec(t); if (!m) return t;
+    try {
+      var l = JSON.parse(m[1]), add = l.filter(function (x) { return x.op === 'addTasks'; }), ed = l.filter(function (x) { return x.op !== 'addTasks'; });
+      if (add.length) openPreview({ items: clean(add[0].items) });
+      if (ed.length) confirmActs(ed);
+    } catch (e) { lg('ERR', 'ai actions: ' + e.message); }
+    return t.replace(m[0], '') || 'راجع التعديل ووافق عليه.';
+  }
+
+  function gTabs() {
+    var c = $('gTc'), t = $('gTt'); if (!c) return;
+    var base = 'border:0;border-radius:18px;padding:7px 18px;font-size:14px;font-family:inherit;';
+    var on = base + 'background:#fff;color:#1f1f1f;box-shadow:0 1px 3px rgba(0,0,0,.15)', off = base + 'background:transparent;color:#444;box-shadow:none';
+    c.style.cssText = MODE === 'chat' ? on : off; t.style.cssText = MODE === 'task' ? on : off;
+    var ta = $('gTx'); if (ta) ta.placeholder = MODE === 'chat' ? 'اسأل Gemini' : 'اكتب مهامك (ملخبطة عادي)';
+  }
+  function gModelUi() {
+    var s = $('gMd'); if (!s) return;
+    var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', l = getModels(), h = '', i;
+    for (i = 0; i < l.length; i++) h += '<option value="' + E(l[i].id) + '"' + (l[i].id === cur ? ' selected' : '') + '>Gemini ' + E(l[i].n) + '</option>';
+    h += '<option value="__r">↻ تحديث القائمة…</option>';
+    s.innerHTML = h;
+  }
+  function gCopy(txt) {
+    var t = document.createElement('textarea'); t.value = txt; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) { } t.remove();
+    try { toast('اتنسخ'); } catch (e) { }
+  }
+  function gRender(sc) {
+    var b = $('gBody'); if (!b) return;
+    var m = CUR ? CUR.m : [], h = '', i;
+    if (!m.length && !BUSY) { b.innerHTML = ''; return; }
     if (MODE === 'task' || (!m.length && !BUSY)) {
       h = '<div style="min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px">' + star(54) +
         '<div style="font-size:26px;margin-top:14px;color:#1f1f1f">' + (MODE === 'chat' ? 'من أين نبدأ؟' : 'اكتب أو صوّر مهامك') + '</div>' +
@@ -658,12 +802,12 @@
     gem(null, function (e, t, used) {
       BUSY = false; gBusyUi();
       if (e) cur.m.push({ r: 'e', x: errMsg(e) });
-      else { var a = { r: 'a', x: String(t || '').trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
+      else { t = aiActs(String(t || '')); var a = { r: 'a', x: t.trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
       chSave(); if (CUR === cur) gRender(true);
-    }, { sys: chatSys(), json: false, contents: con });
+    }, { sys: chatSys() + ACTS, json: false, contents: con });
   }
   function aiOpen() {
-    closeOv('aiMain'); IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
+    closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
     var o = document.createElement('div'); o.id = 'aiMain';
     o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:98;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px';
     var bt = 'border:0;background:none;font-family:inherit;color:#1f1f1f;box-shadow:none;';
