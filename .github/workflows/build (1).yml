@@ -1,0 +1,136 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply assistant update (runs once)
+        run: |
+          python3 - <<'EOF'
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+          a='app/src/main/assets/ai.js'
+          if 'AI_VER = 1,' in open(a,encoding='utf8').read():
+              s=open('ai (1).js',encoding='utf8').read()
+              rep('<input type="file" id="gImg" accept="image/*" hidden></label>','<input type="file" id="gImg" accept="image/*" hidden></label><label style="cursor:pointer;font-size:22px;line-height:34px;padding:0 4px">📷<input type="file" id="gCam" accept="image/*" capture="environment" hidden></label>')
+              rep("$('gImg').onchange = function () {","$('gCam').onchange = $('gImg').onchange = function () {")
+              rep('AI_VER = 4,','AI_VER = 5,')
+              open(a,'w',encoding='utf8').write(s)
+          if 'camFile' not in open('app/src/main/java/com/mzk/app/MainActivity.java',encoding='utf8').read():
+              j='app/src/main/java/com/mzk/app/MainActivity.java'; s=open(j,encoding='utf8').read()
+              rep('chooser = cb;\n','''chooser = cb;
+                          camFile = null;
+                          if (p.isCaptureEnabled()) {
+                              try {
+                                  java.io.File d = new java.io.File(getCacheDir(), "apk");
+                                  d.mkdirs();
+                                  camFile = new java.io.File(d, "cam.jpg");
+                                  camFile.delete();
+                                  Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", camFile);
+                                  Intent c = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                                  c.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u);
+                                  c.setClipData(android.content.ClipData.newRawUri("", u));
+                                  c.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                  startActivityForResult(c, 8);
+                                  return true;
+                              } catch (Exception e) {
+                                  camFile = null;
+                              }
+                          }
+          ''')
+              rep('super.onActivityResult(req, res, data);\n','''super.onActivityResult(req, res, data);
+                  if (req == 8) {
+                      if (chooser != null) {
+                          Uri[] r = null;
+                          if (res == RESULT_OK && camFile != null && camFile.length() > 0)
+                              r = new Uri[]{androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fp", camFile)};
+                          chooser.onReceiveValue(r);
+                          chooser = null;
+                      }
+                      return;
+                  }
+          ''')
+              import re
+              s,n=re.subn(r'(\n[ \t]*)([^\n]*ValueCallback<Uri\[\]>\s+chooser[^\n]*;)',r'\1\2\1java.io.File camFile;',s,count=1); assert n==1
+              open(j,'w',encoding='utf8').write(s)
+          EOF
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/ai.js app/src/main/java/com/mzk/app/MainActivity.java
+          git diff --cached --quiet || (git commit -m "assistant update + camera" && git push)
+      - name: Apply timer and daily list update (runs once)
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+          M='app/src/main/'
+          H=M+'assets/index.html'; s=rd(H)
+          if 'dyName' not in s:
+              rep('<input type="text" value="${esc(r.t)}" oninput="dySet(${i},this.value)">','<textarea class="ag" rows="1" style="flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;resize:none;overflow:hidden" oninput="dySet(${i},this.value);agr(this)">${esc(r.t)}</textarea>')
+              rep('<h2>📝 الحاجات اليومية</h2>','<h2>📝 <input type="text" value="${esc(S.al.dyName||\'الحاجات اليومية\')}" oninput="S.al.dyName=this.value;save()" style="border:0;background:transparent;color:inherit;font:inherit;width:80%"></h2>')
+              btn="const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:97;text-align:center';v.innerHTML='<button class=\"go\" id=\"txOk\" style=\"font-size:22px;padding:14px 44px\">تمام ✓</button>';document.body.appendChild(v);$('txOk').onclick=()=>{v.remove();ringOn(false);nat('reasoned')}"
+              a=s.index('function trEnd(){'); b=s.index('function trExt(')
+              s=s[:a]+"function trEnd(){ringOn(true);trOpen();"+btn+"}\nfunction tendRoute(){const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(!r||!o){nat('reasoned');return}o.alr=1;save();trOpen();if($('txOv'))return;"+btn+"}\n"+s[b:]
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          N=M+'java/com/mzk/app/Notifs.java'; s=rd(N)
+          if 'notif_timer' not in s:
+              rep('            if ("break".equals(k)) {\n                Intent in = new Intent(c, ActionActivity.class);','''            android.widget.RemoteViews tv = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_timer);
+                      long now = System.currentTimeMillis();
+                      boolean down = fz < 0 && e > now;
+                      long base = android.os.SystemClock.elapsedRealtime() + (down ? e - now : s - now);
+                      tv.setTextViewText(R.id.tm_name, l.isEmpty() ? mt : l);
+                      tv.setChronometerCountDown(R.id.tm_time, down);
+                      tv.setChronometer(R.id.tm_time, base, null, fz < 0);
+                      if (fz >= 0) tv.setTextViewText(R.id.tm_time, OverlayUi.clk(fz));
+                      b.setUsesChronometer(false).setShowWhen(false)
+                              .setStyle(new Notification.DecoratedCustomViewStyle())
+                              .setCustomContentView(tv).setCustomBigContentView(tv);
+                      if ("break".equals(k)) {
+                          Intent in = new Intent(c, ActionActivity.class);''')
+              wr(N,s)
+              wr(M+'res/layout/notif_timer.xml','''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="horizontal" android:layoutDirection="rtl">
+              <TextView android:id="@+id/tm_name" android:layout_width="0dp" android:layout_height="wrap_content"
+                  android:layout_weight="1" android:maxLines="2" android:ellipsize="end" android:textSize="13sp"
+                  android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" />
+              <Chronometer android:id="@+id/tm_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+                  android:textSize="34sp" android:textStyle="bold" />
+          </LinearLayout>
+          ''')
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "timer notification, tree button, daily list" && git push)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mozakrati-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish release (for in-app update)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk mozakrati.apk
+          gh release create "build-${{ github.run_number }}" mozakrati.apk --title "build ${{ github.run_number }}" --notes "auto build" --latest
