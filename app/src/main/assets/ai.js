@@ -228,18 +228,22 @@
     if (!key) return cb({ nokey: 1 });
     var pick = (o && o.model) || localStorage.getItem(MK) || 'gemini-2.5-flash';
     var models = [pick]; if (pick !== 'gemini-2.5-flash-lite') models.push('gemini-2.5-flash-lite');
-    var i = 0, sp = (o && o.sys) ? o.sys : sysPrompt(), gc = { temperature: 0.2 };
+    var tj = 0, i = 0, sp = (o && o.sys) ? o.sys : sysPrompt(), gc = { temperature: (o && o.temp != null) ? o.temp : 0.2 };
     if (!o || o.json !== false) gc.responseMimeType = 'application/json';
     var cont = (o && o.contents) ? o.contents : [{ role: 'user', parts: parts }];
     (function go() {
       var m = models[i], url = 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key);
-      var body = JSON.stringify({ systemInstruction: { parts: [{ text: sp }] }, contents: cont, generationConfig: gc });
+      var lad = [], gcm = {}, kk; for (kk in gc) gcm[kk] = gc[kk];
+      lad = /^gemini-2\.5-/.test(m) ? [{ thinkingBudget: /pro/.test(m) ? 128 : 0 }] : (/^gemini-[3-9]/.test(m) ? [{ thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }] : []);
+      if (!(o && o.think) && tj < lad.length) gcm.thinkingConfig = lad[tj];
+      var body = JSON.stringify({ systemInstruction: { parts: [{ text: sp }] }, contents: cont, generationConfig: gcm });
       var ctl = null, to = null; try { ctl = new AbortController(); to = setTimeout(function () { ctl.abort(); }, (o && o.timeout) || 60000); } catch (e) { }
       lg('ai', 'gemini ' + m + ' req ' + body.length + ' chars');
       var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }; if (ctl) opt.signal = ctl.signal;
       fetch(url, opt).then(function (r) { clearTimeout(to); return r.text().then(function (t) { return { s: r.status, t: t }; }); }).then(function (r) {
         lg('ai', 'gemini ' + m + ' status ' + r.s);
-        if ((r.s === 429 || r.s === 503 || r.s === 404) && i < models.length - 1) { i++; return go(); }
+        if (r.s === 400 && !(o && o.think) && tj < lad.length) { tj++; return go(); }
+        if ((r.s === 429 || r.s === 503 || r.s === 404) && i < models.length - 1) { i++; tj = 0; return go(); }
         if (r.s !== 200) { var em = ''; try { em = JSON.parse(r.t).error.message; } catch (e) { } lg('ERR', 'gemini ' + r.s + ' ' + String(em).slice(0, 140)); return cb({ status: r.s, msg: em }); }
         var tx = ''; try { tx = JSON.parse(r.t).candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { }
         cb(null, tx, m);
@@ -450,13 +454,20 @@
     for (var i = 0; i < LG.length; i++) if (LG[i][1] === 'ERR') o.push(stamp(LG[i][0]) + ' ' + LG[i][2] + (LG[i][3] > 1 ? ' ×' + LG[i][3] : ''));
     return o.slice(-n).join('\n') || '(مفيش أخطاء مسجلة)';
   }
-  function appCtx() {
+  function appCtx(q) {
     var o = [];
     function g(k) { try { return S[k]; } catch (e) { return null; } }
     function sl(k, n) { var a = g(k); return (a && a.slice) ? a.slice(-n) : a; }
     o.push('TODAY: ' + iso(today()) + ' (' + DAYS[today().getDay()] + ')');
     try { o.push('APP_VER: ' + APP_VER); } catch (e) { }
     o.push('SUBJECTS: ' + jsn(g('subjects'), 3000));
+    var lean = (typeof q === 'string') && !/(وقت|سجل|استراح|فات|فاتن|متأخر|سبب|تطبيق|استخدام|خطأ|مشكل|اسبوع|أسبوع|شهر|سنة|سنه|log|error|time|usage|week|month)/i.test(q);
+    if (lean) {
+      var op = []; try { op = (g('items') || []).filter(function (x) { return !x.done; }); } catch (e) { }
+      o.push('ITEMS (open exams/homework only; type hw|exam, due = date, subs = parts): ' + jsn(op, 9000));
+      o.push('TIMETABLE (raw): ' + jsn(g('tt'), 3000));
+      return o.join('\n\n');
+    }
     o.push('ITEMS (exams/homework; type hw|exam, due = date, done, subs = parts): ' + jsn(g('items'), 30000));
     o.push('TIMETABLE (raw): ' + jsn(g('tt'), 6000));
     o.push('TIME_LOG (raw, last 150): ' + jsn(sl('tlog', 150), 12000));
@@ -473,18 +484,16 @@
     o.push('RECENT_LOG_LINES:\n' + logText(60));
     var r = o.join('\n\n'); return r.length > 110000 ? r.slice(0, 110000) : r;
   }
-  function chatSys() {
-    return 'You are the built-in assistant of ONE student\'s study app "مذاكرتي". You are READ-ONLY.\n' +
-      'STRICT RULES:\n' +
-      '1. Answer ONLY from the APP DATA below (tasks, subjects, timetable, time/break logs, missed items, weekly reasons, activity digest, recent errors, recent log lines). Never invent or guess tasks, dates, numbers, reasons or causes. Never use outside knowledge for facts about him.\n' +
-      '2. If the data does not contain the answer, begin with "معنديش فكرة", then one short line saying WHY (not recorded / no log for that period / the log starts later) and what would have to be recorded to know it.\n' +
-      '3. Questions unrelated to the app (general knowledge, homework help): reply "ده برا البرنامج — بجاوب من بيانات البرنامج بس."\n' +
-      'Code review is a separate tool: if he asks about code, tell him to write "راجع كل البرنامج" or "راجع كود …".\n' +
-      '4. You cannot add, edit or delete anything. If he asks to add tasks, tell him to use the "مهمة" tab next to the chat tab.\n' +
-      '5. Problems/bugs: look at RECENT_ERRORS and RECENT_LOG_LINES, state exactly what is there (quote the lines), and say plainly if nothing is recorded. Never present a guessed cause as fact; mark any hypothesis with "احتمال". Tell him to press the 🛠 button at the top to copy the full report for the developer.\n' +
-      '6. Raw JSON fields: interpret only the obvious ones; if a number\'s unit or meaning is unclear, say so.\n' +
-      'STYLE: short Egyptian Arabic, plain text, short lines, no tables, no headings, ** only around key words.\n' +
-      '=== APP DATA ===\n' + appCtx();
+  function chatSys(q) {
+    return 'You are the built-in assistant of ONE student\'s study app "مذاكرتي". The student studies in an Italian-language school: subjects and terms may be Italian (keep Italian terms as they are, explain in Egyptian Arabic).\n' +
+      'YOUR JOB: DO what he asks, immediately, in the first reply. No small talk, no greeting, no "how are you", no asking what he wants when he already said it, no repeating his request back, no long intro. If one detail is truly missing, ask ONE short question, otherwise act.\n' +
+      'WHAT YOU CAN DO:\n' +
+      '1. Add / edit / delete app data (tasks, subjects, timetable) using the actions block described below. When he asks for tasks, build them from his words and the APP DATA (subjects, dates), do not ask for details you can infer.\n' +
+      '2. Study help for his tasks and subjects: short summaries, explanations, practice questions with answers, study plans split over the days left. Use general knowledge for study content; keep it correct and concise.\n' +
+      '3. Questions about his own data (tasks, logs, missed items, reasons): answer ONLY from APP DATA. Never invent tasks, dates, numbers or reasons about him. If the data does not contain the answer, say "معنديش فكرة" + one short line why.\n' +
+      '4. Problems/bugs: quote RECENT_ERRORS / RECENT_LOG_LINES exactly, say plainly if nothing is recorded, mark guesses with "احتمال", and tell him to press the 🛠 button to copy the report for the developer. Code review is a separate tool: he writes "راجع كل البرنامج" or "راجع كود …".\n' +
+      'WRITING: correct, simple Egyptian Arabic, spelled properly, no broken or invented words. Short lines, plain text, no tables, no headings, ** only around key words. Be brief: answer first, nothing after the answer.\n' +
+      '=== APP DATA ===\n' + appCtx(q);
   }
   function buildReport(desc) {
     flush();
@@ -555,11 +564,10 @@
   function gRender(sc) {
     var b = $('gBody'); if (!b) return;
     var m = CUR ? CUR.m : [], h = '', i;
-    if (!m.length && !BUSY) { greet(b); return; }
-    if (MODE === 'task' || (!m.length && !BUSY)) {
+        if (MODE === 'task' || (!m.length && !BUSY)) {
       h = '<div style="min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px">' + star(54) +
         '<div style="font-size:26px;margin-top:14px;color:#1f1f1f">' + (MODE === 'chat' ? 'من أين نبدأ؟' : 'اكتب أو صوّر مهامك') + '</div>' +
-        '<div style="font-size:12.5px;color:#5f6368;margin-top:8px;line-height:1.7">' + (MODE === 'chat' ? 'بجاوب من بيانات البرنامج وسجله بس. مبألفش ومبعدّلش حاجة.' : 'هرتّبها وأعرضها عليك الأول. مفيش حاجة بتتضاف غير بموافقتك.') + '</div>' +
+        '<div style="font-size:12.5px;color:#5f6368;margin-top:8px;line-height:1.7">' + (MODE === 'chat' ? 'قولّي عايز إيه وأنا أنفّذه: أضيف مهام، أعدّل، ألخّص، أحضّر أسئلة. أي تعديل بيتعرض عليك الأول.' : 'هرتّبها وأعرضها عليك الأول. مفيش حاجة بتتضاف غير بموافقتك.') + '</div>' +
         (hasKey() ? '' : '<div style="margin-top:14px;background:rgba(245,158,11,.15);border-radius:12px;padding:8px;font-size:13px;width:100%;text-align:right">محتاج مفتاح Gemini (مجاني) من aistudio.google.com/apikey<br><input type="text" id="gK" placeholder="الصق المفتاح هنا" style="width:100%;direction:ltr;margin-top:6px"><button class="go" id="gKs" style="margin-top:6px">حفظ المفتاح</button></div>') + '</div>';
     } else {
       for (i = 0; i < m.length; i++) {
@@ -630,15 +638,7 @@
     }
     return out.join('\n') || 'مفيش';
   }
-  function greet(b) {
-    if ($('gHi')) return;
-    b.innerHTML = '<div id="gHi" style="height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:23px;line-height:1.6;color:#1f1f1f"></div>';
-    var el = $('gHi');
-    gem(null, function (e, t) {
-      if (e || $('gHi') !== el) return;
-      var x = String(t || '').trim().slice(0, 80), n = 0, iv = setInterval(function () { el.textContent = x.slice(0, ++n); if (n >= x.length) clearInterval(iv); }, 45);
-    }, { json: false, sys: 'Write ONE short, fresh opening question in Egyptian Arabic that a chat assistant shows on a new empty chat, like Gemini does. Max 8 words. Output only the question.', contents: [{ role: 'user', parts: [{ text: 'variation ' + Date.now() }] }] });
-  }
+  function greet(b) { }
   var REC = false;
   function gMic() {
     if (!window.Android || !Android.recStart) { setSt('المايك محتاج تحديث التطبيق'); return; }
@@ -653,11 +653,11 @@
       var ta = $('gTx'); if (!ta) return;
       if (e) { setSt(errMsg(e)); return; }
       setSt(''); ta.value += (ta.value ? ' ' : '') + String(t || '').trim(); gAct(); gGrow();
-    }, { json: false, sys: 'Transcribe the audio exactly as spoken. The speaker uses Egyptian Arabic mixed with Italian and English words. Keep Egyptian dialect; write Italian/English words in Latin letters. Output only the transcript, empty if silent.', contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/aac', data: d } }] }] });
+    }, { json: false, temp: 0, sys: 'Transcribe this audio word for word. Speaker: an Egyptian student at an Italian-language school, speaking Egyptian Arabic mixed with Italian school terms (verifica, compito, interrogazione, funzione esponenziale...) and some English. Write Arabic words in Arabic letters (Egyptian spelling), Italian/English words in Latin letters, never translate. His subjects: ' + JSON.stringify(subjNames().map(function (x) { return x.name; })) + '. If a word is unclear pick the most likely one for study context (exams, homework, dates, subjects). Dates and numbers as digits. Do not correct, answer or add anything. Output only the transcript, empty if silent.', contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/aac', data: d } }] }] });
   }
-  var ACTS = '\nEDITING (overrides any earlier read-only statement): you may change app DATA only, never code. Only when the user asks, end your reply with a block ```actions [..]``` of JSON ops. ' +
+  var ACTS = '\nEDITING: you may change app DATA only, never code. When the user asks for any add/edit/delete, do it: end your reply with one short line then a block ```actions [..]``` of JSON ops. ' +
     '{"op":"addTasks","items":[{"type":"exam|hw","title":"","subject":"","date":"YYYY-MM-DD","topics":[]}]} adds tasks. ' +
-    '{"op":"set"|"push"|"del","path":["tt"|"subjects"|"items"|"dy"|"al", key or index, ...],"value":..} edits data; follow the exact structure of the raw data. Several del on one list: highest index first. Never say it is done: the user must confirm first.';
+    '{"op":"set"|"push"|"del","path":["tt"|"subjects"|"items"|"dy"|"al", key or index, ...],"value":..} edits data; follow the exact structure of the raw data. Several del on one list: highest index first. The user confirms before it is applied, so say "راجع واضغط نفّذ", not that it is done.';
   function clean(v) {
     if (typeof v === 'string') return v.replace(/[<>"`\\]/g, '');
     if (v && typeof v === 'object') { var o = Array.isArray(v) ? [] : {}; Object.keys(v).forEach(function (k) { if (!/^(__proto__|constructor|prototype)$/.test(k)) o[k] = clean(v[k]); }); return o; }
@@ -894,7 +894,7 @@
       if (e) cur.m.push({ r: 'e', x: errMsg(e) });
       else { t = aiActs(String(t || '')); var a = { r: 'a', x: t.trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
       chSave(); if (CUR === cur) gRender(true);
-    }, { sys: chatSys() + ACTS, json: false, contents: con });
+    }, { sys: chatSys(tx) + ACTS, json: false, contents: con });
   }
   function aiOpen() {
     closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gNw,#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
