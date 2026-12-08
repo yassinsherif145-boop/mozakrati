@@ -14,8 +14,10 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     WebView wv;
@@ -31,6 +33,34 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         wv.addJavascriptInterface(new Bridge(this), "Android");
+        // بيحقن ai.js (سجل التطبيق + المساعد) بعد ما الصفحة تخلص تحميل. لو الملف مش موجود أو فشل مفيش أي تأثير.
+        wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String u) {
+                super.onPageFinished(v, u);
+                String js = readAsset("ai.js");
+                if (js != null) {
+                    try {
+                        v.evaluateJavascript(js, null);
+                    } catch (Exception e) {
+                    }
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String sc = u == null ? null : u.getScheme();
+                if ("http".equals(sc) || "https".equals(sc) || "mailto".equals(sc)) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, u));
+                    } catch (Exception e) {
+                    }
+                    return true;
+                }
+                return false;
+            }
+        });
         wv.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
@@ -46,6 +76,20 @@ public class MainActivity extends Activity {
         setContentView(wv);
         load();
         askPermissions();
+    }
+
+    String readAsset(String name) {
+        try {
+            java.io.InputStream in = getAssets().open(name);
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            in.close();
+            return o.toString("UTF-8");
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // بيحمّل الصفحة. لو التحديث المحمّل بوظ ومفتحش في 8 ثواني، بيرجع للنسخة الأصلية لوحده
