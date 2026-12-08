@@ -10,6 +10,61 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Apply assistant update (runs once)
+        run: |
+          python3 - <<'EOF'
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+          a='app/src/main/assets/ai.js'
+          if 'AI_VER = 1,' in open(a,encoding='utf8').read():
+              s=open('ai (1).js',encoding='utf8').read()
+              rep('<input type="file" id="gImg" accept="image/*" hidden></label>','<input type="file" id="gImg" accept="image/*" hidden></label><label style="cursor:pointer;font-size:22px;line-height:34px;padding:0 4px">📷<input type="file" id="gCam" accept="image/*" capture="environment" hidden></label>')
+              rep("$('gImg').onchange = function () {","$('gCam').onchange = $('gImg').onchange = function () {")
+              rep('AI_VER = 4,','AI_VER = 5,')
+              open(a,'w',encoding='utf8').write(s)
+          if 'camFile' not in open('app/src/main/java/com/mzk/app/MainActivity.java',encoding='utf8').read():
+              j='app/src/main/java/com/mzk/app/MainActivity.java'; s=open(j,encoding='utf8').read()
+              rep('chooser = cb;\n','''chooser = cb;
+                          camFile = null;
+                          if (p.isCaptureEnabled()) {
+                              try {
+                                  java.io.File d = new java.io.File(getCacheDir(), "apk");
+                                  d.mkdirs();
+                                  camFile = new java.io.File(d, "cam.jpg");
+                                  camFile.delete();
+                                  Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", camFile);
+                                  Intent c = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                                  c.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u);
+                                  c.setClipData(android.content.ClipData.newRawUri("", u));
+                                  c.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                  startActivityForResult(c, 8);
+                                  return true;
+                              } catch (Exception e) {
+                                  camFile = null;
+                              }
+                          }
+          ''')
+              rep('super.onActivityResult(req, res, data);\n','''super.onActivityResult(req, res, data);
+                  if (req == 8) {
+                      if (chooser != null) {
+                          Uri[] r = null;
+                          if (res == RESULT_OK && camFile != null && camFile.length() > 0)
+                              r = new Uri[]{androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fp", camFile)};
+                          chooser.onReceiveValue(r);
+                          chooser = null;
+                      }
+                      return;
+                  }
+          ''')
+              import re
+              s,n=re.subn(r'(\n[ \t]*)([^\n]*ValueCallback<Uri\[\]>\s+chooser[^\n]*;)',r'\1\2\1java.io.File camFile;',s,count=1); assert n==1
+              open(j,'w',encoding='utf8').write(s)
+          EOF
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/ai.js app/src/main/java/com/mzk/app/MainActivity.java
+          git diff --cached --quiet || (git commit -m "assistant update + camera" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
