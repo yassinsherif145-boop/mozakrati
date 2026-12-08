@@ -10,26 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix file names
-        run: |
-          python3 - <<'EOF'
-          import glob, os, shutil
-          A = 'app/src/main/assets'
-          files = [f for f in glob.glob(A + '/**/*', recursive=True) if os.path.isfile(f)]
-          def has(f, *k): return all(x in open(f, encoding='utf8').read() for x in k)
-          ai = [f for f in files if f.endswith('.js') and has(f, 'AI_VER = 7', 'i - 12')]
-          ix = [f for f in files if f.endswith('.html') and has(f, 'APP_VER=131')]
-          assert ai and ix, 'new files not found'
-          if ai[0] != A + '/ai.js': shutil.copyfile(ai[0], A + '/ai.js')
-          if ix[0] != A + '/index.html': shutil.copyfile(ix[0], A + '/index.html')
-          for n in ['ai (3).js', 'ai (4).js', 'ai (5).js', 'index (5).html', 'index (6).html']:
-              if os.path.exists(A + '/' + n): os.remove(A + '/' + n)
-          shutil.rmtree(A + '/New folder (3)', ignore_errors=True)
-          EOF
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add -A app/src/main/assets
-          git diff --cached --quiet || (git commit -m "fix file names" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
