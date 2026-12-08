@@ -42,11 +42,11 @@ public class Bridge {
             }
             if (rec != null) rec.release();
             rec = new android.media.MediaRecorder();
-            rec.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
+            rec.setAudioSource(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION);
             rec.setOutputFormat(android.media.MediaRecorder.OutputFormat.AAC_ADTS);
             rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
             rec.setAudioSamplingRate(16000);
-            rec.setAudioEncodingBitRate(48000);
+            rec.setAudioEncodingBitRate(64000);
             rec.setMaxDuration(120000);
             rec.setOutputFile(new java.io.File(c.getCacheDir(), "mic.aac").getAbsolutePath());
             rec.prepare();
