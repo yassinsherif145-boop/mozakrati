@@ -5,11 +5,531 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+concurrency:
+  group: mzk-build
+  cancel-in-progress: false
 jobs:
   build:
+    if: contains(github.workflow_ref, '/build.yml@')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Apply assistant update (runs once)
+        run: |
+          python3 - <<'EOF'
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+          a='app/src/main/assets/ai.js'
+          if 'AI_VER = 1,' in open(a,encoding='utf8').read():
+              s=open('ai (1).js',encoding='utf8').read()
+              rep('<input type="file" id="gImg" accept="image/*" hidden></label>','<input type="file" id="gImg" accept="image/*" hidden></label><label style="cursor:pointer;font-size:22px;line-height:34px;padding:0 4px">📷<input type="file" id="gCam" accept="image/*" capture="environment" hidden></label>')
+              rep("$('gImg').onchange = function () {","$('gCam').onchange = $('gImg').onchange = function () {")
+              rep('AI_VER = 4,','AI_VER = 5,')
+              open(a,'w',encoding='utf8').write(s)
+          if 'camFile' not in open('app/src/main/java/com/mzk/app/MainActivity.java',encoding='utf8').read():
+              j='app/src/main/java/com/mzk/app/MainActivity.java'; s=open(j,encoding='utf8').read()
+              rep('chooser = cb;\n','''chooser = cb;
+                          camFile = null;
+                          if (p.isCaptureEnabled()) {
+                              try {
+                                  java.io.File d = new java.io.File(getCacheDir(), "apk");
+                                  d.mkdirs();
+                                  camFile = new java.io.File(d, "cam.jpg");
+                                  camFile.delete();
+                                  Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", camFile);
+                                  Intent c = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                                  c.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u);
+                                  c.setClipData(android.content.ClipData.newRawUri("", u));
+                                  c.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                  startActivityForResult(c, 8);
+                                  return true;
+                              } catch (Exception e) {
+                                  camFile = null;
+                              }
+                          }
+          ''')
+              rep('super.onActivityResult(req, res, data);\n','''super.onActivityResult(req, res, data);
+                  if (req == 8) {
+                      if (chooser != null) {
+                          Uri[] r = null;
+                          if (res == RESULT_OK && camFile != null && camFile.length() > 0)
+                              r = new Uri[]{androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fp", camFile)};
+                          chooser.onReceiveValue(r);
+                          chooser = null;
+                      }
+                      return;
+                  }
+          ''')
+              import re
+              s,n=re.subn(r'(\n[ \t]*)([^\n]*ValueCallback<Uri\[\]>\s+chooser[^\n]*;)',r'\1\2\1java.io.File camFile;',s,count=1); assert n==1
+              open(j,'w',encoding='utf8').write(s)
+          EOF
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/ai.js app/src/main/java/com/mzk/app/MainActivity.java
+          git diff --cached --quiet || (git commit -m "assistant update + camera" && git push)
+      - name: Apply timer and daily list update (runs once)
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+          M='app/src/main/'
+          H=M+'assets/index.html'; s=rd(H)
+          if 'dyName' not in s:
+              rep('<input type="text" value="${esc(r.t)}" oninput="dySet(${i},this.value)">','<textarea class="ag" rows="1" style="flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;resize:none;overflow:hidden" oninput="dySet(${i},this.value);agr(this)">${esc(r.t)}</textarea>')
+              rep('<h2>📝 الحاجات اليومية</h2>','<h2>📝 <input type="text" value="${esc(S.al.dyName||\'الحاجات اليومية\')}" oninput="S.al.dyName=this.value;save()" style="border:0;background:transparent;color:inherit;font:inherit;width:80%"></h2>')
+              btn="const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:97;text-align:center';v.innerHTML='<button class=\"go\" id=\"txOk\" style=\"font-size:22px;padding:14px 44px\">تمام ✓</button>';document.body.appendChild(v);$('txOk').onclick=()=>{v.remove();ringOn(false);nat('reasoned')}"
+              a=s.index('function trEnd(){'); b=s.index('function trExt(')
+              s=s[:a]+"function trEnd(){ringOn(true);trOpen();"+btn+"}\nfunction tendRoute(){const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(!r||!o){nat('reasoned');return}o.alr=1;save();trOpen();if($('txOv'))return;"+btn+"}\n"+s[b:]
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          N=M+'java/com/mzk/app/Notifs.java'; s=rd(N)
+          if 'notif_timer' not in s:
+              rep('            if ("break".equals(k)) {\n                Intent in = new Intent(c, ActionActivity.class);','''            android.widget.RemoteViews tv = new android.widget.RemoteViews(c.getPackageName(), R.layout.notif_timer);
+                      long now = System.currentTimeMillis();
+                      boolean down = fz < 0 && e > now;
+                      long base = android.os.SystemClock.elapsedRealtime() + (down ? e - now : s - now);
+                      tv.setTextViewText(R.id.tm_name, l.isEmpty() ? mt : l);
+                      tv.setChronometerCountDown(R.id.tm_time, down);
+                      tv.setChronometer(R.id.tm_time, base, null, fz < 0);
+                      if (fz >= 0) tv.setTextViewText(R.id.tm_time, OverlayUi.clk(fz));
+                      b.setUsesChronometer(false).setShowWhen(false)
+                              .setStyle(new Notification.DecoratedCustomViewStyle())
+                              .setCustomContentView(tv).setCustomBigContentView(tv);
+                      if ("break".equals(k)) {
+                          Intent in = new Intent(c, ActionActivity.class);''')
+              wr(N,s)
+              wr(M+'res/layout/notif_timer.xml','''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="horizontal" android:layoutDirection="rtl">
+              <TextView android:id="@+id/tm_name" android:layout_width="0dp" android:layout_height="wrap_content"
+                  android:layout_weight="1" android:maxLines="2" android:ellipsize="end" android:textSize="13sp"
+                  android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" />
+              <Chronometer android:id="@+id/tm_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+                  android:textSize="34sp" android:textStyle="bold" />
+          </LinearLayout>
+          ''')
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "timer notification, tree button, daily list" && git push)
+      - name: Apply single chat, edits and mic (runs once)
+        run: |
+          python3 - <<'EOF'
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+          M='app/src/main/'
+          A=M+'assets/ai.js'; s=rd(A)
+          if 'aiActs' not in s:
+              rep("var m = CUR ? CUR.m : [], h = '', i;","var m = CUR ? CUR.m : [], h = '', i;\n    if (!m.length && !BUSY) { b.innerHTML = ''; return; }")
+              rep("sys: chatSys(), json: false","sys: chatSys() + ACTS, json: false")
+              rep("var a = { r: 'a', x: String(t || '').trim()","t = aiActs(String(t || '')); var a = { r: 'a', x: t.trim()")
+              rep("document.body.appendChild(o);\n    var bt","document.body.appendChild(o);\n    var bt") if False else None
+              rep("closeOv('aiMain'); IMG = null; CUR = null;","closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null;")
+              a=s.index('  function gMic() {'); b=s.index('  function gTabs() {')
+              s=s[:a]+r"""  var REC = false;
+            function gMic() {
+              if (!window.Android || !Android.recStart) { setSt('المايك محتاج تحديث التطبيق'); return; }
+              if (!REC) {
+                if (!Android.recStart()) { setSt('وافق على إذن الميكروفون ودوس تاني'); return; }
+                REC = true; setSt('🔴 بسجّل… دوس المايك تاني لما تخلص'); return;
+              }
+              REC = false; var d = Android.recStop();
+              if (!d) { setSt('التسجيل فشل. جرّب تاني.'); return; }
+              setSt('⏳ بكتب كلامك…');
+              gem(null, function (e, t) {
+                var ta = $('gTx'); if (!ta) return;
+                if (e) { setSt(errMsg(e)); return; }
+                setSt(''); ta.value += (ta.value ? ' ' : '') + String(t || '').trim(); gAct(); gGrow();
+              }, { json: false, sys: 'Transcribe the audio exactly as spoken. The speaker uses Egyptian Arabic mixed with Italian and English words. Keep Egyptian dialect; write Italian/English words in Latin letters. Output only the transcript, empty if silent.', contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/aac', data: d } }] }] });
+            }
+            var ACTS = '\nEDITING (overrides any earlier read-only statement): you may change app DATA only, never code. Only when the user asks, end your reply with a block ```actions [..]``` of JSON ops. ' +
+              '{"op":"addTasks","items":[{"type":"exam|hw","title":"","subject":"","date":"YYYY-MM-DD","topics":[]}]} adds tasks. ' +
+              '{"op":"set"|"push"|"del","path":["tt"|"subjects"|"items"|"dy"|"al", key or index, ...],"value":..} edits data; follow the exact structure of the raw data. Several del on one list: highest index first. Never say it is done: the user must confirm first.';
+            function clean(v) {
+              if (typeof v === 'string') return v.replace(/[<>"`\\]/g, '');
+              if (v && typeof v === 'object') { var o = Array.isArray(v) ? [] : {}; Object.keys(v).forEach(function (k) { if (!/^(__proto__|constructor|prototype)$/.test(k)) o[k] = clean(v[k]); }); return o; }
+              return v;
+            }
+            function applyOp(x) {
+              var p = x.path || [], t = S, i;
+              if (['tt', 'subjects', 'items', 'dy', 'al'].indexOf(p[0]) < 0 || p.length < 2 && x.op !== 'push') throw new Error('path');
+              for (i = 0; i < p.length; i++) if (/^(__proto__|constructor|prototype)$/.test(p[i])) throw new Error('key');
+              for (i = 0; i < p.length - 1; i++) { t = t[p[i]]; if (!t || typeof t !== 'object') throw new Error('missing ' + p[i]); }
+              var k = p[p.length - 1], v = clean(x.value);
+              if (x.op === 'push') { if (!Array.isArray(t[k])) throw new Error('not list'); t[k].push(v); }
+              else if (x.op === 'del') { if (Array.isArray(t)) t.splice(+k, 1); else delete t[k]; }
+              else if (x.op === 'set') { if (t[k] != null && (typeof t[k] !== typeof v || Array.isArray(t[k]) !== Array.isArray(v))) throw new Error('type'); t[k] = v; }
+              else throw new Error('op');
+            }
+            function restore(snap) { var o = JSON.parse(snap); ['tt', 'subjects', 'items', 'dy', 'al'].forEach(function (k) { S[k] = o[k]; }); save(); draw(); }
+            function confirmActs(list) {
+              closeOv('aiCf');
+              var o = document.createElement('div'); o.id = 'aiCf';
+              o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+              o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:100%;max-height:80%;overflow:auto"><b>أنفّذ التعديل ده؟</b><div dir="ltr" style="font-size:12px;white-space:pre-wrap;word-break:break-word;margin:8px 0">' +
+                E(list.map(function (x) { return x.op + ' ' + (x.path || []).join('.') + ' ' + (x.value === undefined ? '' : JSON.stringify(x.value)); }).join('\n')) + '</div><button class="go" id="cfY">نفّذ</button> <button class="ch" id="cfN">إلغاء</button></div>';
+              document.body.appendChild(o);
+              $('cfN').onclick = function () { closeOv('aiCf'); };
+              $('cfY').onclick = function () {
+                var snap = JSON.stringify(S);
+                try { list.forEach(applyOp); save(); draw(); } catch (e) { restore(snap); lg('ERR', 'ai edit: ' + e.message); closeOv('aiCf'); toast('التعديل فشل ومفيش حاجة اتغيرت'); return; }
+                o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px">اتنفّذ ✓<br><button class="ch" id="cfU">تراجع</button> <button class="go" id="cfN">تمام</button></div>';
+                $('cfN').onclick = function () { closeOv('aiCf'); };
+                $('cfU').onclick = function () { restore(snap); closeOv('aiCf'); };
+              };
+            }
+            function aiActs(t) {
+              var m = /```actions\s*([\s\S]*?)```/.exec(t); if (!m) return t;
+              try {
+                var l = JSON.parse(m[1]), add = l.filter(function (x) { return x.op === 'addTasks'; }), ed = l.filter(function (x) { return x.op !== 'addTasks'; });
+                if (add.length) openPreview({ items: clean(add[0].items) });
+                if (ed.length) confirmActs(ed);
+              } catch (e) { lg('ERR', 'ai actions: ' + e.message); }
+              return t.replace(m[0], '') || 'راجع التعديل ووافق عليه.';
+            }
+          
+          """+s[b:]
+              s=s.replace('AI_VER = 5,','AI_VER = 6,')
+              wr(A,s)
+          B=M+'java/com/mzk/app/Bridge.java'; s=rd(B)
+          if 'recStart' not in s:
+              rep('    Bridge(Context c) {','''    android.media.MediaRecorder rec;
+          
+              @android.webkit.JavascriptInterface
+              public boolean recStart() {
+                  try {
+                      String perm = android.Manifest.permission.RECORD_AUDIO;
+                      if (c.checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                          if (c instanceof android.app.Activity) ((android.app.Activity) c).requestPermissions(new String[]{perm}, 33);
+                          return false;
+                      }
+                      if (rec != null) rec.release();
+                      rec = new android.media.MediaRecorder();
+                      rec.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
+                      rec.setOutputFormat(android.media.MediaRecorder.OutputFormat.AAC_ADTS);
+                      rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
+                      rec.setAudioSamplingRate(16000);
+                      rec.setAudioEncodingBitRate(48000);
+                      rec.setMaxDuration(120000);
+                      rec.setOutputFile(new java.io.File(c.getCacheDir(), "mic.aac").getAbsolutePath());
+                      rec.prepare();
+                      rec.start();
+                      return true;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+          
+              @android.webkit.JavascriptInterface
+              public String recStop() {
+                  try {
+                      try { rec.stop(); } catch (Exception ignored) { }
+                      rec.release();
+                      rec = null;
+                      java.io.File f = new java.io.File(c.getCacheDir(), "mic.aac");
+                      byte[] d = java.nio.file.Files.readAllBytes(f.toPath());
+                      f.delete();
+                      return android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP);
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+          
+              Bridge(Context c) {''')
+              wr(B,s)
+          X=M+'AndroidManifest.xml'; s=rd(X)
+          if 'RECORD_AUDIO' not in s:
+              rep('<uses-permission android:name="android.permission.INTERNET" />','<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />')
+              wr(X,s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "assistant: single chat, data edits, mic" && git push)
+      - name: Apply greeting, report and session button (runs once)
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+          H='app/src/main/assets/index.html'; s=rd(H)
+          if 'ssOk' not in s:
+              a=s.index('function sesEnd('); b=s.index('const fin=ok=>{ringOn(false);v.remove()',a)
+              head=s[a:b]; head=head[:head.index('const v=sesBox(')]
+              s=s[:a]+head+"""trOpen();['txOv','ssE'].forEach(x=>{if($(x))$(x).remove()});const v=document.createElement('div');v.id='ssE';v.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:97;text-align:center';v.innerHTML='<button class="go" id="ssOk" style="font-size:22px;padding:14px 44px">تمام ✓</button>';document.body.appendChild(v);
+           """+s[b:]
+              rep("draw()}else stopAsk(r)};\n $('ssY').onclick=()=>fin(true);$('ssN').onclick=()=>fin(false)}","draw()}else draw()};\n $('ssOk').onclick=()=>{nat('reasoned');fin(true)}}")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          A='app/src/main/assets/ai.js'; s=rd(A)
+          if 'greet(' not in s:
+              if s.count('  function gTabs() {')==2:
+                  import re as R
+                  i2=s.rindex('  function gTabs() {'); m=s.rindex('  function gMic() {')
+                  e=R.compile(r'\n  (function |var |/\*)').search(s,m+5).start()+1
+                  s=s[:i2]+s[e:]
+              rep("h = '', i;\n    if (!m.length && !BUSY) { b.innerHTML = ''; return; }","h = '', i;\n    if (!m.length && !BUSY) { greet(b); return; }")
+              rep("cs.textContent = '#gTc,#gTt{","cs.textContent = '#gNw,#gTc,#gTt{")
+              rep("o.push('--- آخر الأخطاء ---');","o.push('--- الكود المرتبط ---'); o.push(codeFor());\n    o.push('--- آخر الأخطاء ---');")
+              rep("$('rpC').onclick = function () { gCopy(t.value); };","""$('rpC').onclick = function () { gCopy(t.value); };
+              var an = document.createElement('button'); an.className = 'go'; an.textContent = '🔍 خلّي Gemini يفحص'; $('rpC').parentNode.appendChild(an);
+              an.onclick = function () {
+                var d = $('rpD').value.trim(); if (!d) { toast('اكتب المشكلة الأول'); return; }
+                an.disabled = true; an.textContent = '⏳ بيفحص…';
+                var rp = buildReport(d);
+                gem(null, function (e, x) {
+                  an.disabled = false; an.textContent = '🔍 خلّي Gemini يفحص';
+                  if (e) { toast(errMsg(e)); return; }
+                  t.value = '=== تحليل Gemini (تخمين لحد ما المطور يتأكد) ===\\n' + x + '\\n\\n' + rp; toast('خلص. انسخ وابعت');
+                }, { json: false, sys: 'You debug an Android WebView study app. From the report (logs and real code), say in short Egyptian Arabic the likely cause and which function. Use only the report. If the evidence is not enough, say so.', contents: [{ role: 'user', parts: [{ text: rp.slice(0, 40000) }] }] });
+              };""")
+              rep("  var REC = false;",r"""  function codeFor() {
+              var out = [], seen = {}, i, m;
+              for (i = LG.length - 1; i >= 0 && out.length < 6; i--) {
+                if (LG[i][1] !== 'fn' && LG[i][1] !== 'ERR') continue;
+                m = /^([A-Za-z_]\w*)[(:]/.exec(LG[i][2]);
+                if (m && !seen[m[1]] && typeof window[m[1]] === 'function') { seen[m[1]] = 1; out.push(String(window[m[1]].__f || window[m[1]]).slice(0, 1200)); }
+              }
+              return out.join('\n') || 'مفيش';
+            }
+            function greet(b) {
+              if ($('gHi')) return;
+              b.innerHTML = '<div id="gHi" style="height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:23px;line-height:1.6;color:#1f1f1f"></div>';
+              var el = $('gHi');
+              gem(null, function (e, t) {
+                if (e || $('gHi') !== el) return;
+                var x = String(t || '').trim().slice(0, 80), n = 0, iv = setInterval(function () { el.textContent = x.slice(0, ++n); if (n >= x.length) clearInterval(iv); }, 45);
+              }, { json: false, sys: 'Write ONE short, fresh opening question in Egyptian Arabic that a chat assistant shows on a new empty chat, like Gemini does. Max 8 words. Output only the question.', contents: [{ role: 'user', parts: [{ text: 'variation ' + Date.now() }] }] });
+            }
+            var REC = false;""")
+              wr(A,s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "greeting, report check, session button" && git push)
+      - name: Apply full code check (runs once)
+        run: |
+          python3 - <<'EOF'
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          if 'FULLCODE' not in s:
+              a="contents: [{ role: 'user', parts: [{ text: rp.slice(0, 40000) }] }] });"
+              assert s.count(a)==1
+              s=s.replace(a,"contents: [{ role: 'user', parts: [{ text: rp.slice(0, 40000) }, { text: 'FULLCODE of the page:\\n' + Array.prototype.map.call(document.scripts, function (z) { return z.textContent; }).join('\\n') }] }] });")
+              open(A,'w',encoding='utf8').write(s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "report checks full page code" && git push)
+      - name: Apply pause, daily star, mic speed, data schema (runs once)
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:60],s.count(a)); s=s.replace(a,b)
+          H='app/src/main/assets/index.html'; s=rd(H)
+          if 'dyImp' not in s:
+              rep('<button class="go" onclick="tmPause()">⏸ استراحة</button>','<button class="go" onclick="tmPause()">⏸ توقيف مؤقت</button>')
+              rep("<span>استراحة: ${esc(b.what)}</span>","<span>${b.ses?'استراحة':'توقيف مؤقت'}: ${esc(b.what)}</span>")
+              rep("const cap=b.cap||900000,left=cap-brkMs(b);","const cap=b.cap||900000,pm=!b.ses,left=cap-brkMs(b);")
+              rep("استراحة: ${esc(b.what||'')}</div>","${pm?'توقيف مؤقت':'استراحة'}: ${esc(b.what||'')}</div>")
+              rep("${left>0?fmtMS(left):'+'+fmtMS(-left)}</div>${left<=0?","${pm?fmtMS(brkMs(b)):left>0?fmtMS(left):'+'+fmtMS(-left)}</div>${left<=0&&!pm?")
+              rep("${left<=0?'<button class=\"ch\" style=\"color:#fff;border-color:#fff\" onclick=\"trMore()\">","${left<=0&&!pm?'<button class=\"ch\" style=\"color:#fff;border-color:#fff\" onclick=\"trMore()\">")
+              rep("tt.textContent=left>0?fmtMS(left):'+'+fmtMS(-left)}}}","tt.textContent=!S.brk.ses?fmtMS(brkMs(S.brk)):left>0?fmtMS(left):'+'+fmtMS(-left)}}}")
+              rep("if(b&&!b.pzAt&&!b.al&&brkMs(b)>=","if(b&&b.ses&&!b.pzAt&&!b.al&&brkMs(b)>=")
+              rep('function dyRow(i){','function dyImp(i){const r=dyD().items[i];if(!r)return;r.imp=!r.imp;save();dyDraw()}\nfunction dyRow(i){')
+              rep("<div class=\"sdR${r.d?' dyX':''}\">","<div class=\"sdR${r.d?' dyX':''}\" ${r.imp?'style=\"background:rgba(255,193,7,.22);border-radius:10px\"':''}>")
+              rep("${r.t?`<button class=\"del\" onclick=\"dyDel(${i})\"","${r.t?`<button class=\"del\" onclick=\"dyImp(${i})\" aria-label=\"مهم\">${r.imp?'⭐':'☆'}</button><button class=\"del\" onclick=\"dyDel(${i})\"")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          A='app/src/main/assets/ai.js'; s=rd(A)
+          if 'schemaTxt' not in s:
+              rep("gc = { temperature: 0.2 };","gc = { temperature: 0.2 };\n    if (o && o.fast) { gc.temperature = 0; gc.thinkingConfig = { thinkingBudget: 0 }; }")
+              rep("{ json: false, sys: 'Transcribe the audio","{ json: false, fast: 1, model: 'gemini-2.5-flash', sys: 'Transcribe the audio")
+              rep("You are READ-ONLY.","You may change app DATA (never code) only through the actions block, after the user confirms.")
+              s=re.sub(r"'3\. Questions unrelated.*?\\n' \+\n",lambda m:"'3. Questions unrelated to the app (general knowledge, homework): answer normally and briefly. Only facts about the user and the app must come from APP DATA.\\n' +\n",s,count=1,flags=re.S)
+              s=re.sub(r"'4\. You cannot add.*?\\n' \+\n",lambda m:"'4. To add or change anything, end the reply with the actions block (see EDITING); the user confirms it. Never claim it is done.\\n' +\n",s,count=1,flags=re.S)
+              rep("sys: chatSys() + ACTS,","sys: chatSys() + ACTS + schemaTxt(),")
+              rep("  function clean(v) {","""  function schemaTxt() {
+              var j = function (x, n) { try { return JSON.stringify(x).slice(0, n); } catch (e) { return ''; } };
+              return '\\nRAW DATA STRUCTURE (copy these shapes exactly). items = all tasks (array); items[i].done is the completion date "YYYY-MM-DD", empty when not done; a task with done set is in the done list (اتعملت), so to mark one done set ["items",i,"done"] to today. First task: ' + j(S.items && S.items[0], 700) +
+                '\\nsubjects: ' + j(S.subjects, 600) + '\\ndaily list dy (items:[{t,d,imp}], imp=true means important): ' + j(S.dy, 600) + '\\ntimetable tt: ' + j(S.tt, 900) + '\\nal keys: ' + j(Object.keys(S.al || {}), 800);
+            }
+            function clean(v) {""")
+              wr(A,s)
+
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "pause label, daily star, faster mic, data schema" && git push)
+      - name: Apply weekly done, session question, history (runs once)
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          H='app/src/main/assets/index.html'; s=rd(H)
+          if 'wkOk' not in s:
+              rep("document.body.appendChild(o);o.addEventListener('input',()=>{nat('reason');wkAutoSoon()})","document.body.appendChild(o);const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim()))};o.addEventListener('input',wo);$('wkOk').onclick=()=>{S.wkd[k]=true;save();closeWkS();nat('reasoned')};wo();o.addEventListener('input',()=>{nat('reason');wkAutoSoon()})")
+              rep('<button class="ch" onclick="wkLater()">بعدين</button></div>`;','<button class="go" id="wkOk" disabled>تم ✓</button> <button class="ch" onclick="wkLater()">بعدين</button></div>`;')
+              m=re.search(r'function sesEnd\((\w+),(\w+),(\w+)\)',s); P,O,K=m.groups()
+              rep("""v.innerHTML='<button class="go" id="ssOk" style="font-size:22px;padding:14px 44px">تمام ✓</button>'""","""v.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:12px;margin:0 16px 10px">الجلسة '+%s+' خلصت. هل «'+esc((S.items.find(x=>x.id===%s.id)||{}).title||'')+'» خلصت في الوقت ده؟</div><button class="go" id="ssY" style="font-size:20px;padding:12px 28px">✅ خلصت</button> <button class="ch" id="ssN" style="font-size:20px;padding:12px 28px">⏳ لسه</button>'"""%(K,P))
+              rep("$('ssOk').onclick=()=>{nat('reasoned');fin(true)}","$('ssY').onclick=()=>{nat('reasoned');fin(true)};$('ssN').onclick=()=>{nat('reasoned');fin(false)}")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          A='app/src/main/assets/ai.js'; s=rd(A)
+          if 'histTxt' not in s:
+              rep("sys: chatSys() + ACTS + schemaTxt(),","sys: chatSys() + ACTS + schemaTxt() + histTxt(),")
+              rep("  var REC = false;",r"""  var EVK = 'mzk_ev', SNK = 'mzk_snap';
+            function dstr(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+            function evLoad() { try { return JSON.parse(localStorage.getItem(EVK) || '[]'); } catch (e) { return []; } }
+            function evDiff() {
+              var cur = {}, prev = null, ev = [], now = Date.now(), td = dstr(new Date());
+              (S.items || []).forEach(function (x) { cur[x.id] = [x.title || '', x.done || '', x.due || '', x.type || '']; });
+              try { prev = JSON.parse(localStorage.getItem(SNK) || 'null'); } catch (e) { }
+              if (prev) {
+                Object.keys(cur).forEach(function (id) {
+                  var c = cur[id], p = prev[id];
+                  if (!p) ev.push([now, 'add', c[0], c[3], c[2], '']);
+                  else if (!p[1] && c[1]) ev.push([now, 'done', c[0], c[3], c[2], c[1]]);
+                  else if (p[1] && !c[1]) ev.push([now, 'undone', c[0], c[3], c[2], '']);
+                });
+                Object.keys(prev).forEach(function (id) {
+                  if (cur[id]) return;
+                  var p = prev[id], early = p[2] && p[2] > td ? Math.round((new Date(p[2]) - new Date(td)) / 864e5) : 0;
+                  ev.push([now, p[1] ? 'del-done' : 'del-notdone', p[0], p[3], p[2], early ? 'قبل ميعادها بـ' + early + ' يوم' : 'بعد ميعادها']);
+                });
+              }
+              try { localStorage.setItem(SNK, JSON.stringify(cur)); } catch (e) { }
+              if (ev.length) { try { localStorage.setItem(EVK, JSON.stringify(evLoad().concat(ev).slice(-2500))); } catch (e) { } }
+            }
+            (function () {
+              var os = Storage.prototype.setItem, tm = 0;
+              if (!os.__ev) {
+                Storage.prototype.setItem = function (k) { var r = os.apply(this, arguments); try { if (k === K) { clearTimeout(tm); tm = setTimeout(evDiff, 60); } } catch (e) { } return r; };
+                Storage.prototype.setItem.__ev = 1;
+              }
+              var g = window.sesNext; if (typeof g !== 'function' || g.__d) return;
+              window.sesNext = function (o, r) {
+                var v = g.apply(this, arguments);
+                try { if (o && o.ses) lg('INFO', 'sesNext sd=' + o.sd + ' n=' + o.ses.n + ' len=' + o.ses.len + ' sb=' + o.sb + ' el=' + tmElapsed(o) + ' -> ' + Math.round((v - Date.now()) / 1000) + 's'); } catch (e) { }
+                return v;
+              }; window.sesNext.__d = 1;
+              try { evDiff(); } catch (e) { }
+            })();
+            function histTxt() {
+              var ev = evLoad(), td = dstr(new Date()), o = '\nHISTORY (recorded by the app since ' + (ev.length ? dstr(new Date(ev[0][0])) : 'now') + '; never invent older data; say clearly when data is missing). When the user asks for a weekly/monthly/yearly summary give a complete, accurate summary: created, done, deleted before/after due date, carried over, usage. ';
+              var mo = {}, wk = {};
+              ev.forEach(function (e) {
+                var d = new Date(e[0]), m = dstr(d).slice(0, 7), w = dstr(new Date(d.getTime() - ((d.getDay() + 6) % 7) * 864e5));
+                [[mo, m], [wk, w]].forEach(function (z) { var b = z[0][z[1]] = z[0][z[1]] || {}; b[e[1]] = (b[e[1]] || 0) + 1; });
+              });
+              var wks = {}; Object.keys(wk).sort().slice(-10).forEach(function (k) { wks[k] = wk[k]; });
+              var late = (S.items || []).filter(function (x) { return !x.done && x.due && x.due < td; }).slice(0, 25).map(function (x) { return [x.title, x.due]; });
+              o += JSON.stringify({ perMonth: mo, perWeekStartingMonday: wks, overdueNotDone: late, recentEvents: ev.slice(-60).map(function (e) { return [dstr(new Date(e[0])), e[1], e[2], e[3], e[4], e[5]]; }) }).slice(0, 9000);
+              o += '\nevents: add=created, done, undone, del-done=deleted after finishing, del-notdone=deleted without finishing (last field says how early).';
+              try { var u = window.Android && Android.usageData && Android.usageData(); if (u) o += '\nAPP USAGE of apps the user chose to track, last ~8 days, with package names map: ' + String(u).slice(0, 3500); } catch (e) { }
+              return o;
+            }
+            var REC = false;""")
+              wr(A,s)
+
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "weekly done button, session question, history for assistant" && git push)
+      - name: Apply short session question, coach data (runs once)
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          H='app/src/main/assets/index.html'; s=rd(H)
+          if 'opacity:.6">جلسة' not in s:
+              m=re.search(r"الجلسة '\+(\w+)\+' خلصت\. هل «'",s); K=m.group(1)
+              rep("الجلسة '+%s+' خلصت. هل «'"%K,"<small style=\"opacity:.6\">جلسة '+%s+'</small><br>«'"%K)
+              rep("+'» خلصت في الوقت ده؟</div>","+'» خلصت؟</div>")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          A='app/src/main/assets/ai.js'; s=rd(A)
+          if 'COACH' not in s:
+              rep("    try { var u = window.Android && Android.usageData","""    o += coachTxt();
+              try { var u = window.Android && Android.usageData""")
+              rep("  function histTxt() {",r"""  function coachTxt() {
+              var j = function (x, n) { try { return JSON.stringify(x).slice(0, n); } catch (e) { return ''; } }, wks = [], i, k, d, nt = {};
+              try {
+                for (i = 0; i < 6; i++) {
+                  k = rvWeek(new Date(Date.now() - i * 7 * 864e5)); d = weekData(k);
+                  wks.push({ week: k, pct: d.pct, neverDone: (d.never || []).length, days: j(d.days, 700) });
+                  if (S.notes && S.notes[k]) nt[k] = S.notes[k];
+                }
+              } catch (e) { }
+              return '\nCOACH (role): you are a study coach for this one student. Use ONLY the data below. Find real patterns across weeks: time-estimation errors (planned vs actual), which subjects or task types get postponed or deleted and the reasons he gave, best/worst days, repeated mistakes from his own notes (g=good, b=bad, l=lessons), and what changed since last period. Give numbers, 2-3 concrete experiments, and say plainly when data is too thin. Never invent.' +
+                '\nWEEKLY (last 6): ' + j(wks, 4500) + '\nHIS WEEKLY NOTES: ' + j(nt, 3500) + '\nPOSTPONED (d=date,t=title,r=reason): ' + j((S.pp || []).slice(-40), 3000) +
+                '\nSESSIONS: ' + j((S.sesLog || []).slice(-40), 3000) + '\nTASK LOG: ' + j((S.tlog || []).slice(-30), 2000) + '\nBREAK LOG: ' + j((S.brl || []).slice(-25), 1500) + '\nMISSED: ' + j((S.miss || []).slice(-25), 1500);
+            }
+            function histTxt() {""")
+              rep("var o = '\\nHISTORY","var o = '\\nHISTORY") if False else None
+              wr(A,s)
+
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "short session question, coach data" && git push)
+      - name: Apply tree per session, trends (runs once)
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          H='app/src/main/assets/index.html'; s=rd(H)
+          if 'TREE-PER-SESSION' not in s:
+              rep("if(S.sesLog.length>500)S.sesLog.shift();save();","if(S.sesLog.length>500)S.sesLog.shift();/*TREE-PER-SESSION*/try{const tq=S.trees&&S.trees[r.id];if(tq){const sp0=tq.sp;trPlant(r.id,true,true);if(k<o.ses.n)S.trees[r.id]=trNew(r.id,sp0)}}catch(e){}save();")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          A='app/src/main/assets/ai.js'; s=rd(A)
+          if 'trendTxt' not in s:
+              rep("    o += coachTxt();","    o += coachTxt() + trendTxt();")
+              rep("  function coachTxt() {",r"""  function trendTxt() {
+              var j = function (x, n) { try { return JSON.stringify(x).slice(0, n); } catch (e) { return ''; } }, mm = {}, rows = [], items = S.items || [];
+              function bk(k) { return mm[k] = mm[k] || { created: 0, done: 0, doneOnTime: 0, doneLate: 0 }; }
+              function sj(x) { try { return x.sid ? sname(x.sid) : ''; } catch (e) { return ''; } }
+              items.forEach(function (x) {
+                if (x.created) bk(String(x.created).slice(0, 7)).created++;
+                if (x.done) { var b = bk(String(x.done).slice(0, 7)); b.done++; if (x.due) { if (x.done <= x.due) b.doneOnTime++; else b.doneLate++; } }
+                rows.push([x.title, sj(x), x.type, x.created, x.due, x.done || '', x.done && x.created ? Math.round((new Date(x.done) - new Date(x.created)) / 864e5) : '']);
+              });
+              var ks = Object.keys(mm).sort().slice(-5), tr = {}; ks.forEach(function (k) { tr[k] = mm[k]; });
+              var fin = (S.tlog || []).slice(-120).map(function (t) { return [t.d, t.title, t.sub, t.est, t.act]; });
+              return '\nTREND (tasks per month; the current month is partial, compare carefully): ' + j(tr, 1200) +
+                '\nOVERDUE NOW: ' + items.filter(function (x) { return !x.done && x.due && x.due < dstr(new Date()); }).length +
+                '\nTASK ROWS [title,subject,type,created,due,done,daysFromCreatedToDone]: ' + j(rows.slice(-150), 6000) +
+                '\nFINISHED TASKS TIME [date,title,subject,plannedMin,actualMin]: ' + j(fin, 5000) +
+                '\nRECURRING TASKS: group tasks that are probably the same recurring task even when the name changed (for example "فيزياء ج1" and "واجب فيزياء 1"), then give count, average days and average hours per group. If you are not sure two names are the same task, or any number is unclear, ask the student ONE short question first and wait; never guess, never invent.';
+            }
+            function coachTxt() {""")
+              wr(A,s)
+
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "tree per session, monthly trends" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
