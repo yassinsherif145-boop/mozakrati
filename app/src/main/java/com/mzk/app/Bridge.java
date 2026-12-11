@@ -200,6 +200,48 @@ public class Bridge {
         }
     }
 
+    android.media.MediaRecorder rec;
+
+    @android.webkit.JavascriptInterface
+    public boolean recStart() {
+        try {
+            String perm = android.Manifest.permission.RECORD_AUDIO;
+            if (c.checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                if (c instanceof android.app.Activity) ((android.app.Activity) c).requestPermissions(new String[]{perm}, 33);
+                return false;
+            }
+            if (rec != null) rec.release();
+            rec = new android.media.MediaRecorder();
+            rec.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
+            rec.setOutputFormat(android.media.MediaRecorder.OutputFormat.AAC_ADTS);
+            rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
+            rec.setAudioSamplingRate(16000);
+            rec.setAudioEncodingBitRate(48000);
+            rec.setMaxDuration(120000);
+            rec.setOutputFile(new java.io.File(c.getCacheDir(), "mic.aac").getAbsolutePath());
+            rec.prepare();
+            rec.start();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @android.webkit.JavascriptInterface
+    public String recStop() {
+        try {
+            try { rec.stop(); } catch (Exception ignored) { }
+            rec.release();
+            rec = null;
+            java.io.File f = new java.io.File(c.getCacheDir(), "mic.aac");
+            byte[] d = java.nio.file.Files.readAllBytes(f.toPath());
+            f.delete();
+            return android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     Bridge(Context c) {
         this.c = c;
     }
