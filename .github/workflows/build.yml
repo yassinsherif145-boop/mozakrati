@@ -264,7 +264,7 @@ jobs:
               global s
               assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
           H='app/src/main/assets/index.html'; s=rd(H)
-          if 'ssOk' not in s:
+          if "['txOv','ssE']" not in s:
               a=s.index('function sesEnd('); b=s.index('const fin=ok=>{ringOn(false);v.remove()',a)
               head=s[a:b]; head=head[:head.index('const v=sesBox(')]
               s=s[:a]+head+"""trOpen();['txOv','ssE'].forEach(x=>{if($(x))$(x).remove()});const v=document.createElement('div');v.id='ssE';v.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:97;text-align:center';v.innerHTML='<button class="go" id="ssOk" style="font-size:22px;padding:14px 44px">تمام ✓</button>';document.body.appendChild(v);
@@ -530,6 +530,87 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "tree per session, monthly trends" && git push)
+      - name: Apply pattern-finding summary (runs once)
+        run: |
+          python3 - <<'EOF'
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          if 'statsTxt' not in s:
+              a="Give numbers, 2-3 concrete experiments, and say plainly when data is too thin. Never invent."
+              assert s.count(a)==1
+              s=s.replace(a,"YOUR JOB IS TO CLARIFY THE PICTURE, not to advise and not to repeat the log (he can read the log himself). Connect different sources (tasks, planned vs actual time, sessions, breaks, postponements and their reasons, weekly notes, day of week, subject, app usage, daily records) to find 4-6 real patterns when the data allows, and explain cause and effect. For each pattern write exactly: 🔎 the pattern in one simple sentence; 🔗 the evidence, with at least two real numbers from different sources; 🧩 what it means, in plain words. End with 🖼️ the whole picture in one or two sentences. NUMBERS: use real minutes/hours and counts (for example: before 55 minutes, now 1 hour 20 minutes), not percentages, and explain what every number means. The STATS block is exact: quote it, never recalculate. Also give, per subject, the typical real time a task takes now versus before, so he can plan time. Do NOT give advice unless he writes انصحني. The student has ADHD: simple Egyptian Arabic, short lines, explain every term. Before answering, check that every claim has numbers behind it. If a needed record does not exist, say exactly which record he should start keeping and where in the app. Never invent; if two records may or may not be the same thing, ask one short question first.")
+              a2="    return '\\nTREND (tasks per month"
+              assert s.count(a2)==1
+              s=s.replace(a2,"    var rw = function (k, n) { var v = S[k]; if (v && !Array.isArray(v) && typeof v === 'object') { var o = {}; Object.keys(v).sort().slice(-n).forEach(function (x) { o[x] = v[x]; }); v = o; } else if (Array.isArray(v)) v = v.slice(-n); return k + ': ' + j(v, 1800); };\n    var raw = '\\nOTHER RECORDS (raw; meanings may be unclear, ask if needed): ' + ['log', 'act', 'rsd', 'wrs', 'pat', 'accu'].map(function (k) { return rw(k, 30); }).join(' | ');\n"+a2)
+              s=s.replace("'\\nRECURRING TASKS: group","raw + statsTxt() + '\\nRECURRING TASKS: group",1)
+              s=s.replace("  function trendTxt() {","""  function statsTxt() {
+              var tl = S.tlog || [], sub = {}, typ = {}, byId = {}, td = new Date();
+              (S.items || []).forEach(function (x) { byId[x.id] = x; });
+              function wkOf(ds) { var d = new Date(ds); return dstr(new Date(d.getTime() - ((d.getDay() + 6) % 7) * 864e5)); }
+              function avg(a) { return a.length ? Math.round(a.reduce(function (z, v) { return z + v; }, 0) / a.length) : null; }
+              tl.forEach(function (t) {
+                if (!(t.act >= 0) || !t.d) return;
+                var k = t.sub || 'بدون مادة', s = sub[k] = sub[k] || { est: [], act: [], recent: [], prev: [], weeks: {} };
+                var age = Math.round((td - new Date(t.d)) / 864e5);
+                if (t.est > 0) s.est.push(t.est);
+                s.act.push(t.act);
+                if (age <= 7) s.recent.push(t.act); else if (age <= 35) s.prev.push(t.act);
+                var w = wkOf(t.d); (s.weeks[w] = s.weeks[w] || []).push(t.act);
+                var it = byId[t.id], ty = it ? it.type : '?'; (typ[ty] = typ[ty] || []).push(t.act);
+              });
+              var out = {}, ty2 = {};
+              Object.keys(sub).forEach(function (k) {
+                var s = sub[k], wk = {}; Object.keys(s.weeks).sort().slice(-6).forEach(function (w) { wk[w] = { n: s.weeks[w].length, avgActualMin: avg(s.weeks[w]) }; });
+                out[k] = { finishedTasks: s.act.length, avgPlannedMin: avg(s.est), avgActualMin: avg(s.act), last7days: { n: s.recent.length, avgActualMin: avg(s.recent) }, previous4weeks: { n: s.prev.length, avgActualMin: avg(s.prev) }, perWeek: wk };
+              });
+              Object.keys(typ).forEach(function (k) { ty2[k] = { n: typ[k].length, avgActualMin: avg(typ[k]) }; });
+              var wd = [0, 0, 0, 0, 0, 0, 0], ss = {};
+              (S.pp || []).forEach(function (p) { if (p.d) wd[new Date(p.d).getDay()]++; });
+              (S.sesLog || []).forEach(function (q) { var k = q.sj || 'بدون مادة', z = ss[k] = ss[k] || { sessions: 0, taskFinished: 0 }; z.sessions++; if (q.ok) z.taskFinished++; });
+              return '\\nSTATS (exact, computed by the app; times are minutes as stored; weekday index 0=Sunday): ' + JSON.stringify({ perSubject: out, perTaskType: ty2, postponedByWeekday: wd, sessionsPerSubject: ss }).slice(0, 7000);
+            }
+            function trendTxt() {""",1)
+              open(A,'w',encoding='utf8').write(s)
+
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "pattern-finding summary with exact stats" && git push)
+      - name: Apply weekly Gemini tab, session log, free reminder times, no overlap (runs once)
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          def rx(p,b):
+              global s
+              s,n=re.subn(p,lambda m:b,s,count=1,flags=re.S); assert n==1,p
+          H='app/src/main/assets/index.html'; s=rd(H)
+          if 'wkAiT' not in s:
+              rep('<div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk"','<details style="margin:12px 0"><summary>🤖 ملخص Gemini (اختياري)</summary><div class="row" style="margin:8px 0"><button class="ch" id="wkAi">اعرض الملخص</button></div><div id="wkAiT" dir="auto" style="white-space:pre-wrap;line-height:1.8"></div></details><div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk"')
+              rep("$('wkOk').onclick=()=>{S.wkd[k]=true;","$('wkAi').onclick=function(){const bt=this,tx=$('wkAiT');if(!window.__mzkWeekSummary){tx.textContent='الملخص بيشتغل من جوه التطبيق';return}bt.disabled=true;tx.textContent='⏳ بيحلل…';window.__mzkWeekSummary(function(e,t){bt.disabled=false;tx.textContent=e||t||'مفيش رد'})};$('wkOk').onclick=()=>{S.wkd[k]=true;")
+              rx(r"selH\('rsnI',\[.*?\],a\.rsnI\|\|10\)","`<input type=\"number\" min=\"5\" max=\"120\" value=\"${a.rsnI||10}\" style=\"width:70px\" onchange=\"setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))\"> دقيقة`")
+              rx(r"selH\('wkAfter',\[.*?\],wkAft\(\)\)","`<input type=\"number\" min=\"0\" max=\"12\" step=\"0.5\" value=\"${wkAft()}\" style=\"width:70px\" onchange=\"setAl('wkAfter',Math.max(0,Math.min(12,+this.value||1)))\"> ساعة`")
+              rx(r"function sesPath\(x\)\{.*?\}\n","function sesPath(x){const r=[x.sj?esc(x.sj):'',x.par?esc(x.par):'',x.part?esc(x.part):''].filter(Boolean).join(' ‹ ');return '<b>'+esc(x.task||'')+'</b>'+(r?'<br><span class=\"tg\">'+r+'</span>':'')}\n")
+              rx(r"function sesSettings\(\)\{.*?return b\}\n","""function sesSettings(){const L=(S.sesLog||[]).slice().sort((a,b)=>(b.t0||0)-(a.t0||0));let b=`<h4 style="margin:2px 0 4px">سجل الجلسات (${L.length})</h4><div class="sd">كل جلسة خلصت، وهل المهمة خلصت فيها. الأحدث فوق.</div>`;const days={};L.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});
+           b+=L.length?Object.keys(days).sort().reverse().map(d=>`<div style="margin:14px 0 4px;font-weight:700">${DN[prs(d).getDay()]} ${fd(d)} · ${days[d].length} جلسة</div>`+days[d].map(x=>`<div class="sr" style="border-bottom:1px solid rgba(128,128,128,.25);padding:8px 0"><div class="srt"><span>${x.ok?'✅':'⏳'} ${sesPath(x)}<br><span class="tg">${x.t0?new Date(x.t0).toTimeString().slice(0,5)+' · ':''}جلسة ${x.k}/${x.n}${x.what?' · '+esc(x.what):''}</span></span><button class="del" onclick="sesLDel('${x.id}')" aria-label="مسح">✕</button></div></div>`).join('')).join(''):'<div class="tg">فاضي</div>';return b}
+          """)
+              rx(r"return out\}\s*function nativeSync\(\)\{","return spread(out)}\nfunction spread(out){try{const GAP=3*60000,ks=['rings','cuts','rsn','wk','dy'],all=[];ks.forEach(k=>out[k].forEach((t,i)=>all.push({k,i,t})));(out.te||[]).forEach(t=>all.push({k:'te',i:-1,t}));all.sort((a,b)=>a.t-b.t||(a.k==='te'?-1:0));let last=-1e15;all.forEach(x=>{if(x.k==='te'){last=x.t;return}if(x.t<last+GAP)x.t=last+GAP;last=x.t;out[x.k][x.i]=x.t});ks.forEach(k=>out[k].sort((a,b)=>a-b))}catch(e){}return out}\nfunction nativeSync(){")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          A='app/src/main/assets/ai.js'; s=rd(A)
+          if '__mzkWeekSummary' not in s:
+              rep("  var REC = false;","""  window.__mzkWeekSummary = function (cb) {
+              if (!localStorage.getItem(KK)) { cb('حط مفتاح Gemini الأول من الإعدادات', null); return; }
+              gem(null, function (e, t) { cb(e ? errMsg(e) : null, t); }, { json: false, sys: chatSys() + histTxt(), contents: [{ role: 'user', parts: [{ text: 'لخّصلي أسبوعي الأخير وقارنه بالأسابيع والشهر اللي فاتوا.' }] }] });
+            };
+            var REC = false;""")
+              wr(A,s)
+
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "weekly gemini tab, session log, reminder times, spread alarms" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
