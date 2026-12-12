@@ -1123,7 +1123,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=136;
+const APP_VER=137;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1217,7 +1217,8 @@ function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[],dy:[],te:[]},no
   if(day.getDay()!==RD()&&day.getDay()!==rvOn(ymd(day))&&S.al.rsnOn!==false&&!(d===0&&!pendList().length))wins(day).forEach(t=>{if(t>now)out.rsn.push(t)})}
  try{const G=300000,pl=[],put=t=>{let m=true,g=0;while(m&&g++<60){m=false;for(const p of pl){if(Math.abs(t-p)<G){t=p+G;m=true;break}}}pl.push(t);return t};
   ['te','rings','cuts','wk','rsn','dy'].forEach(k=>{out[k]=(out[k]||[]).slice().sort((a,b)=>a-b).map(put)})}catch(e){}
- return out}
+ return spread(out)}
+function spread(out){try{const GAP=3*60000,ks=['rings','cuts','rsn','wk','dy'],all=[];ks.forEach(k=>out[k].forEach((t,i)=>all.push({k,i,t})));(out.te||[]).forEach(t=>all.push({k:'te',i:-1,t}));all.sort((a,b)=>a.t-b.t||(a.k==='te'?-1:0));let last=-1e15;all.forEach(x=>{if(x.k==='te'){last=x.t;return}if(x.t<last+GAP)x.t=last+GAP;last=x.t;out[x.k][x.i]=x.t});ks.forEach(k=>out[k].sort((a,b)=>a-b))}catch(e){}return out}
 function nativeSync(){try{if(window.Android&&!TM){if(Android.setTasks)Android.setTasks(JSON.stringify(notifPayload()));if(Android.setSchedule)Android.setSchedule(JSON.stringify(scheduleList()));tmSync();wtSync()}}catch(e){}}
 function draw(){
  freeMark();tmClean();rmCalc();const T=mid(NOW()),ty=ymd(T);sweep(T);if(S.stopPend&&!$('tsOv'))setTimeout(tmStop,300);setTimeout(patAsk,400);setTimeout(yEnd,700);
@@ -1384,9 +1385,9 @@ function sesDist(id,i,pick){const it=find(id),s=it&&it.subs[i];if(!s)return;cons
  const len=pick||25,cnt=Math.min(m,Math.floor(T/f(len)));
  if(cnt<1){toast('الوقت مش كفاية لجلسة واحدة');return}
  ks.forEach((j,n)=>{const q=s.c[j];if(n<cnt){q.ses={len,rest:sesRest(len),n:1};q.est=f(len);q.sd=null;q.sw=null}});save();draw();toast(cnt<m?'اتوزّع على '+cnt+' من '+m+' بس':'اتوزّع على '+m)}
-function sesSettings(){const L=(S.sesLog||[]).slice().reverse();let b=`<h4 style="margin:2px 0 4px">سجل الجلسات (${L.length})</h4><div class="sd">كل جلسة خلصت، وهل عملت اللي كتبته ولا لا.</div>`;
- b+=L.length?L.map(x=>`<div class="sr"><div class="srt"><span>${x.ok?'✅':'❌'} ${sesPath(x)} <span class="tg">جلسة ${x.k}/${x.n} · ${fd(x.d)}</span><br><span class="tg">${esc(x.what)}</span></span><button class="del" onclick="sesLDel('${x.id}')" aria-label="مسح">✕</button></div></div>`).join(''):'<div class="tg">فاضي</div>';return b}
-function sesPath(x){return [x.sj?esc(x.sj):'',esc(x.task),x.par?esc(x.par):'',x.part?esc(x.part):''].filter(Boolean).join(' ‹ ')}
+function sesSettings(){const L=(S.sesLog||[]).slice().sort((a,b)=>(b.t0||0)-(a.t0||0));let b=`<h4 style="margin:2px 0 4px">سجل الجلسات (${L.length})</h4><div class="sd">كل جلسة خلصت، وهل المهمة خلصت فيها. الأحدث فوق.</div>`;const days={};L.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});
+ b+=L.length?Object.keys(days).sort().reverse().map(d=>`<div style="margin:14px 0 4px;font-weight:700">${DN[prs(d).getDay()]} ${fd(d)} · ${days[d].length} جلسة</div>`+days[d].map(x=>`<div class="sr" style="border-bottom:1px solid rgba(128,128,128,.25);padding:8px 0"><div class="srt"><span>${x.ok?'✅':'⏳'} ${sesPath(x)}<br><span class="tg">${x.t0?new Date(x.t0).toTimeString().slice(0,5)+' · ':''}جلسة ${x.k}/${x.n}${x.what?' · '+esc(x.what):''}</span></span><button class="del" onclick="sesLDel('${x.id}')" aria-label="مسح">✕</button></div></div>`).join('')).join(''):'<div class="tg">فاضي</div>';return b}
+function sesPath(x){const r=[x.sj?esc(x.sj):'',x.par?esc(x.par):'',x.part?esc(x.part):''].filter(Boolean).join(' ‹ ');return '<b>'+esc(x.task||'')+'</b>'+(r?'<br><span class="tg">'+r+'</span>':'')}
 function sesWk(k,wend){const L=(S.sesLog||[]).filter(x=>x.d>=k&&x.d<=wend);if(!L.length)return'';const ok=L.filter(x=>x.ok).length;
  const days={};L.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});
  const body=Object.keys(days).sort().map(d=>`<div class="tg" style="margin-top:6px">${DN[prs(d).getDay()]} ${fd(d)}</div>`+days[d].map(x=>`<div class="li"><div class="lt">${x.ok?'✅':'❌'} ${sesPath(x)}</div><div class="ls">جلسة ${x.k}/${x.n}${x.what?' · '+esc(x.what):''}</div></div>`).join('')).join('');
@@ -1474,8 +1475,8 @@ function wkNeed(){const d=NOW();if(d.getDay()!==rvDay())return false;const k=rvW
 function weeklyScreen(force){const k=rvWeek();closeWkS();if(!force&&!wkNeed()){nat('reasoned');return}
  const sw=weekData(k);['nv','zq','ap','av','bl','es'].forEach(x=>{OP[x+k]=false});
  const o=document.createElement('div');o.id='wkOv';o.style.cssText='position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--tx);overflow:auto;padding:16px';
- o.innerHTML=`<div class="wkt">السجل الأسبوعي</div>${wkDetail(k,sw)}<div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk" disabled>تم ✓</button> <button class="ch" onclick="wkLater()">بعدين</button></div>`;
- document.body.appendChild(o);const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim()))};o.addEventListener('input',wo);$('wkOk').onclick=()=>{S.wkd[k]=true;save();closeWkS();nat('reasoned')};wo();o.addEventListener('input',()=>{nat('reason');wkAutoSoon()});nat('silence',25)}
+ o.innerHTML=`<div class="wkt">السجل الأسبوعي</div>${wkDetail(k,sw)}<details style="margin:12px 0"><summary>🤖 ملخص Gemini (اختياري)</summary><div class="row" style="margin:8px 0"><button class="ch" id="wkAi">اعرض الملخص</button></div><div id="wkAiT" dir="auto" style="white-space:pre-wrap;line-height:1.8"></div></details><div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk" disabled>تم ✓</button> <button class="ch" onclick="wkLater()">بعدين</button></div>`;
+ document.body.appendChild(o);const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim()))};o.addEventListener('input',wo);$('wkAi').onclick=function(){const bt=this,tx=$('wkAiT');if(!window.__mzkWeekSummary){tx.textContent='الملخص بيشتغل من جوه التطبيق';return}bt.disabled=true;tx.textContent='⏳ بيحلل…';window.__mzkWeekSummary(function(e,t){bt.disabled=false;tx.textContent=e||t||'مفيش رد'})};$('wkOk').onclick=()=>{S.wkd[k]=true;save();closeWkS();nat('reasoned')};wo();o.addEventListener('input',()=>{nat('reason');wkAutoSoon()});nat('silence',25)}
 let wkAT=null;
 function tabSeen(key){S.wkT=S.wkT||{};if(S.wkT[key])return;S.wkT[key]=1;save();wkAutoSoon()}
 function wkAutoSoon(){clearTimeout(wkAT);wkAT=setTimeout(wkAuto,2500)}
@@ -1533,10 +1534,10 @@ function stRsn(a){let b='';
  b+=sRow('وقّف مادة النهاردة وقت امتحان شغّال','لما يوصل أول يوم ظهور أي امتحان، الصفحة بتقولك تركّز عليه، وبترجع تظهر بعد ميعاده.',tgl('sdPause',a.sdPause!==false));
  b+=sRow('عدد الجمل قبل كتابة الأسباب','',selH('rsW',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],a.rsW||3));
  b+=sRow('منبه السجل الأسبوعي (الاثنين)','',tgl('wkf',a.wkf!==false));
- b+=sRow('السجل الأسبوعي: يرن بعد آخر حصة بـ','لو اليوم مفيهوش مدرسة بيرن بعد آخر حصة في أيام الدراسة.',selH('wkAfter',[[0.5,'نص ساعة'],[1,'ساعة'],[1.5,'ساعة ونص'],[2,'ساعتين'],[3,'3 ساعات'],[4,'4 ساعات']],wkAft()));
+ b+=sRow('السجل الأسبوعي: يرن بعد آخر حصة بـ','لو اليوم مفيهوش مدرسة بيرن بعد آخر حصة في أيام الدراسة.',`<input type="number" min="0" max="12" step="0.5" value="${wkAft()}" style="width:70px" onchange="setAl('wkAfter',Math.max(0,Math.min(12,+this.value||1)))"> ساعة`);
  b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);
  b+=sRow('لحد الساعة','',`<input type="time" value="${esc(a.rsnE||'07:10')}" onchange="setAl('rsnE',this.value)">`);
- b+=sRow('كل قد إيه','',selH('rsnI',[[5,'5 دقايق'],[10,'10 دقايق'],[15,'15 دقيقة'],[20,'20 دقيقة']],a.rsnI||10));
+ b+=sRow('كل قد إيه','',`<input type="number" min="5" max="120" value="${a.rsnI||10}" style="width:70px" onchange="setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))"> دقيقة`);
  b+=sRow('يوم الراحة','',selH('rest',[[4,'الخميس'],[5,'الجمعة'],[6,'السبت'],[0,'الأحد'],[-1,'مفيش']],RD()));
   b+=sRow('يوم مراجعة السجل','اليوم اللي السجل الأسبوعي بيظهر فيه فوق ويفكّرك تكتب الأسباب.',selH('rvd',[[1,'الاتنين'],[2,'التلات'],[3,'الأربع'],[4,'الخميس'],[5,'الجمعة'],[6,'السبت'],[0,'الأحد']],rvDay()));
  return b}
