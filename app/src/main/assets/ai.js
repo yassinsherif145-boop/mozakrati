@@ -632,7 +632,7 @@
   function getModels() {
     var d = [{ id: 'gemini-2.5-flash', n: '2.5 Flash' }, { id: 'gemini-2.5-flash-lite', n: '2.5 Flash-Lite' }];
     try { var l = JSON.parse(localStorage.getItem(MLK) || 'null'); if (l && l.length) d = l; } catch (e) { }
-    var cur0 = localStorage.getItem(MK) || 'gemini-2.5-flash'; d = d.filter(function (x) { return x.id === cur0 || freeOk(x.id); });
+    var cur0 = localStorage.getItem(MK) || 'gemini-2.5-flash'; d = d.filter(function (x) { return x.id === cur0 || (freeOk(x.id) && !/transcribe/.test(x.id)); });
     var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', f = false, i;
     for (i = 0; i < d.length; i++) if (d[i].id === cur) f = true;
     if (!f) d.unshift({ id: cur, n: cur });
@@ -644,7 +644,7 @@
     fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key)).then(function (r) { return r.json(); }).then(function (j) {
       var a = (j.models || []).filter(function (m) {
         var n = m.name || '';
-        return /^models\/gemini/.test(n) && (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && !/embed|tts|image|live|audio|robotics|computer|aqa|learnlm|vision|pro/.test(n);
+        return /^models\/gemini/.test(n) && (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && !/embed|tts|image|live|audio|transcribe|robotics|computer|aqa|learnlm|vision|pro/.test(n);
       }).map(function (m) { return { id: m.name.replace('models/', ''), n: String(m.displayName || m.name).replace(/^Gemini\s*/i, '') }; });
       if (a.length) { try { localStorage.setItem(MLK, JSON.stringify(a)); } catch (e) { } }
       lg('ai', 'models ' + a.length); cb(a.length);
@@ -673,10 +673,43 @@
     c.style.cssText = MODE === 'chat' ? on : off; t.style.cssText = MODE === 'task' ? on : off;
     var ta = $('gTx'); if (ta) ta.placeholder = MODE === 'chat' ? 'اسأل Gemini' : 'اكتب مهامك (ملخبطة عادي)';
   }
+  function modelRank(id) {
+    var m = /(\d+(?:\.\d+)?)/.exec(id), v = m ? parseFloat(m[1]) : 0;
+    return v * 10 + (/lite/.test(id) ? 0 : 1) - (/preview/.test(id) ? 0.3 : 0);
+  }
+  function probe(id, cb) {
+    var key = ''; try { key = localStorage.getItem(KK) || ''; } catch (e) { }
+    fetch('https://generativelanguage.googleapis.com/v1beta/models/' + id + ':generateContent?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ok' }] }], generationConfig: { maxOutputTokens: 8 } }) })
+      .then(function (r) { return r.text().then(function (t) { return { s: r.status, t: t }; }); })
+      .then(function (r) {
+        if (r.s === 200) return cb('ok');
+        if (r.s === 429 && !/limit:\s*0/i.test(r.t)) return cb('ok');
+        if (r.s === 429 || r.s === 403 || r.s === 404) return cb('nf');
+        cb('err');
+      }).catch(function () { cb('err'); });
+  }
+  function bestFree() {
+    if (!hasKey()) { setSt('حط مفتاح Gemini الأول من الإعدادات'); return; }
+    setSt('بدوّر على أقوى موديل مجاني…', 1);
+    fetchModels(function () {
+      var l = getModels().map(function (x) { return x.id; }).filter(function (id) { return !/transcribe|tts|image|live|audio|embed|robot/.test(id); }), i = 0;
+      l.sort(function (a, b) { return modelRank(b) - modelRank(a); });
+      (function next() {
+        if (i >= l.length) { gModelUi(); setSt('مفيش موديل رد. اتأكد من المفتاح والنت وجرّب تاني.'); return; }
+        var id = l[i++]; setSt('بجرّب ' + id + ' (' + i + '/' + l.length + ')…', 1);
+        probe(id, function (r) {
+          if (r === 'ok') { try { localStorage.setItem(MK, id); } catch (e) { } gModelUi(); setSt('✅ اخترتلك أقوى موديل مجاني: ' + id + '. اللي أقوى منه ومش مجاني اتشال من القايمة.'); return; }
+          if (r === 'nf') markNF(id);
+          next();
+        });
+      })();
+    });
+  }
   function gModelUi() {
     var s = $('gMd'); if (!s) return;
     var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', l = getModels(), h = '', i;
     for (i = 0; i < l.length; i++) h += '<option value="' + E(l[i].id) + '"' + (l[i].id === cur ? ' selected' : '') + '>Gemini ' + E(l[i].n) + '</option>';
+    h += '<option value="__b">⭐ أقوى موديل مجاني (يجرّب)</option>';
     h += '<option value="__r">↻ تحديث القائمة…</option>';
     s.innerHTML = h;
   }
@@ -1123,6 +1156,7 @@
     $('gIm').onclick = function () { IMG = null; gImUi(); gAct(); };
     $('gMd').onchange = function () {
       var v = this.value;
+      if (v === '__b') { bestFree(); return; }
       if (v === '__r') { setSt('بحدّث القائمة…', 1); fetchModels(function (n) { gModelUi(); setSt(n ? 'اتحدّثت (' + n + ' موديل). مش كلهم مجاني؛ لو واحد مش مجاني هيقولك.' : 'مقدرتش أحدّث القائمة (المفتاح أو النت).', n ? 1 : 0); }); return; }
       try { localStorage.setItem(MK, v); } catch (e) { } lg('ai', 'model ' + v); setSt('');
     };
