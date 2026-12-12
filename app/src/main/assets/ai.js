@@ -492,6 +492,120 @@
     o.push('RECENT_LOG_LINES:\n' + logText(60));
     var r = o.join('\n\n'); return r.length > 110000 ? r.slice(0, 110000) : r;
   }
+  var EVK = 'mzk_ev', SNK = 'mzk_snap';
+  function dstr(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+  function evLoad() { try { return JSON.parse(localStorage.getItem(EVK) || '[]'); } catch (e) { return []; } }
+  function evDiff() {
+    var cur = {}, prev = null, ev = [], now = Date.now(), td = dstr(new Date());
+    (S.items || []).forEach(function (x) { cur[x.id] = [x.title || '', x.done || '', x.due || '', x.type || '']; });
+    try { prev = JSON.parse(localStorage.getItem(SNK) || 'null'); } catch (e) { }
+    if (prev) {
+      Object.keys(cur).forEach(function (id) {
+        var c = cur[id], p = prev[id];
+        if (!p) ev.push([now, 'add', c[0], c[3], c[2], '']);
+        else if (!p[1] && c[1]) ev.push([now, 'done', c[0], c[3], c[2], c[1]]);
+        else if (p[1] && !c[1]) ev.push([now, 'undone', c[0], c[3], c[2], '']);
+      });
+      Object.keys(prev).forEach(function (id) {
+        if (cur[id]) return;
+        var p = prev[id], early = p[2] && p[2] > td ? Math.round((new Date(p[2]) - new Date(td)) / 864e5) : 0;
+        ev.push([now, p[1] ? 'del-done' : 'del-notdone', p[0], p[3], p[2], early ? 'قبل ميعادها بـ' + early + ' يوم' : 'بعد ميعادها']);
+      });
+    }
+    try { localStorage.setItem(SNK, JSON.stringify(cur)); } catch (e) { }
+    if (ev.length) { try { localStorage.setItem(EVK, JSON.stringify(evLoad().concat(ev).slice(-2500))); } catch (e) { } }
+  }
+  (function () {
+    var os = Storage.prototype.setItem, tm = 0;
+    if (!os.__ev) {
+      Storage.prototype.setItem = function (k) { var r = os.apply(this, arguments); try { if (k === K) { clearTimeout(tm); tm = setTimeout(evDiff, 60); } } catch (e) { } return r; };
+      Storage.prototype.setItem.__ev = 1;
+    }
+    var g = window.sesNext; if (typeof g !== 'function' || g.__d) return;
+    window.sesNext = function (o, r) {
+      var v = g.apply(this, arguments);
+      try { if (o && o.ses) lg('INFO', 'sesNext sd=' + o.sd + ' n=' + o.ses.n + ' len=' + o.ses.len + ' sb=' + o.sb + ' el=' + tmElapsed(o) + ' -> ' + Math.round((v - Date.now()) / 1000) + 's'); } catch (e) { }
+      return v;
+    }; window.sesNext.__d = 1;
+    try { evDiff(); } catch (e) { }
+  })();
+  function statsTxt() {
+    var tl = S.tlog || [], sub = {}, typ = {}, byId = {}, td = new Date();
+    (S.items || []).forEach(function (x) { byId[x.id] = x; });
+    function wkOf(ds) { var d = new Date(ds); return dstr(new Date(d.getTime() - ((d.getDay() + 6) % 7) * 864e5)); }
+    function avg(a) { return a.length ? Math.round(a.reduce(function (z, v) { return z + v; }, 0) / a.length) : null; }
+    tl.forEach(function (t) {
+      if (!(t.act >= 0) || !t.d) return;
+      var k = t.sub || 'بدون مادة', s = sub[k] = sub[k] || { est: [], act: [], recent: [], prev: [], weeks: {} };
+      var age = Math.round((td - new Date(t.d)) / 864e5);
+      if (t.est > 0) s.est.push(t.est);
+      s.act.push(t.act);
+      if (age <= 7) s.recent.push(t.act); else if (age <= 35) s.prev.push(t.act);
+      var w = wkOf(t.d); (s.weeks[w] = s.weeks[w] || []).push(t.act);
+      var it = byId[t.id], ty = it ? it.type : '?'; (typ[ty] = typ[ty] || []).push(t.act);
+    });
+    var out = {}, ty2 = {};
+    Object.keys(sub).forEach(function (k) {
+      var s = sub[k], wk = {}; Object.keys(s.weeks).sort().slice(-6).forEach(function (w) { wk[w] = { n: s.weeks[w].length, avgActualMin: avg(s.weeks[w]) }; });
+      out[k] = { finishedTasks: s.act.length, avgPlannedMin: avg(s.est), avgActualMin: avg(s.act), last7days: { n: s.recent.length, avgActualMin: avg(s.recent) }, previous4weeks: { n: s.prev.length, avgActualMin: avg(s.prev) }, perWeek: wk };
+    });
+    Object.keys(typ).forEach(function (k) { ty2[k] = { n: typ[k].length, avgActualMin: avg(typ[k]) }; });
+    var wd = [0, 0, 0, 0, 0, 0, 0], ss = {};
+    (S.pp || []).forEach(function (p) { if (p.d) wd[new Date(p.d).getDay()]++; });
+    (S.sesLog || []).forEach(function (q) { var k = q.sj || 'بدون مادة', z = ss[k] = ss[k] || { sessions: 0, taskFinished: 0 }; z.sessions++; if (q.ok) z.taskFinished++; });
+    return '\nSTATS (exact, computed by the app; times are minutes as stored; weekday index 0=Sunday): ' + JSON.stringify({ perSubject: out, perTaskType: ty2, postponedByWeekday: wd, sessionsPerSubject: ss }).slice(0, 7000);
+  }
+  function trendTxt() {
+    var j = function (x, n) { try { return JSON.stringify(x).slice(0, n); } catch (e) { return ''; } }, mm = {}, rows = [], items = S.items || [];
+    function bk(k) { return mm[k] = mm[k] || { created: 0, done: 0, doneOnTime: 0, doneLate: 0 }; }
+    function sj(x) { try { return x.sid ? sname(x.sid) : ''; } catch (e) { return ''; } }
+    items.forEach(function (x) {
+      if (x.created) bk(String(x.created).slice(0, 7)).created++;
+      if (x.done) { var b = bk(String(x.done).slice(0, 7)); b.done++; if (x.due) { if (x.done <= x.due) b.doneOnTime++; else b.doneLate++; } }
+      rows.push([x.title, sj(x), x.type, x.created, x.due, x.done || '', x.done && x.created ? Math.round((new Date(x.done) - new Date(x.created)) / 864e5) : '']);
+    });
+    var ks = Object.keys(mm).sort().slice(-5), tr = {}; ks.forEach(function (k) { tr[k] = mm[k]; });
+    var fin = (S.tlog || []).slice(-120).map(function (t) { return [t.d, t.title, t.sub, t.est, t.act]; });
+    var rw = function (k, n) { var v = S[k]; if (v && !Array.isArray(v) && typeof v === 'object') { var o = {}; Object.keys(v).sort().slice(-n).forEach(function (x) { o[x] = v[x]; }); v = o; } else if (Array.isArray(v)) v = v.slice(-n); return k + ': ' + j(v, 1800); };
+    var raw = '\nOTHER RECORDS (raw; meanings may be unclear, ask if needed): ' + ['log', 'act', 'rsd', 'wrs', 'pat', 'accu'].map(function (k) { return rw(k, 30); }).join(' | ');
+    return '\nTREND (tasks per month; the current month is partial, compare carefully): ' + j(tr, 1200) +
+      '\nOVERDUE NOW: ' + items.filter(function (x) { return !x.done && x.due && x.due < dstr(new Date()); }).length +
+      '\nTASK ROWS [title,subject,type,created,due,done,daysFromCreatedToDone]: ' + j(rows.slice(-150), 6000) +
+      '\nFINISHED TASKS TIME [date,title,subject,plannedMin,actualMin]: ' + j(fin, 5000) +
+      raw + statsTxt() + '\nRECURRING TASKS: group tasks that are probably the same recurring task even when the name changed (for example "فيزياء ج1" and "واجب فيزياء 1"), then give count, average days and average hours per group. If you are not sure two names are the same task, or any number is unclear, ask the student ONE short question first and wait; never guess, never invent.';
+  }
+  function coachTxt() {
+    var j = function (x, n) { try { return JSON.stringify(x).slice(0, n); } catch (e) { return ''; } }, wks = [], i, k, d, nt = {};
+    try {
+      for (i = 0; i < 6; i++) {
+        k = rvWeek(new Date(Date.now() - i * 7 * 864e5)); d = weekData(k);
+        wks.push({ week: k, pct: d.pct, neverDone: (d.never || []).length, days: j(d.days, 700) });
+        if (S.notes && S.notes[k]) nt[k] = S.notes[k];
+      }
+    } catch (e) { }
+    return '\nCOACH (role): you are a study coach for this one student. Use ONLY the data below. Find real patterns across weeks: time-estimation errors (planned vs actual), which subjects or task types get postponed or deleted and the reasons he gave, best/worst days, repeated mistakes from his own notes (g=good, b=bad, l=lessons), and what changed since last period. YOUR JOB IS TO CLARIFY THE PICTURE, not to advise and not to repeat the log (he can read the log himself). Connect different sources (tasks, planned vs actual time, sessions, breaks, postponements and their reasons, weekly notes, day of week, subject, app usage, daily records) to find 4-6 real patterns when the data allows, and explain cause and effect. For each pattern write exactly: 🔎 the pattern in one simple sentence; 🔗 the evidence, with at least two real numbers from different sources; 🧩 what it means, in plain words. End with 🖼️ the whole picture in one or two sentences. NUMBERS: use real minutes/hours and counts (for example: before 55 minutes, now 1 hour 20 minutes), not percentages, and explain what every number means. The STATS block is exact: quote it, never recalculate. Also give, per subject, the typical real time a task takes now versus before, so he can plan time. Do NOT give advice unless he writes انصحني. The student has ADHD: simple Egyptian Arabic, short lines, explain every term. Before answering, check that every claim has numbers behind it. If a needed record does not exist, say exactly which record he should start keeping and where in the app. Never invent; if two records may or may not be the same thing, ask one short question first.' +
+      '\nWEEKLY (last 6): ' + j(wks, 4500) + '\nHIS WEEKLY NOTES: ' + j(nt, 3500) + '\nPOSTPONED (d=date,t=title,r=reason): ' + j((S.pp || []).slice(-40), 3000) +
+      '\nSESSIONS: ' + j((S.sesLog || []).slice(-40), 3000) + '\nTASK LOG: ' + j((S.tlog || []).slice(-30), 2000) + '\nBREAK LOG: ' + j((S.brl || []).slice(-25), 1500) + '\nMISSED: ' + j((S.miss || []).slice(-25), 1500);
+  }
+  function histTxt() {
+    var ev = evLoad(), td = dstr(new Date()), o = '\nHISTORY (recorded by the app since ' + (ev.length ? dstr(new Date(ev[0][0])) : 'now') + '; never invent older data; say clearly when data is missing). When the user asks for a weekly/monthly/yearly summary or an analysis, these rules override the brevity rule above; give a complete, accurate summary: created, done, deleted before/after due date, carried over, usage. ';
+    var mo = {}, wk = {};
+    ev.forEach(function (e) {
+      var d = new Date(e[0]), m = dstr(d).slice(0, 7), w = dstr(new Date(d.getTime() - ((d.getDay() + 6) % 7) * 864e5));
+      [[mo, m], [wk, w]].forEach(function (z) { var b = z[0][z[1]] = z[0][z[1]] || {}; b[e[1]] = (b[e[1]] || 0) + 1; });
+    });
+    var wks = {}; Object.keys(wk).sort().slice(-10).forEach(function (k) { wks[k] = wk[k]; });
+    var late = (S.items || []).filter(function (x) { return !x.done && x.due && x.due < td; }).slice(0, 25).map(function (x) { return [x.title, x.due]; });
+    o += JSON.stringify({ perMonth: mo, perWeekStartingMonday: wks, overdueNotDone: late, recentEvents: ev.slice(-60).map(function (e) { return [dstr(new Date(e[0])), e[1], e[2], e[3], e[4], e[5]]; }) }).slice(0, 9000);
+    o += '\nevents: add=created, done, undone, del-done=deleted after finishing, del-notdone=deleted without finishing (last field says how early).';
+    o += coachTxt() + trendTxt();
+    try { var u = window.Android && Android.usageData && Android.usageData(); if (u) o += '\nAPP USAGE of apps the user chose to track, last ~8 days, with package names map: ' + String(u).slice(0, 3500); } catch (e) { }
+    return o;
+  }
+  window.__mzkWeekSummary = function (cb) {
+    if (!localStorage.getItem(KK)) { cb('حط مفتاح Gemini الأول من الإعدادات', null); return; }
+    gem(null, function (e, t) { cb(e ? errMsg(e) : null, t); }, { json: false, sys: chatSys() + histTxt(), contents: [{ role: 'user', parts: [{ text: 'لخّصلي أسبوعي الأخير وقارنه بالأسابيع والشهر اللي فاتوا.' }] }] });
+  };
   function chatSys(q) {
     return 'You are the built-in assistant of ONE student\'s study app "مذاكرتي". The student studies in an Italian-language school: subjects and terms may be Italian (keep Italian terms as they are, explain in Egyptian Arabic).\n' +
       'YOUR JOB: DO what he asks, immediately, in the first reply. No small talk, no greeting, no "how are you", no asking what he wants when he already said it, no repeating his request back, no long intro. If one detail is truly missing, ask ONE short question, otherwise act.\n' +
@@ -501,7 +615,7 @@
       '3. Questions about his own data (tasks, logs, missed items, reasons): answer ONLY from APP DATA. Never invent tasks, dates, numbers or reasons about him. If the data does not contain the answer, say "معنديش فكرة" + one short line why.\n' +
       '4. Problems/bugs: quote RECENT_ERRORS / RECENT_LOG_LINES exactly, say plainly if nothing is recorded, mark guesses with "احتمال", and tell him to press the 🛠 button to copy the report for the developer. Code review is a separate tool: he writes "راجع كل البرنامج" or "راجع كود …".\n' +
       'WRITING: correct, simple Egyptian Arabic, spelled properly, no broken or invented words. Short lines, plain text, no tables, no headings, ** only around key words. Be brief: answer first, nothing after the answer.\n' +
-      '=== APP DATA ===\n' + appCtx(q);
+      '=== APP DATA ===\n' + appCtx(q) + histTxt();
   }
   function buildReport(desc) {
     flush();
@@ -650,14 +764,38 @@
   }
   function greet(b) { }
   /* مايك: تعرف على الكلام على الجهاز نفسه (Android SpeechRecognizer) — لحظي، من غير Gemini */
-  var STTN = { 'ar-EG': 'عربي', 'it-IT': 'Italiano', 'en-US': 'English', '': 'تلقائي' }, STTL = ['ar-EG', 'it-IT', 'en-US', ''];
+  var STTN = { 'ar-EG': 'عربي', 'it-IT': 'Italiano', 'en-US': 'English', '': 'تلقائي' }, STTL = ['gem', 'ar-EG', 'it-IT', 'en-US', ''];
   var STT = { on: false, base: '' };
-  function sttLang() { var v = null; try { v = localStorage.getItem('mzk_stt'); } catch (e) { } return v === null ? 'ar-EG' : v; }
+  function sttLang() { var v = null; try { v = localStorage.getItem('mzk_stt2'); } catch (e) { } return v === null ? 'gem' : v; }
+  var GREC = false;
+  function sttName() { var l = sttLang(); return l === 'gem' ? 'أي لغة' : (STTN[l] || ''); }
+  function gemMic() {
+    if (!window.Android || !Android.recStart) { setSt('المايك ده محتاج تحديث التطبيق'); return; }
+    if (!GREC) {
+      var ok = false; try { ok = Android.recStart(); } catch (e) { lg('ERR', 'recStart ' + e.message); }
+      if (!ok) { setSt('وافق على إذن الميكروفون ودوس تاني'); return; }
+      GREC = true; STT.on = true; setSt('🔴 بسجّل… دوس ■ لما تخلص', 1); micUi(); return;
+    }
+    GREC = false; STT.on = false; micUi();
+    var d = ''; try { d = Android.recStop(); } catch (e) { }
+    if (!d) { setSt('التسجيل فشل. جرّب تاني.'); return; }
+    setSt('⏳ بكتب كلامك…', 1);
+    gem(null, function (e, t) {
+      var ta = $('gTx'); if (!ta) return;
+      if (e) { setSt(errMsg(e)); return; }
+      setSt(''); ta.value += (ta.value ? ' ' : '') + String(t || '').trim(); gGrow(); gAct();
+    }, { json: false, temp: 0, model: 'gemini-2.5-flash', sys: 'You are a speech-to-text engine. Transcribe the audio exactly as spoken, in whatever language is spoken: Arabic (keep the Egyptian dialect), English, Italian, or any other language, and several languages mixed inside one sentence. Detect the language of EVERY word separately. NEVER translate and NEVER transliterate: Arabic words are written in Arabic script, and Italian, English or other foreign words are written in their own language with Latin letters (example: write Ciao come stai, not تشاو كومي ستاي; write verifica, not فيريفيكا). Output only the transcript, empty if silent.', contents: [{ role: 'user', parts: [{ text: 'Transcribe this audio. Keep every language as spoken, do not transliterate.' }, { inlineData: { mimeType: 'audio/aac', data: d } }] }] });
+  }
+  window.__mzkWeekSummary = function (cb) {
+    if (!hasKey()) { cb('حط مفتاح Gemini الأول من الإعدادات', null); return; }
+    gem(null, function (e, t) { cb(e ? errMsg(e) : null, t); }, { json: false, sys: chatSys('ملخص الأسبوع'), contents: [{ role: 'user', parts: [{ text: 'لخّصلي أسبوعي الأخير وقارنه بالأسابيع والشهر اللي فاتوا.' }] }] });
+  };
+
   function sttErr(c) {
     var m = { nosvc: 'خدمة التعرف على الصوت مش موجودة على الموبايل (محتاج تطبيق Google).', '9': 'وافق على إذن الميكروفون ودوس تاني.', '1': 'التعرف محتاج نت.', '2': 'التعرف محتاج نت.', '3': 'مشكلة في الميكروفون.', '4': 'سيرفر الصوت مش بيرد. جرّب تاني.', '5': 'مشكلة في التعرف. جرّب تاني.', '12': 'اللغة دي مش مدعومة على جهازك.', '13': 'اللغة دي محتاجة تتحمّل من إعدادات جوجل.' };
     return m[String(c)] || ('التعرف فشل (' + c + ').');
   }
-  function micUi() { gAct(); var b = $('gLg'); if (b) b.textContent = '🌐 ' + (STTN[sttLang()] || ''); }
+  function micUi() { gAct(); var b = $('gLg'); if (b) b.textContent = '🌐 ' + sttName(); }
   window.__stt = function (k, v) {
     var ta = $('gTx');
     try {
@@ -667,8 +805,9 @@
     } catch (e) { }
     lg('stt', k + (k === 'E' ? ' ' + v : ' ' + String(v).length + 'ch'));
   };
-  function sttOff() { if (!STT.on) return; STT.on = false; try { Android.sttStop(); } catch (e) { } micUi(); }
+  function sttOff() { if (!STT.on) return; if (GREC) { GREC = false; try { Android.recStop(); } catch (e) { } } STT.on = false; try { Android.sttStop(); } catch (e) { } micUi(); }
   function gMic() {
+    if (sttLang() === 'gem') { gemMic(); return; }
     if (!window.Android || !Android.sttStart) { setSt('المايك محتاج تحديث التطبيق'); return; }
     if (STT.on) { sttOff(); setSt(''); return; }
     var ta = $('gTx'); STT.base = ta ? ta.value.trim() : '';
@@ -978,7 +1117,7 @@
     $('gTt').onclick = function () { MODE = 'task'; gTabs(); gRender(false); };
     $('gAct').onclick = function () { var ta = $('gTx'); if (STT.on) { gMic(); return; } if (ta.value.trim() || IMG) gSend(); else gMic(); };
     var lgb = document.createElement('button'); lgb.id = 'gLg'; lgb.type = 'button'; lgb.style.cssText = 'border:0;background:#eef2f9;color:#1f1f1f;border-radius:14px;padding:4px 9px;font-size:12px;font-family:inherit;box-shadow:none;margin-bottom:5px'; $('gAct').parentNode.insertBefore(lgb, $('gAct'));
-    lgb.onclick = function () { var c = sttLang(), n = STTL[(STTL.indexOf(c) + 1) % STTL.length]; try { localStorage.setItem('mzk_stt', n); } catch (e) { } if (STT.on) { sttOff(); setSt('اتغيّرت اللغة. دوس المايك تاني.', 1); } micUi(); };
+    lgb.onclick = function () { var c = sttLang(), n = STTL[(STTL.indexOf(c) + 1) % STTL.length]; try { localStorage.setItem('mzk_stt2', n); } catch (e) { } if (STT.on) { sttOff(); setSt('اتغيّرت اللغة. دوس المايك تاني.', 1); } micUi(); };
     micUi();
     $('gTx').oninput = function () { if (STT.on) STT.base = this.value.trim(); gGrow(); gAct(); };
     $('gIm').onclick = function () { IMG = null; gImUi(); gAct(); };
