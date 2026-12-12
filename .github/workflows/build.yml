@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Apply assistant update (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           def rep(a,b):
@@ -70,6 +71,7 @@ jobs:
           git add app/src/main/assets/ai.js app/src/main/java/com/mzk/app/MainActivity.java
           git diff --cached --quiet || (git commit -m "assistant update + camera" && git push)
       - name: Apply timer and daily list update (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           import re
@@ -120,6 +122,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "timer notification, tree button, daily list" && git push)
       - name: Apply single chat, edits and mic (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           def rd(f): return open(f,encoding='utf8').read()
@@ -255,6 +258,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "assistant: single chat, data edits, mic" && git push)
       - name: Apply greeting, report and session button (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           import re
@@ -318,6 +322,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "greeting, report check, session button" && git push)
       - name: Apply full code check (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
@@ -330,6 +335,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "report checks full page code" && git push)
       - name: Apply pause, daily star, mic speed, data schema (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           import re
@@ -373,6 +379,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "pause label, daily star, faster mic, data schema" && git push)
       - name: Apply weekly done, session question, history (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           import re
@@ -451,6 +458,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "weekly done button, session question, history for assistant" && git push)
       - name: Apply short session question, coach data (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           import re
@@ -491,6 +499,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "short session question, coach data" && git push)
       - name: Apply tree per session, trends (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           import re
@@ -531,6 +540,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "tree per session, monthly trends" && git push)
       - name: Apply pattern-finding summary (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
@@ -575,6 +585,7 @@ jobs:
           git add app/src/main
           git diff --cached --quiet || (git commit -m "pattern-finding summary with exact stats" && git push)
       - name: Apply weekly Gemini tab, session log, free reminder times, no overlap (runs once)
+        continue-on-error: true
         run: |
           python3 - <<'EOF'
           import re
