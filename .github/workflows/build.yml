@@ -626,11 +626,14 @@ jobs:
         continue-on-error: true
         run: |
           python3 - <<'EOF'
+          import re
           A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
-          if 'in ANY language' not in s:
-              a="Transcribe the audio exactly as spoken. The speaker uses Egyptian Arabic mixed with Italian and English words. Keep Egyptian dialect; write Italian/English words in Latin letters. Output only the transcript, empty if silent."
-              assert s.count(a)==1,s.count(a)
-              s=s.replace(a,"Transcribe the audio exactly as spoken, in ANY language: Arabic (keep the Egyptian dialect), English, Italian, or any other language, including several languages mixed inside one sentence. Never translate: write each word in the language and script it was spoken in (Arabic script for Arabic, Latin letters for Italian, English and similar). Output only the transcript, empty if silent.")
+          if 'NEVER transliterate' not in s:
+              new="sys: 'You are a speech-to-text engine. Transcribe the audio exactly as spoken, in whatever language is spoken: Arabic (keep the Egyptian dialect), English, Italian, or any other language, and several languages mixed inside one sentence. Detect the language of EVERY word separately. NEVER translate and NEVER transliterate: Arabic words are written in Arabic script, and Italian, English or other foreign words are written in their own language with Latin letters (example: write Ciao come stai, not تشاو كومي ستاي; write verifica, not فيريفيكا). Output only the transcript, empty if silent.'"
+              s,n=re.subn(r"sys: 'Transcribe the audio.*?empty if silent\.'",lambda m:new,s,count=1,flags=re.S); assert n==1
+              a="parts: [{ inlineData: { mimeType: 'audio/aac', data: d } }]"
+              assert s.count(a)==1
+              s=s.replace(a,"parts: [{ text: 'Transcribe this audio. Keep every language as spoken, do not transliterate.' }, { inlineData: { mimeType: 'audio/aac', data: d } }]")
               open(A,'w',encoding='utf8').write(s)
 
           EOF
