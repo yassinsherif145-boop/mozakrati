@@ -476,6 +476,68 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "assistant: any-language mic and analysis" && git push)
+      - name: Apply mic uses the selected model (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          a="model: 'gemini-2.5-flash', sys: 'You are a speech-to-text"
+          if a in s:
+              s=s.replace(a,"sys: 'You are a speech-to-text")
+              open(A,'w',encoding='utf8').write(s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "mic uses selected model" && git push)
+      - name: Apply strongest free model picker (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          if 'bestFree' not in s:
+              rep("  function gModelUi() {","""  function modelRank(id) {
+              var m = /(\\d+(?:\\.\\d+)?)/.exec(id), v = m ? parseFloat(m[1]) : 0;
+              return v * 10 + (/lite/.test(id) ? 0 : 1) - (/preview/.test(id) ? 0.3 : 0);
+            }
+            function probe(id, cb) {
+              var key = ''; try { key = localStorage.getItem(KK) || ''; } catch (e) { }
+              fetch('https://generativelanguage.googleapis.com/v1beta/models/' + id + ':generateContent?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ok' }] }], generationConfig: { maxOutputTokens: 8 } }) })
+                .then(function (r) { return r.text().then(function (t) { return { s: r.status, t: t }; }); })
+                .then(function (r) {
+                  if (r.s === 200) return cb('ok');
+                  if (r.s === 429 && !/limit:\\s*0/i.test(r.t)) return cb('ok');
+                  if (r.s === 429 || r.s === 403 || r.s === 404) return cb('nf');
+                  cb('err');
+                }).catch(function () { cb('err'); });
+            }
+            function bestFree() {
+              if (!hasKey()) { setSt('حط مفتاح Gemini الأول من الإعدادات'); return; }
+              setSt('بدوّر على أقوى موديل مجاني…', 1);
+              fetchModels(function () {
+                var l = getModels().map(function (x) { return x.id; }).filter(function (id) { return !/transcribe|tts|image|live|audio|embed|robot/.test(id); }), i = 0;
+                l.sort(function (a, b) { return modelRank(b) - modelRank(a); });
+                (function next() {
+                  if (i >= l.length) { gModelUi(); setSt('مفيش موديل رد. اتأكد من المفتاح والنت وجرّب تاني.'); return; }
+                  var id = l[i++]; setSt('بجرّب ' + id + ' (' + i + '/' + l.length + ')…', 1);
+                  probe(id, function (r) {
+                    if (r === 'ok') { try { localStorage.setItem(MK, id); } catch (e) { } gModelUi(); setSt('✅ اخترتلك أقوى موديل مجاني: ' + id + '. اللي أقوى منه ومش مجاني اتشال من القايمة.'); return; }
+                    if (r === 'nf') markNF(id);
+                    next();
+                  });
+                })();
+              });
+            }
+            function gModelUi() {""")
+              rep("""h += '<option value="__r">""","""h += '<option value="__b">⭐ أقوى موديل مجاني (يجرّب)</option>';\n    h += '<option value="__r">""")
+              rep("if (v === '__r') {","if (v === '__b') { bestFree(); return; }\n      if (v === '__r') {")
+              rep("embed|tts|image|live|audio|robotics","embed|tts|image|live|audio|transcribe|robotics")
+              rep("return x.id === cur0 || freeOk(x.id); });","return x.id === cur0 || (freeOk(x.id) && !/transcribe/.test(x.id)); });")
+              open(A,'w',encoding='utf8').write(s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "strongest free model picker" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
