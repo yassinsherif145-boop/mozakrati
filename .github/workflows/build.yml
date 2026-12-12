@@ -622,6 +622,20 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "weekly gemini tab, session log, reminder times, spread alarms" && git push)
+      - name: Apply multilingual mic (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          if 'in ANY language' not in s:
+              a="Transcribe the audio exactly as spoken. The speaker uses Egyptian Arabic mixed with Italian and English words. Keep Egyptian dialect; write Italian/English words in Latin letters. Output only the transcript, empty if silent."
+              assert s.count(a)==1,s.count(a)
+              s=s.replace(a,"Transcribe the audio exactly as spoken, in ANY language: Arabic (keep the Egyptian dialect), English, Italian, or any other language, including several languages mixed inside one sentence. Never translate: write each word in the language and script it was spoken in (Arabic script for Arabic, Latin letters for Italian, English and similar). Output only the transcript, empty if silent.")
+              open(A,'w',encoding='utf8').write(s)
+
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "multilingual mic" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
