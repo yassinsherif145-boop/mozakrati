@@ -24,6 +24,9 @@ public class AlarmReceiver extends BroadcastReceiver {
         } else if ("DLY".equals(a)) {
             start(c, "daily");
             Sched.arm(c);
+        } else if ("HAB".equals(a)) {
+            if (!AlarmService.running) start(c, "hab");
+            Sched.arm(c);
         } else if ("CUT".equals(a)) {
             Notifs.clear(c);
             Util.openAlarm(c, "#warn");

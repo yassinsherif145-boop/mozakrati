@@ -18,6 +18,7 @@ import android.view.WindowManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 public class AlarmActivity extends Activity {
     static volatile boolean visible = false;
@@ -46,6 +47,22 @@ public class AlarmActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         wv.setWebChromeClient(new WebChromeClient());
+        wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String u) {
+                super.onPageFinished(v, u);
+                try {
+                    java.io.InputStream in = getAssets().open("habits.js");
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                    in.close();
+                    v.evaluateJavascript(bo.toString("UTF-8"), null);
+                } catch (Exception e) {
+                }
+            }
+        });
         wv.addJavascriptInterface(new Bridge(this), "Android");
         setContentView(wv);
         load(getIntent());

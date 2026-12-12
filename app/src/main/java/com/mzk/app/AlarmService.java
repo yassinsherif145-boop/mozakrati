@@ -14,6 +14,8 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
+import org.json.JSONObject;
+
 public class AlarmService extends Service {
     static volatile boolean running = false;
     MediaPlayer mp;
@@ -24,6 +26,25 @@ public class AlarmService extends Service {
     long hiddenSince = 0;
     String route = "#alarm";
     boolean silent = false;
+    boolean hab = false;
+    final Runnable habQuiet = new Runnable() {
+        @Override
+        public void run() {
+            if (hab && running) {
+                silent = true;
+                stopSound();
+            }
+        }
+    };
+
+    boolean rsnSoundOn() {
+        try {
+            JSONObject o = new JSONObject(getSharedPreferences("mzk", Context.MODE_PRIVATE).getString("sched", "{}"));
+            return o.optBoolean("rsnSnd", false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
     final Handler h = new Handler(Looper.getMainLooper());
 
     // كل ثانيتين: لو الشاشة اتقفلت ترجّعها ويرن الصوت، ولو فترة الهدوء خلصت يرن تاني
@@ -93,8 +114,11 @@ public class AlarmService extends Service {
         boolean reason = "reason".equals(mode) || weekly;
         boolean daily = "daily".equals(mode);
         boolean tend = "tend".equals(mode);
-        route = tend ? "#tend" : (daily ? "#daily" : (weekly ? "#wk" : (reason ? "#pend" : "#alarm")));
-        silent = "reason".equals(mode);
+        h.removeCallbacks(habQuiet);
+        hab = "hab".equals(mode);
+        boolean rsnSnd = "reason".equals(mode) && rsnSoundOn();
+        route = hab ? "#hab" : tend ? "#tend" : (daily ? "#daily" : (weekly ? "#wk" : (reason ? "#pend" : "#alarm")));
+        silent = "reason".equals(mode) && !rsnSnd;
         Intent ai = new Intent(this, AlarmActivity.class);
         ai.putExtra("route", route);
         ai.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -102,8 +126,8 @@ public class AlarmService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, Notifs.ALARM)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle(tend ? "الوقت خلص" : daily ? "الحاجات اليومية" : (weekly ? "السجل الأسبوعي" : (reason ? "اكتب الأسباب" : "وقت المذاكرة")))
-                .setContentText(tend ? "الوقت التقديري خلص" : daily ? "افتح وشوف حاجات النهاردة" : (weekly ? "افتح واكتب السجل الأسبوعي" : (reason ? "افتح واكتب الأسباب" : "افتح وابدأ")))
+                .setContentTitle(hab ? "عاداتي" : tend ? "الوقت خلص" : daily ? "الحاجات اليومية" : (weekly ? "السجل الأسبوعي" : (reason ? "اكتب الأسباب" : "وقت المذاكرة")))
+                .setContentText(hab ? "عملت إيه آخر فترة؟ افتح واكتب" : tend ? "الوقت التقديري خلص" : daily ? "افتح وشوف حاجات النهاردة" : (weekly ? "افتح واكتب السجل الأسبوعي" : (reason ? "افتح واكتب الأسباب" : "افتح وابدأ")))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setOngoing(true)
                 .setFullScreenIntent(pi, true)
@@ -115,13 +139,14 @@ public class AlarmService extends Service {
         grace = 0;
         nextTry = 0;
         hiddenSince = 0;
-        endAt = reason ? System.currentTimeMillis() + 10 * 60 * 1000L : ((daily || tend) ? System.currentTimeMillis() + 30 * 60 * 1000L : 0);
-        if (reason) {
+        endAt = hab ? System.currentTimeMillis() + 20 * 60 * 1000L : reason ? System.currentTimeMillis() + 10 * 60 * 1000L : ((daily || tend) ? System.currentTimeMillis() + 30 * 60 * 1000L : 0);
+        if (reason && !rsnSnd) {
             // هادي في الأول عشان لو مفيش حاجة تتكتب، وبيرن لو سبت الشاشة
             grace = System.currentTimeMillis() + 8000;
             quietUntil = System.currentTimeMillis() + 25000;
         } else {
             startSound();
+            if (hab) h.postDelayed(habQuiet, 8000);
         }
         h.removeCallbacks(loop);
         h.removeCallbacks(vol);
