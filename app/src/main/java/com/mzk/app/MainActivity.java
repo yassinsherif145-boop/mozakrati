@@ -46,13 +46,6 @@ public class MainActivity extends Activity {
                     } catch (Exception e) {
                     }
                 }
-                String js2 = readAsset("habits.js");
-                if (js2 != null) {
-                    try {
-                        v.evaluateJavascript(js2, null);
-                    } catch (Exception e) {
-                    }
-                }
             }
 
             @Override

@@ -2,7 +2,7 @@
 (function () {
   if (window.__mzkAI) return;
   window.__mzkAI = 1;
-  var AI_VER = 10, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
+  var AI_VER = 9, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
   function $(i) { return document.getElementById(i); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function stamp(t) { var d = new Date(t || Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
@@ -488,7 +488,6 @@
     o.push('TRACKED_APPS_SETTINGS (raw): ' + jsn(g('watch'), 2000));
     o.push('ACTIVITY_LAST_30_DAYS:\n' + digest(30, true).slice(0, 25000));
     o.push('ACTIVITY_LAST_365_DAYS_BY_MONTH:\n' + digest(365, false).slice(0, 8000));
-    try { if (window.__mzkHabitCtx) o.push('HABITS (his check-ins every N minutes + bad-habit log with feeling / who / before, all counted by the app; answer habit questions ONLY from this, quote the numbers):\n' + window.__mzkHabitCtx()); } catch (e) { }
     o.push('RECENT_ERRORS:\n' + errLines(30));
     o.push('RECENT_LOG_LINES:\n' + logText(60));
     var r = o.join('\n\n'); return r.length > 110000 ? r.slice(0, 110000) : r;
@@ -613,7 +612,7 @@
       'WHAT YOU CAN DO:\n' +
       '1. Add / edit / delete app data (tasks, subjects, timetable) using the actions block described below. When he asks for tasks, build them from his words and the APP DATA (subjects, dates), do not ask for details you can infer.\n' +
       '2. Study help for his tasks and subjects: short summaries, explanations, practice questions with answers, study plans split over the days left. Use general knowledge for study content; keep it correct and concise.\n' +
-      '3. Questions about his own data (tasks, logs, missed items, reasons, habits): answer ONLY from APP DATA. Never invent tasks, dates, numbers or reasons about him. If the data does not contain the answer, say "معنديش فكرة" + one short line why.\n' +
+      '3. Questions about his own data (tasks, logs, missed items, reasons): answer ONLY from APP DATA. Never invent tasks, dates, numbers or reasons about him. If the data does not contain the answer, say "معنديش فكرة" + one short line why.\n' +
       '4. Problems/bugs: quote RECENT_ERRORS / RECENT_LOG_LINES exactly, say plainly if nothing is recorded, mark guesses with "احتمال", and tell him to press the 🛠 button to copy the report for the developer. Code review is a separate tool: he writes "راجع كل البرنامج" or "راجع كود …".\n' +
       'WRITING: correct, simple Egyptian Arabic, spelled properly, no broken or invented words. Short lines, plain text, no tables, no headings, ** only around key words. Be brief: answer first, nothing after the answer.\n' +
       '=== APP DATA ===\n' + appCtx(q) + histTxt();
@@ -1230,6 +1229,16 @@
   }
   setInterval(function () { rmLive(); rmIdleDraw(); }, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { rmLive(); LASTD = 0; setTimeout(rmIdleDraw, 400); } });
+  /* بعد نص الليل وقبل 5 الصبح، لو ميعاد النوم بالليل (بعد 12 الضهر): ميعاد النوم عدّى. ماتحسبش لبكرة */
+  (function () {
+    var o = window.rmInfo; if (typeof o !== 'function' || o.__n) return;
+    window.rmInfo = function () {
+      var i = o.apply(this, arguments);
+      try { if (i && nowMin() < 300 && i.bed > 720) return { rem: 0, bed: i.bed }; } catch (e) { }
+      return i;
+    };
+    window.rmInfo.__n = 1;
+  })();
   window.__mzkRm = rmLive;
-  window.__mzkGem = gem; window.__mzkErr = errMsg; window.__mzkAIopen = aiOpen; window.__mzkLog = logOpen; window.__mzkSum = aiSum; window.__mzkCtx = appCtx; window.__mzkReport = buildReport;
+  window.__mzkAIopen = aiOpen; window.__mzkLog = logOpen; window.__mzkSum = aiSum; window.__mzkCtx = appCtx; window.__mzkReport = buildReport;
 })();
