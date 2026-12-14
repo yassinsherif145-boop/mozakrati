@@ -673,6 +673,41 @@
     c.style.cssText = MODE === 'chat' ? on : off; t.style.cssText = MODE === 'task' ? on : off;
     var ta = $('gTx'); if (ta) ta.placeholder = MODE === 'chat' ? 'اسأل Gemini' : 'اكتب مهامك (ملخبطة عادي)';
   }
+  var MST = 'mzk_mst', AUTOK = 'mzk_auto', AUTO_BUSY = false;
+  var ESC = '\nSPEED RULE: you are the fast assistant. Answer directly and briefly for quick requests (adding, editing or deleting tasks or schedule items, writing or rewriting text, translating, simple questions, chat). ONLY if the request truly needs deep analysis across his records (patterns, summaries over time, comparisons, advice, planning, debugging, math), reply with exactly @@DEEP@@ and nothing else.';
+  function autoOn() { try { return localStorage.getItem(AUTOK) !== '0'; } catch (e) { return true; } }
+  function mst() { try { return JSON.parse(localStorage.getItem(MST) || 'null'); } catch (e) { return null; } }
+  function strongM() { var m = mst(); return (m && m.strong) || undefined; }
+  function fastM() { var m = mst(); return (m && m.fast) || undefined; }
+  function autoModels(force, cb) {
+    var m0 = mst();
+    if (!force && m0 && Date.now() - m0.ts < 3 * 864e5) { if (cb) cb(m0.strong, m0.fast); return; }
+    if (!hasKey() || AUTO_BUSY) { if (cb) cb(); return; }
+    AUTO_BUSY = true;
+    fetchModels(function () {
+      var l = getModels().map(function (x) { return x.id; }).filter(function (id) { return !/transcribe|tts|image|live|audio|embed|robot/.test(id); }), left = l.length, res = [];
+      if (!left) { AUTO_BUSY = false; if (cb) cb(); return; }
+      function finish() {
+        AUTO_BUSY = false;
+        if (!res.length) { if (cb) cb(); return; }
+        res.sort(function (a, b) { return modelRank(b.id) - modelRank(a.id); });
+        var timed = res.filter(function (x) { return !x.busy; }), pool = timed.length ? timed : res;
+        var minMs = Math.min.apply(null, pool.map(function (x) { return x.ms; })), lim = minMs * 1.7 + 250;
+        var fc = pool.filter(function (x) { return x.ms <= lim; }); fc.sort(function (a, b) { return modelRank(b.id) - modelRank(a.id); });
+        var st = res[0].id, fs = fc[0].id;
+        try { localStorage.setItem(MST, JSON.stringify({ ts: Date.now(), strong: st, fast: fs })); } catch (e) { }
+        if (cb) cb(st, fs);
+      }
+      l.forEach(function (id) {
+        var t0 = Date.now();
+        probe(id, function (r) {
+          if (r === 'nf') markNF(id);
+          if (r === 'ok' || r === 'busy') res.push({ id: id, ms: Date.now() - t0, busy: r === 'busy' });
+          if (--left === 0) finish();
+        });
+      });
+    });
+  }
   function modelRank(id) {
     var m = /(\d+(?:\.\d+)?)/.exec(id), v = m ? parseFloat(m[1]) : 0;
     return v * 10 + (/lite/.test(id) ? 0 : 1) - (/preview/.test(id) ? 0.3 : 0);
@@ -683,7 +718,7 @@
       .then(function (r) { return r.text().then(function (t) { return { s: r.status, t: t }; }); })
       .then(function (r) {
         if (r.s === 200) return cb('ok');
-        if (r.s === 429 && !/limit:\s*0/i.test(r.t)) return cb('ok');
+        if (r.s === 429 && !/limit:\s*0/i.test(r.t)) return cb('busy');
         if (r.s === 429 || r.s === 403 || r.s === 404) return cb('nf');
         cb('err');
       }).catch(function () { cb('err'); });
@@ -698,7 +733,7 @@
         if (i >= l.length) { gModelUi(); setSt('مفيش موديل رد. اتأكد من المفتاح والنت وجرّب تاني.'); return; }
         var id = l[i++]; setSt('بجرّب ' + id + ' (' + i + '/' + l.length + ')…', 1);
         probe(id, function (r) {
-          if (r === 'ok') { try { localStorage.setItem(MK, id); } catch (e) { } gModelUi(); setSt('✅ اخترتلك أقوى موديل مجاني: ' + id + '. اللي أقوى منه ومش مجاني اتشال من القايمة.'); return; }
+          if (r === 'ok' || r === 'busy') { try { localStorage.setItem(MK, id); } catch (e) { } gModelUi(); setSt('✅ اخترتلك أقوى موديل مجاني: ' + id + '. اللي أقوى منه ومش مجاني اتشال من القايمة.'); return; }
           if (r === 'nf') markNF(id);
           next();
         });
@@ -709,9 +744,11 @@
     var s = $('gMd'); if (!s) return;
     var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', l = getModels(), h = '', i;
     for (i = 0; i < l.length; i++) h += '<option value="' + E(l[i].id) + '"' + (l[i].id === cur ? ' selected' : '') + '>Gemini ' + E(l[i].n) + '</option>';
-    h += '<option value="__b">⭐ أقوى موديل مجاني (يجرّب)</option>';
+    h = '<option value="__a">🤖 تلقائي (أسرع للسريع، أقوى للعميق)</option>' + h;
     h += '<option value="__r">↻ تحديث القائمة…</option>';
     s.innerHTML = h;
+    if (autoOn()) s.value = '__a';
+    autoModels(false);
   }
   function gCopy(txt) {
     var t = document.createElement('textarea'); t.value = txt; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
@@ -817,7 +854,7 @@
       var ta = $('gTx'); if (!ta) return;
       if (e) { setSt(errMsg(e)); return; }
       setSt(''); ta.value += (ta.value ? ' ' : '') + String(t || '').trim(); gGrow(); gAct();
-    }, { json: false, temp: 0, sys: 'You are a speech-to-text engine. Transcribe the audio exactly as spoken, in whatever language is spoken: Arabic (keep the Egyptian dialect), English, Italian, or any other language, and several languages mixed inside one sentence. Detect the language of EVERY word separately. NEVER translate and NEVER transliterate: Arabic words are written in Arabic script, and Italian, English or other foreign words are written in their own language with Latin letters (example: write Ciao come stai, not تشاو كومي ستاي; write verifica, not فيريفيكا). Output only the transcript, empty if silent.', contents: [{ role: 'user', parts: [{ text: 'Transcribe this audio. Keep every language as spoken, do not transliterate.' }, { inlineData: { mimeType: 'audio/aac', data: d } }] }] });
+    }, { json: false, temp: 0, model: fastM(), sys: 'You are a speech-to-text engine. Transcribe the audio exactly as spoken, in whatever language is spoken: Arabic (keep the Egyptian dialect), English, Italian, or any other language, and several languages mixed inside one sentence. Detect the language of EVERY word separately. NEVER translate and NEVER transliterate: Arabic words are written in Arabic script, and Italian, English or other foreign words are written in their own language with Latin letters (example: write Ciao come stai, not تشاو كومي ستاي; write verifica, not فيريفيكا). Output only the transcript, empty if silent.', contents: [{ role: 'user', parts: [{ text: 'Transcribe this audio. Keep every language as spoken, do not transliterate.' }, { inlineData: { mimeType: 'audio/aac', data: d } }] }] });
   }
   window.__mzkWeekSummary = function (cb) {
     if (!hasKey()) { cb('حط مفتاح Gemini الأول من الإعدادات', null); return; }
@@ -1129,14 +1166,15 @@
     }
     var cur = CUR, pick = localStorage.getItem(MK) || 'gemini-2.5-flash';
     lg('ai', 'chat q ' + tx.length + ' chars');
-    aiRoute(tx, function (deep) {
+    (function go(deep) {
     gem(null, function (e, t, used) {
-      BUSY = false; gBusyUi();
+      if (!deep && !e && autoOn() && /^\s*@@DEEP@@/.test(String(t || ''))) { setSt('بفكّر أكتر…', 1); go(true); return; }
+      BUSY = false; gBusyUi(); setSt('');
       if (e) cur.m.push({ r: 'e', x: errMsg(e) });
       else { t = aiActs(String(t || '')); var a = { r: 'a', x: t.trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
       chSave(); if (CUR === cur) gRender(true);
-    }, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: deep });
-    });
+    }, { sys: chatSys(tx) + ACTS + (autoOn() && !deep ? ESC : ''), json: false, contents: con, think: deep, model: autoOn() ? (deep ? strongM() : fastM()) : undefined });
+    })(false);
   }
   function aiOpen() {
     closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gNw,#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
@@ -1166,9 +1204,9 @@
     $('gIm').onclick = function () { IMG = null; gImUi(); gAct(); };
     $('gMd').onchange = function () {
       var v = this.value;
-      if (v === '__b') { bestFree(); return; }
+      if (v === '__a' || v === '__b') { try { localStorage.setItem(AUTOK, '1'); } catch (e) { } setSt('بجرّب الموديلات…', 1); autoModels(true, function (st, fs) { gModelUi(); setSt(st ? '✅ تلقائي: الأقوى للعميق ' + st + '، والأسرع للسريع ' + fs : 'مقدرتش أجرّب الموديلات. اتأكد من المفتاح والنت.'); }); return; }
       if (v === '__r') { setSt('بحدّث القائمة…', 1); fetchModels(function (n) { gModelUi(); setSt(n ? 'اتحدّثت (' + n + ' موديل). مش كلهم مجاني؛ لو واحد مش مجاني هيقولك.' : 'مقدرتش أحدّث القائمة (المفتاح أو النت).', n ? 1 : 0); }); return; }
-      try { localStorage.setItem(MK, v); } catch (e) { } lg('ai', 'model ' + v); setSt('');
+      try { localStorage.setItem(MK, v); localStorage.setItem(AUTOK, '0'); } catch (e) { } lg('ai', 'model ' + v); setSt('');
     };
     $('gCam').onchange = $('gImg').onchange = function () {
       var inp = this, f = inp.files && inp.files[0]; if (!f) return;
