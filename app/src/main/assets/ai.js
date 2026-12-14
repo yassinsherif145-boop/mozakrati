@@ -1126,7 +1126,7 @@
       if (e) cur.m.push({ r: 'e', x: errMsg(e) });
       else { t = aiActs(String(t || '')); var a = { r: 'a', x: t.trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
       chSave(); if (CUR === cur) gRender(true);
-    }, { sys: chatSys(tx) + ACTS, json: false, contents: con });
+    }, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: /لخص|ملخص|تحليل|حلل|نمط|أنماط|انماط|قارن|مقارنة|الأسبوع|الاسبوع|الشهر|السنة|السنوي|أخطائي|اخطائي|تقدمي|متوسط|احسب|الصورة|فسّر|فسر/.test(tx) });
   }
   function aiOpen() {
     closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gNw,#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
