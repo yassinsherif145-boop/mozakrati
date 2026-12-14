@@ -538,6 +538,40 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "strongest free model picker" && git push)
+      - name: Apply session timing fixes and smart thinking (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          H='app/src/main/assets/index.html'; s=rd(H)
+          def sub(a,b):
+              global s
+              if s.count(a)==1: s=s.replace(a,b); return True
+              print('SKIP',a[:60],s.count(a)); return False
+          if 'tmRestart' not in s:
+              sub("const tmRem=o=>o&&o.est>0?(o.est+(o.xt||0))*60000-tmElapsed(o):null;","const tmRem=o=>o&&o.ses&&o.sd!=null&&o.sd<o.ses.n?(o.sb||0)+(o.sd+1)*o.ses.len*60000-tmElapsed(o):(o&&o.est>0?(o.est+(o.xt||0))*60000-tmElapsed(o):null);")
+              sub("const t=(x.est+(x.xt||0))*60000;","const t=(x.ses&&x.sd!=null&&x.sd<x.ses.n)?x.ses.len*60000:(x.est+(x.xt||0))*60000;")
+              sub("if(o&&o.est>0&&tmRem(o)<=0&&!o.alr&&","if(o&&o.est>0&&!o.ses&&tmRem(o)<=0&&!o.alr&&")
+              sub("function sesEnd(r,o,k){tmPauseSilent();o.sd=k;save();","function sesEnd(r,o,k){tmPauseSilent();o.sd=k;if(k<o.ses.n)S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};save();")
+              sub("if(k<o.ses.n){S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};save();tmSync();setTimeout(trOpen,50);draw()}else draw()};","tmSync();draw()};")
+              sub("⏸ راحة</button>","⏸ توقيف مؤقت</button>")
+              sub("tmStart(id,i,j,1)};","tmStart(id,i,j,1)};$('ssWc').onclick=()=>v.remove();")
+              sub('id="ssWb" disabled>ابدأ</button>','id="ssWb" disabled>ابدأ</button><button class="ch" id="ssWc">رجوع</button>')
+              sub("function tmDiscard(r){const o=tmGet(r.id,r.i,r.j);if(!o)return;","function tmDiscard(r){const o=tmGet(r.id,r.i,r.j);if(!o)return;if(o.ses&&o.sd!=null&&o.sw)delete o.sw[o.sd+1];")
+              sub('onclick="tmStop()">⏹ إيقاف</button>','onclick="tmRestart()">↺ من الأول</button><button class="ch" style="color:#fff;border-color:#fff" onclick="tmStop()">⏹ إيقاف</button>')
+              sub("function tmDiscard(r){","""function tmRestart(){const r=S.run;if(!r)return;const o=tmGet(r.id,r.i,r.j);if(!o)return;const v=sesBox('ssR','<div style="font-size:17px;font-weight:800;margin-bottom:12px">تبدأ العد من الأول؟</div><div class="row" style="justify-content:center"><button class="go" id="ssR1">أيوه من الأول</button><button class="ch" id="ssR2">رجوع</button></div>');$('ssR2').onclick=()=>v.remove();$('ssR1').onclick=()=>{v.remove();if(o.ses&&o.sd!=null)o.ac=(o.sb||0)+o.sd*o.ses.len*60000;else if(o.ss!=null)o.ac=o.ss;o.ts=Date.now();save();tmSync();trDraw()}}
+          function tmDiscard(r){""")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+          A='app/src/main/assets/ai.js'; s=rd(A)
+          if 'think: /' not in s:
+              sub("}, { sys: chatSys(tx) + ACTS, json: false, contents: con });","}, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: /لخص|ملخص|تحليل|حلل|نمط|أنماط|انماط|قارن|مقارنة|الأسبوع|الاسبوع|الشهر|السنة|السنوي|أخطائي|اخطائي|تقدمي|متوسط|احسب|الصورة|فسّر|فسر/.test(tx) });")
+              wr(A,s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "session timing fixes, smart thinking" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
