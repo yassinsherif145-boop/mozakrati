@@ -1093,6 +1093,14 @@
     if (!(w || (v && app))) return 0;
     return (v && /(كل|كامل|بالكامل)/.test(t) && (w || app)) ? 2 : 1;
   }
+  function aiRoute(tx, cb) {
+    var done = false, tm = setTimeout(function () { if (!done) { done = true; cb(false); } }, 2500);
+    if (String(tx || '').length < 12) { done = true; clearTimeout(tm); cb(false); return; }
+    gem(null, function (e, t) {
+      if (done) return; done = true; clearTimeout(tm);
+      cb(!e && /^\s*D/i.test(String(t || '')));
+    }, { json: false, temp: 0, sys: 'Classify the student message. Reply with exactly one letter. D = needs deep thinking: analysis across his records, patterns, summaries over a week/month/year, comparisons, advice, planning, debugging, math or multi-step reasoning. Q = quick: adding, editing or deleting tasks or schedule items, writing or rewriting a short text, translating, a simple question, greeting or chit-chat. Output only D or Q.', contents: [{ role: 'user', parts: [{ text: String(tx).slice(0, 500) }] }] });
+  }
   function gSend() {
     if (BUSY) return;
     sttOff();
@@ -1121,12 +1129,14 @@
     }
     var cur = CUR, pick = localStorage.getItem(MK) || 'gemini-2.5-flash';
     lg('ai', 'chat q ' + tx.length + ' chars');
+    aiRoute(tx, function (deep) {
     gem(null, function (e, t, used) {
       BUSY = false; gBusyUi();
       if (e) cur.m.push({ r: 'e', x: errMsg(e) });
       else { t = aiActs(String(t || '')); var a = { r: 'a', x: t.trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
       chSave(); if (CUR === cur) gRender(true);
-    }, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: /لخص|ملخص|تحليل|حلل|نمط|أنماط|انماط|قارن|مقارنة|الأسبوع|الاسبوع|الشهر|السنة|السنوي|أخطائي|اخطائي|تقدمي|متوسط|احسب|الصورة|فسّر|فسر/.test(tx) });
+    }, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: deep });
+    });
   }
   function aiOpen() {
     closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gNw,#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
