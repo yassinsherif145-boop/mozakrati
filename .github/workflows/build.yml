@@ -572,6 +572,33 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "session timing fixes, smart thinking" && git push)
+      - name: Apply automatic model routing by the AI (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          if 'aiRoute' not in s:
+              def rep(a,b):
+                  global s
+                  assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+              m=re.search(r", think: /.*?/\.test\(tx\) \}\);",s)
+              if m: s=s.replace(m.group(0),", think: deep });\n    });",1)
+              else: rep("}, { sys: chatSys(tx) + ACTS, json: false, contents: con });","}, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: deep });\n    });")
+              rep("    gem(null, function (e, t, used) {","    aiRoute(tx, function (deep) {\n    gem(null, function (e, t, used) {")
+              rep("  function gSend() {","""  function aiRoute(tx, cb) {
+              var done = false, tm = setTimeout(function () { if (!done) { done = true; cb(false); } }, 2500);
+              if (String(tx || '').length < 12) { done = true; clearTimeout(tm); cb(false); return; }
+              gem(null, function (e, t) {
+                if (done) return; done = true; clearTimeout(tm);
+                cb(!e && /^\\s*D/i.test(String(t || '')));
+              }, { json: false, temp: 0, sys: 'Classify the student message. Reply with exactly one letter. D = needs deep thinking: analysis across his records, patterns, summaries over a week/month/year, comparisons, advice, planning, debugging, math or multi-step reasoning. Q = quick: adding, editing or deleting tasks or schedule items, writing or rewriting a short text, translating, a simple question, greeting or chit-chat. Output only D or Q.', contents: [{ role: 'user', parts: [{ text: String(tx).slice(0, 500) }] }] });
+            }
+            function gSend() {""")
+              open(A,'w',encoding='utf8').write(s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "AI decides deep vs quick" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
