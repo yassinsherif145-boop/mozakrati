@@ -572,7 +572,7 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "session timing fixes, smart thinking" && git push)
-      - name: Apply automatic model routing by the AI (runs once)
+      - name: Apply AI routing base (runs once)
         continue-on-error: true
         run: |
           python3 - <<'EOF'
@@ -598,7 +598,70 @@ jobs:
               open(A,'w',encoding='utf8').write(s)
           EOF
           git add app/src/main
-          git diff --cached --quiet || (git commit -m "AI decides deep vs quick" && git push)
+          git diff --cached --quiet || (git commit -m "AI routing base" && git push)
+      - name: Apply automatic model per message (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          if 'autoModels' not in s:
+              rep("  function modelRank(id) {","""  var MST = 'mzk_mst', AUTOK = 'mzk_auto', AUTO_BUSY = false;
+            var ESC = '\\nSPEED RULE: you are the fast assistant. Answer directly and briefly for quick requests (adding, editing or deleting tasks or schedule items, writing or rewriting text, translating, simple questions, chat). ONLY if the request truly needs deep analysis across his records (patterns, summaries over time, comparisons, advice, planning, debugging, math), reply with exactly @@DEEP@@ and nothing else.';
+            function autoOn() { try { return localStorage.getItem(AUTOK) !== '0'; } catch (e) { return true; } }
+            function mst() { try { return JSON.parse(localStorage.getItem(MST) || 'null'); } catch (e) { return null; } }
+            function strongM() { var m = mst(); return (m && m.strong) || undefined; }
+            function fastM() { var m = mst(); return (m && m.fast) || undefined; }
+            function autoModels(force, cb) {
+              var m0 = mst();
+              if (!force && m0 && Date.now() - m0.ts < 3 * 864e5) { if (cb) cb(m0.strong, m0.fast); return; }
+              if (!hasKey() || AUTO_BUSY) { if (cb) cb(); return; }
+              AUTO_BUSY = true;
+              fetchModels(function () {
+                var l = getModels().map(function (x) { return x.id; }).filter(function (id) { return !/transcribe|tts|image|live|audio|embed|robot/.test(id); }), left = l.length, res = [];
+                if (!left) { AUTO_BUSY = false; if (cb) cb(); return; }
+                function finish() {
+                  AUTO_BUSY = false;
+                  if (!res.length) { if (cb) cb(); return; }
+                  res.sort(function (a, b) { return modelRank(b.id) - modelRank(a.id); });
+                  var timed = res.filter(function (x) { return !x.busy; }), pool = timed.length ? timed : res;
+                  var minMs = Math.min.apply(null, pool.map(function (x) { return x.ms; })), lim = minMs * 1.7 + 250;
+                  var fc = pool.filter(function (x) { return x.ms <= lim; }); fc.sort(function (a, b) { return modelRank(b.id) - modelRank(a.id); });
+                  var st = res[0].id, fs = fc[0].id;
+                  try { localStorage.setItem(MST, JSON.stringify({ ts: Date.now(), strong: st, fast: fs })); } catch (e) { }
+                  if (cb) cb(st, fs);
+                }
+                l.forEach(function (id) {
+                  var t0 = Date.now();
+                  probe(id, function (r) {
+                    if (r === 'nf') markNF(id);
+                    if (r === 'ok' || r === 'busy') res.push({ id: id, ms: Date.now() - t0, busy: r === 'busy' });
+                    if (--left === 0) finish();
+                  });
+                });
+              });
+            }
+            function modelRank(id) {""")
+              s,n=re.subn(r"(limit:\\s\*0/i\.test\(r\.t\)\) return cb\()'ok'\)",lambda m:m.group(1)+"'busy')",s,count=1); assert n==1
+              rep("if (r === 'ok') { try { localStorage.setItem(MK, id);","if (r === 'ok' || r === 'busy') { try { localStorage.setItem(MK, id);")
+              g=re.search(r"\n  function gModelUi\(\) \{.*?\n  \}\n",s,re.S); assert g
+              t=g.group(0)
+              t2=re.sub(r"h \+= '<option value=\"__b\">.*?</option>';","h = '<option value=\"__a\">🤖 تلقائي (أسرع للسريع، أقوى للعميق)</option>' + h;",t,count=1,flags=re.S)
+              assert t2!=t
+              t2=t2.replace("    s.innerHTML = h;","    s.innerHTML = h;\n    if (autoOn()) s.value = '__a';\n    autoModels(false);",1)
+              s=s.replace(t,t2,1)
+              rep("if (v === '__b') { bestFree(); return; }","if (v === '__a' || v === '__b') { try { localStorage.setItem(AUTOK, '1'); } catch (e) { } setSt('بجرّب الموديلات…', 1); autoModels(true, function (st, fs) { gModelUi(); setSt(st ? '✅ تلقائي: الأقوى للعميق ' + st + '، والأسرع للسريع ' + fs : 'مقدرتش أجرّب الموديلات. اتأكد من المفتاح والنت.'); }); return; }")
+              rep("try { localStorage.setItem(MK, v); } catch (e) { } lg('ai', 'model ' + v);","try { localStorage.setItem(MK, v); localStorage.setItem(AUTOK, '0'); } catch (e) { } lg('ai', 'model ' + v);")
+              rep("    aiRoute(tx, function (deep) {\n    gem(null, function (e, t, used) {\n      BUSY = false; gBusyUi();","    (function go(deep) {\n    gem(null, function (e, t, used) {\n      if (!deep && !e && autoOn() && /^\\s*@@DEEP@@/.test(String(t || ''))) { setSt('بفكّر أكتر…', 1); go(true); return; }\n      BUSY = false; gBusyUi(); setSt('');")
+              rep("}, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: deep });\n    });","}, { sys: chatSys(tx) + ACTS + (autoOn() && !deep ? ESC : ''), json: false, contents: con, think: deep, model: autoOn() ? (deep ? strongM() : fastM()) : undefined });\n    })(false);")
+              rep("{ json: false, temp: 0, sys: 'You are a speech-to-text","{ json: false, temp: 0, model: fastM(), sys: 'You are a speech-to-text")
+              open(A,'w',encoding='utf8').write(s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "automatic model per message" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
