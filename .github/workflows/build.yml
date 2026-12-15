@@ -566,7 +566,7 @@ jobs:
               s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
               wr(H,s)
           A='app/src/main/assets/ai.js'; s=rd(A)
-          if 'think: /' not in s:
+          if 'think: /' not in s and 'think: deep' not in s:
               sub("}, { sys: chatSys(tx) + ACTS, json: false, contents: con });","}, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: /لخص|ملخص|تحليل|حلل|نمط|أنماط|انماط|قارن|مقارنة|الأسبوع|الاسبوع|الشهر|السنة|السنوي|أخطائي|اخطائي|تقدمي|متوسط|احسب|الصورة|فسّر|فسر/.test(tx) });")
               wr(A,s)
           EOF
@@ -662,6 +662,45 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "automatic model per message" && git push)
+      - name: Apply test models only once (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          if 'mst-once' not in s:
+              rep("if (!force && m0 && Date.now() - m0.ts < 3 * 864e5) {","/*mst-once*/ if (!force && m0 && (m0.strong || Date.now() - m0.ts < 864e5)) {")
+              rep("        if (!res.length) { if (cb) cb(); return; }","        if (!res.length) { try { localStorage.setItem(MST, JSON.stringify({ ts: Date.now(), none: 1 })); } catch (e) { } if (cb) cb(); return; }")
+              rep("function strongM() { var m = mst(); return (m && m.strong) || undefined; }","function mOk(id) { if (!id) return undefined; if (nfList().indexOf(id) >= 0) { try { localStorage.removeItem(MST); } catch (e) { } return undefined; } return id; }\n  function strongM() { var m = mst(); return m ? mOk(m.strong) : undefined; }")
+              rep("function fastM() { var m = mst(); return (m && m.fast) || undefined; }","function fastM() { var m = mst(); return m ? mOk(m.fast) : undefined; }")
+              open(A,'w',encoding='utf8').write(s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "test models only once" && git push)
+      - name: Apply alarm without challenge, settings pointer, bedtime exam task (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          H='app/src/main/assets/index.html'; s=open(H,encoding='utf8').read()
+          def sub(a,b):
+              global s
+              if s.count(a)==1: s=s.replace(a,b); return True
+              print('SKIP',a[:60],s.count(a)); return False
+          if 'alBanner' not in s:
+              sub("function showAlarm(force){if($('alOv')&&!force){alDraw();return}","function alBanner(){closeAlarm();if($('alBn'))return;const o=document.createElement('div');o.id='alBn';o.style.cssText='position:fixed;top:0;left:0;right:0;z-index:98;background:#1e1b4b;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px';o.innerHTML='<div style=\"flex:1;font-weight:800\">⏰ وقت المذاكرة · المهام اللي عليك قدامك</div><button class=\"go\" id=\"alBd\" style=\"font-size:18px;padding:10px 26px\">تم</button>';document.body.appendChild(o);document.body.style.paddingTop='64px';$('alBd').onclick=()=>{const a=alState();a.st='started';save();o.remove();document.body.style.paddingTop='';nat('started');nat('openmain');draw()}}\nfunction showAlarm(force){if(S.al&&S.al.chOn===false){alBanner();return}if($('alOv')&&!force){alDraw();return}")
+              sub("AL={step:none?'n':'q',qs:none?[]:mkQs(),","AL={step:'q',qs:mkQs(),")
+              sub("closeAlarm();nat('started');draw()}","closeAlarm();nat('started');nat('openmain');draw()}")
+              sub("b+=chPage(a);","b+=sRow('تحدي المنبه','لو قفلته: المنبه بيفتحلك قايمة المهام مباشرة وتدوس «تم» تسكّته، من غير أسئلة. لو فتحته: بتحل التحدي وبعدها تدخل على القايمة.',tgl('chOn',a.chOn!==false));b+=chPage(a);")
+              sub("المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';","المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';b+=sRow('منبه الأسباب (راكمت وما اتعملش)','ميعاده بتغيّره من تبويب «🔄 التحديثات»: «بيرن من الساعة» و«لحد الساعة» و«كل قد إيه».','<button class=\"ch\" onclick=\"stTabSet(\\'u\\')\">افتح</button>');")
+              sub("let tk=(inWin||force)?todayTasks():[];","let tk=(inWin||force)?todayTasks():[];if(!inWin&&!force){try{const T0=mid(NOW()),c=S.items.filter(x=>!x.done&&!x.m&&x.type==='exam'&&diff(prs(x.due),T0)>=0&&diff(prs(x.due),T0)<=1).sort((a,b)=>prs(a.due)-prs(b.due))[0];if(c){const sb=(c.subs||[]).find(q=>!q.d);tk=[{t:'🌙 '+(sb?(sb.t||sb.n||''):'راجع '+c.title),w:c.title+' · آخر يوم',ty:'exam'}]}}catch(e){}};")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              open(H,'w',encoding='utf8').write(s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "alarm without challenge, bedtime exam task" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
