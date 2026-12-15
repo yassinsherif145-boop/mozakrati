@@ -917,7 +917,7 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
  const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['x','🗑 المحذوف'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
-  b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';b+=sRow('منبه الأسباب (راكمت وما اتعملش)','ميعاده بتغيّره من تبويب «🔄 التحديثات»: «بيرن من الساعة» و«لحد الساعة» و«كل قد إيه».','<button class="ch" onclick="stTabSet(\'u\')">افتح</button>');
+  b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';b+=sRow('⏰ منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);b+=sRow('لحد الساعة','',`<input type="time" value="${esc(a.rsnE||'07:10')}" onchange="setAl('rsnE',this.value)">`);b+=sRow('كل قد إيه','',`<input type="number" min="5" max="120" value="${a.rsnI||10}" style="width:70px" onchange="setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))"> دقيقة`);
   b+=sRow('المنبه شغال النهاردة','لو قفلته النهاردة الإشعارات والمهام تفضل شغالة عادي، والمنبه بيرجع يشتغل لوحده بكرة من غير ما تفعّله.',`<input type="checkbox" ${off?'':'checked'} onchange="setAl('skip',this.checked?null:'${T}')">`);
   if(off)b+=`<div class="sd" style="color:var(--yl);opacity:1">مقفول النهاردة · بكرة هيرن الساعة ${fmt12(alarmMinD(tom.getDay()))}</div>`;
   b+=sRow('أيام الدراسة: أول رنة بعد آخر حصة بـ','بيتحسب لوحده من آخر حصة في الجدول، فلو غيرت الجدول الرنة بتتغير معاه.',selH('after',[[1,'ساعة'],[1.5,'ساعة ونص'],[2,'ساعتين'],[2.5,'ساعتين ونص'],[3,'3 ساعات']],a.after));
@@ -1127,7 +1127,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=140;
+const APP_VER=141;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1405,11 +1405,11 @@ function dyD(){S.dy=S.dy||{items:[],hist:[]};S.dy.items=S.dy.items||[];S.dy.hist
 function dyOn(){return S.al.dyOn!==false}
 function dyN(){return dyD().items.filter(x=>x.t&&!x.d).length}
 function dyImp(i){const r=dyD().items[i];if(!r)return;r.imp=!r.imp;save();dyDraw()}
-function dyRow(i){const a=dyD().items,r=a[i]||{t:'',d:false};return `<div class="sdR${r.d?' dyX':''}" ${r.imp?'style="background:rgba(255,193,7,.22);border-radius:10px"':''}><input type="checkbox" ${r.d?'checked':''} onchange="dyChk(${i},this.checked)"><textarea class="ag" rows="1" style="flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;resize:none;overflow:hidden" oninput="dySet(${i},this.value);agr(this)">${esc(r.t)}</textarea>${r.t?`<button class="del" onclick="dyImp(${i})" aria-label="مهم">${r.imp?'⭐':'☆'}</button><button class="del" onclick="dyDel(${i})" aria-label="مسح">✕</button>`:''}</div>`}
+function dyRow(i){const a=dyD().items,r=a[i]||{t:'',d:false};return `<div class="sdR${r.d?' dyX':''}" ${r.imp?'style="background:rgba(255,193,7,.22);border-radius:10px"':''}><input type="checkbox" ${r.d?'checked':''} onchange="dyChk(${i},this.checked)"><textarea class="ag" rows="1" style="flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;resize:none;overflow:hidden" oninput="dySet(${i},this.value);agr(this)" onfocus="setTimeout(()=>{try{this.scrollIntoView({block:'center'})}catch(e){}},300)">${esc(r.t)}</textarea>${r.t?`<button class="del" onclick="dyImp(${i})" aria-label="مهم">${r.imp?'⭐':'☆'}</button><button class="del" onclick="dyDel(${i})" aria-label="مسح">✕</button>`:''}</div>`}
 function dyOpen(){if(!dyOn()){toast('الحاجات اليومية مقفولة من الإعدادات');return}if($('dyOv'))return;const o=document.createElement('div');o.id='dyOv';o.className='sdO';o.style.zIndex=80;document.body.appendChild(o);dyDraw()}
 function dyClose(){const o=$('dyOv');if(o)o.remove();if(window.__dyAl){window.__dyAl=0;nat('reasoned')}nativeSync()}
 function dyDraw(){const o=$('dyOv');if(!o)return;const n=dyD().items.length+3;let r='';for(let i=0;i<n;i++)r+=dyRow(i);
- o.innerHTML=`<div class="row" style="justify-content:space-between"><button class="ch" onclick="dyClose()">✕ إغلاق</button></div><h2>📝 <input type="text" value="${esc(S.al.dyName||'الحاجات اليومية')}" oninput="S.al.dyName=this.value;save()" style="border:0;background:transparent;color:inherit;font:inherit;width:80%"></h2><div id="dyRows">${r}</div>`}
+ o.innerHTML=`<div class="row" style="justify-content:space-between"><button class="ch" onclick="dyClose()">✕ إغلاق</button></div><h2>📝 <input type="text" value="${esc(S.al.dyName||'الحاجات اليومية')}" oninput="S.al.dyName=this.value;save()" style="border:0;background:transparent;color:inherit;font:inherit;width:80%"></h2><div id="dyRows" style="padding-bottom:50vh">${r}</div>`}
 function dySet(i,v){const a=dyD().items;while(a.length<=i)a.push({t:'',d:false});a[i].t=v;if(v&&!a[i].id)a[i].id='d'+Date.now()+'_'+i;while(a.length&&!a[a.length-1].t)a.pop();save();
  const c=$('dyRows');if(c&&c.children.length-1-i<2){const d=document.createElement('div');d.innerHTML=dyRow(c.children.length);c.appendChild(d.firstChild)}}
 function dyDel(i){const a=dyD().items;if(i>=a.length)return;trPushDy(a[i]);a.splice(i,1);save();dyDraw()}
@@ -1479,8 +1479,8 @@ function wkNeed(){const d=NOW();if(d.getDay()!==rvDay())return false;const k=rvW
 function weeklyScreen(force){const k=rvWeek();closeWkS();if(!force&&!wkNeed()){nat('reasoned');return}
  const sw=weekData(k);['nv','zq','ap','av','bl','es'].forEach(x=>{OP[x+k]=false});
  const o=document.createElement('div');o.id='wkOv';o.style.cssText='position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--tx);overflow:auto;padding:16px';
- o.innerHTML=`<div class="wkt">السجل الأسبوعي</div>${wkDetail(k,sw)}<details style="margin:12px 0"><summary>🤖 ملخص Gemini (اختياري)</summary><div class="row" style="margin:8px 0"><button class="ch" id="wkAi">اعرض الملخص</button></div><div id="wkAiT" dir="auto" style="white-space:pre-wrap;line-height:1.8"></div></details><div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk" disabled>تم ✓</button> <button class="ch" onclick="wkLater()">بعدين</button></div>`;
- document.body.appendChild(o);const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim()))};o.addEventListener('input',wo);$('wkAi').onclick=function(){const bt=this,tx=$('wkAiT');if(!window.__mzkWeekSummary){tx.textContent='الملخص بيشتغل من جوه التطبيق';return}bt.disabled=true;tx.textContent='⏳ بيحلل…';window.__mzkWeekSummary(function(e,t){bt.disabled=false;tx.textContent=e||t||'مفيش رد'})};$('wkOk').onclick=()=>{S.wkd[k]=true;save();closeWkS();nat('reasoned')};wo();o.addEventListener('input',()=>{nat('reason');wkAutoSoon()});nat('silence',25)}
+ o.innerHTML=`<div class="wkt">السجل الأسبوعي</div>${wkDetail(k,sw)}<div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk" disabled>تم ✓</button> <button class="ch" onclick="wkLater()">بعدين</button></div>`;
+ document.body.appendChild(o);const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim()))};o.addEventListener('input',wo);$('wkOk').onclick=()=>{S.wkd[k]=true;save();closeWkS();nat('reasoned')};wo();o.addEventListener('input',()=>{nat('reason');wkAutoSoon()});nat('silence',25)}
 let wkAT=null;
 function tabSeen(key){S.wkT=S.wkT||{};if(S.wkT[key])return;S.wkT[key]=1;save();wkAutoSoon()}
 function wkAutoSoon(){clearTimeout(wkAT);wkAT=setTimeout(wkAuto,2500)}
