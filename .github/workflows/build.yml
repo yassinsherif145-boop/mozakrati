@@ -436,7 +436,7 @@ jobs:
               global s
               s,n=re.subn(p,lambda m:b,s,count=1,flags=re.S); assert n==1,p
           H='app/src/main/assets/index.html'; s=rd(H)
-          if 'wkAiT' not in s:
+          if 'wkAiT' not in s and 'function spread(' not in s:
               rep('<div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk"','<details style="margin:12px 0"><summary>🤖 ملخص Gemini (اختياري)</summary><div class="row" style="margin:8px 0"><button class="ch" id="wkAi">اعرض الملخص</button></div><div id="wkAiT" dir="auto" style="white-space:pre-wrap;line-height:1.8"></div></details><div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk"')
               rep("$('wkOk').onclick=()=>{S.wkd[k]=true;","$('wkAi').onclick=function(){const bt=this,tx=$('wkAiT');if(!window.__mzkWeekSummary){tx.textContent='الملخص بيشتغل من جوه التطبيق';return}bt.disabled=true;tx.textContent='⏳ بيحلل…';window.__mzkWeekSummary(function(e,t){bt.disabled=false;tx.textContent=e||t||'مفيش رد'})};$('wkOk').onclick=()=>{S.wkd[k]=true;")
               rx(r"selH\('rsnI',\[.*?\],a\.rsnI\|\|10\)","`<input type=\"number\" min=\"5\" max=\"120\" value=\"${a.rsnI||10}\" style=\"width:70px\" onchange=\"setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))\"> دقيقة`")
@@ -701,6 +701,63 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "alarm without challenge, bedtime exam task" && git push)
+      - name: Apply what-is-installed checker (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          H='app/src/main/assets/index.html'; s=open(H,encoding='utf8').read()
+          def sub(a,b):
+              global s
+              if s.count(a)==1: s=s.replace(a,b); return True
+              print('SKIP',a[:60],s.count(a)); return False
+          if 'featShow' not in s:
+              sub("b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');","b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');b+=sRow('إيه اللي اتثبّت؟','بيفحص كل تحديث: ✅ موجود في نسختك أو ❌ لسه مش موجود.','<button class=\"ch\" onclick=\"featShow()\">افحص</button>');")
+              sub("function showAlarm(force){","""function featShow(){const F=(window.__mzkFeat&&window.__mzkFeat())||{},src=f=>{try{return String(f)}catch(e){return ''}};
+           const L=[['المايك بأي لغة',F.anyLangMic],['اختيار الموديل تلقائي لكل رسالة',F.autoModels],['الملخص والتحليل من السجلات',F.history],['زرار تم في السجل الأسبوعي',Array.from(document.scripts).some(z=>z.textContent.indexOf('id="wkOk"')>=0)],['شجرة جديدة لكل جلسة',src(sesEnd).indexOf('TREE-PER-SESSION')>=0],['عد الجلسة لوحدها (من 45 أو 25)',src(tmRem).indexOf('o.ses.len')>=0],['استراحة تلقائية بعد الجلسة',src(sesEnd).indexOf('راحة بعد الجلسة')>=0],['إعادة العد من الأول',typeof tmRestart==='function'],['نجمة المهم في الحاجات اليومية',typeof dyImp==='function'],['تحدي المنبه اختياري',typeof alBanner==='function'],['تباعد المنبهات',typeof spread==='function']];
+           const o=document.createElement('div');o.id='ftOv';o.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';o.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:100%;max-width:420px;max-height:85%;overflow:auto"><b>إيه اللي اتثبّت في نسختك</b><div style="font-size:12px;opacity:.7;margin:4px 0 8px">نسخة الواجهة '+APP_VER+'</div>'+L.map(x=>'<div style="padding:5px 0;border-bottom:1px solid rgba(128,128,128,.2)">'+(x[1]?'✅':'❌')+' '+x[0]+'</div>').join('')+'<div style="margin-top:12px"><button class="go" onclick="this.closest(\\'#ftOv\\').remove()">تمام</button></div></div>';document.body.appendChild(o)}
+          function showAlarm(force){""")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              open(H,'w',encoding='utf8').write(s)
+          A='app/src/main/assets/ai.js'; t=open(A,encoding='utf8').read()
+          if '__mzkFeat' not in t:
+              a="  var REC = false;" if "  var REC = false;" in t else "  var GREC = false;"
+              assert t.count(a)==1,(a,t.count(a))
+              t=t.replace(a,"  window.__mzkFeat = function () { return { anyLangMic: typeof gemMic === 'function', autoModels: typeof autoModels === 'function', history: typeof histTxt === 'function' && typeof evDiff === 'function' }; };\n"+a)
+              open(A,'w',encoding='utf8').write(t)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "installed features checker" && git push)
+      - name: Apply reason reminder rows, daily list keyboard fix, no weekly tab (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          def rd(f): return open(f,encoding='utf8').read()
+          def wr(f,s): open(f,'w',encoding='utf8').write(s)
+          H='app/src/main/assets/index.html'; s=rd(H)
+          REAL=("b+=sRow('⏰ منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));b+=sRow('بيرن من الساعة','',`<input type=\"time\" value=\"${esc(a.rsnS||'06:30')}\" onchange=\"setAl('rsnS',this.value)\">`);b+=sRow('لحد الساعة','',`<input type=\"time\" value=\"${esc(a.rsnE||'07:10')}\" onchange=\"setAl('rsnE',this.value)\">`);b+=sRow('كل قد إيه','',`<input type=\"number\" min=\"5\" max=\"120\" value=\"${a.rsnI||10}\" style=\"width:70px\" onchange=\"setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))\"> دقيقة`);")
+          if '⏰ منبه الأسباب' not in s:
+              s,n=re.subn(r"b\+=sRow\('منبه الأسباب \(راكمت وما اتعملش\)','ميعاده بتغيّره.*?افتح</button>'\);",lambda m:REAL,s,count=1,flags=re.S)
+              if not n:
+                  a="المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';"
+                  if s.count(a)==1: s=s.replace(a,a+REAL)
+                  else: print('SKIP reason rows')
+              s,n=re.subn(r'<details style="margin:12px 0"><summary>🤖 ملخص Gemini \(اختياري\)</summary>.*?</details>','',s,count=1,flags=re.S)
+              s,n2=re.subn(r"\$\('wkAi'\)\.onclick=function\(\)\{.*?\)\};(?=\$\('wkOk'\)\.onclick)","",s,count=1,flags=re.S)
+              old='oninput="dySet(${i},this.value);agr(this)">'
+              newf=r'''oninput="dySet(${i},this.value);agr(this)" onfocus="setTimeout(()=>{try{this.scrollIntoView({block:'center'})}catch(e){}},300)">'''
+              if s.count(old)==1: s=s.replace(old,newf)
+              else: print('SKIP dy focus',s.count(old))
+              if s.count('<div id="dyRows">')==1: s=s.replace('<div id="dyRows">','<div id="dyRows" style="padding-bottom:50vh">')
+              s=s.replace("['ملخص الأسبوع في السجل الأسبوعي',!!window.__mzkWeekSummary&&src(weeklyScreen).indexOf('wkAi')>=0],","")
+              s=s.replace(r"""src(weeklyScreen).indexOf('wkOk')>=0""",r"""Array.from(document.scripts).some(z=>z.textContent.indexOf('id="wkOk"')>=0)""")
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              wr(H,s)
+
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "reason reminder rows, daily list fix, no weekly tab" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
