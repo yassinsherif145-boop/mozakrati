@@ -677,11 +677,12 @@
   var ESC = '\nSPEED RULE: you are the fast assistant. Answer directly and briefly for quick requests (adding, editing or deleting tasks or schedule items, writing or rewriting text, translating, simple questions, chat). ONLY if the request truly needs deep analysis across his records (patterns, summaries over time, comparisons, advice, planning, debugging, math), reply with exactly @@DEEP@@ and nothing else.';
   function autoOn() { try { return localStorage.getItem(AUTOK) !== '0'; } catch (e) { return true; } }
   function mst() { try { return JSON.parse(localStorage.getItem(MST) || 'null'); } catch (e) { return null; } }
-  function strongM() { var m = mst(); return (m && m.strong) || undefined; }
-  function fastM() { var m = mst(); return (m && m.fast) || undefined; }
+  function mOk(id) { if (!id) return undefined; if (nfList().indexOf(id) >= 0) { try { localStorage.removeItem(MST); } catch (e) { } return undefined; } return id; }
+  function strongM() { var m = mst(); return m ? mOk(m.strong) : undefined; }
+  function fastM() { var m = mst(); return m ? mOk(m.fast) : undefined; }
   function autoModels(force, cb) {
     var m0 = mst();
-    if (!force && m0 && Date.now() - m0.ts < 3 * 864e5) { if (cb) cb(m0.strong, m0.fast); return; }
+    /*mst-once*/ if (!force && m0 && (m0.strong || Date.now() - m0.ts < 864e5)) { if (cb) cb(m0.strong, m0.fast); return; }
     if (!hasKey() || AUTO_BUSY) { if (cb) cb(); return; }
     AUTO_BUSY = true;
     fetchModels(function () {
@@ -689,7 +690,7 @@
       if (!left) { AUTO_BUSY = false; if (cb) cb(); return; }
       function finish() {
         AUTO_BUSY = false;
-        if (!res.length) { if (cb) cb(); return; }
+        if (!res.length) { try { localStorage.setItem(MST, JSON.stringify({ ts: Date.now(), none: 1 })); } catch (e) { } if (cb) cb(); return; }
         res.sort(function (a, b) { return modelRank(b.id) - modelRank(a.id); });
         var timed = res.filter(function (x) { return !x.busy; }), pool = timed.length ? timed : res;
         var minMs = Math.min.apply(null, pool.map(function (x) { return x.ms; })), lim = minMs * 1.7 + 250;
