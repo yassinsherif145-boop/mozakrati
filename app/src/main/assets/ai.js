@@ -838,6 +838,7 @@
   var STTN = { 'ar-EG': 'عربي', 'it-IT': 'Italiano', 'en-US': 'English', '': 'تلقائي' }, STTL = ['gem', 'ar-EG', 'it-IT', 'en-US', ''];
   var STT = { on: false, base: '' };
   function sttLang() { var v = null; try { v = localStorage.getItem('mzk_stt2'); } catch (e) { } return v === null ? 'gem' : v; }
+  window.__mzkFeat = function () { return { anyLangMic: typeof gemMic === 'function', autoModels: typeof autoModels === 'function', history: typeof histTxt === 'function' && typeof evDiff === 'function' }; };
   var GREC = false;
   function sttName() { var l = sttLang(); return l === 'gem' ? 'أي لغة' : (STTN[l] || ''); }
   function gemMic() {

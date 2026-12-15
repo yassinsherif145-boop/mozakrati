@@ -883,6 +883,9 @@ let AL={step:'q',qs:[],ok:0,wr:[],wi:0},RS={ts:[]};
 function alState(){const ty=ymd(mid(NOW()));if(!S.as||S.as.d!==ty)S.as={d:ty,n:0,st:'idle'};return S.as}
 function closeAlarm(){const o=$('alOv');if(o)o.remove()}
 function alBanner(){closeAlarm();if($('alBn'))return;const o=document.createElement('div');o.id='alBn';o.style.cssText='position:fixed;top:0;left:0;right:0;z-index:98;background:#1e1b4b;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px';o.innerHTML='<div style="flex:1;font-weight:800">⏰ وقت المذاكرة · المهام اللي عليك قدامك</div><button class="go" id="alBd" style="font-size:18px;padding:10px 26px">تم</button>';document.body.appendChild(o);document.body.style.paddingTop='64px';$('alBd').onclick=()=>{const a=alState();a.st='started';save();o.remove();document.body.style.paddingTop='';nat('started');nat('openmain');draw()}}
+function featShow(){const F=(window.__mzkFeat&&window.__mzkFeat())||{},src=f=>{try{return String(f)}catch(e){return ''}};
+ const L=[['المايك بأي لغة',F.anyLangMic],['اختيار الموديل تلقائي لكل رسالة',F.autoModels],['الملخص والتحليل من السجلات',F.history],['زرار تم في السجل الأسبوعي',Array.from(document.scripts).some(z=>z.textContent.indexOf('id="wkOk"')>=0)],['شجرة جديدة لكل جلسة',src(sesEnd).indexOf('TREE-PER-SESSION')>=0],['عد الجلسة لوحدها (من 45 أو 25)',src(tmRem).indexOf('o.ses.len')>=0],['استراحة تلقائية بعد الجلسة',src(sesEnd).indexOf('راحة بعد الجلسة')>=0],['إعادة العد من الأول',typeof tmRestart==='function'],['نجمة المهم في الحاجات اليومية',typeof dyImp==='function'],['تحدي المنبه اختياري',typeof alBanner==='function'],['تباعد المنبهات',typeof spread==='function']];
+ const o=document.createElement('div');o.id='ftOv';o.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';o.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:100%;max-width:420px;max-height:85%;overflow:auto"><b>إيه اللي اتثبّت في نسختك</b><div style="font-size:12px;opacity:.7;margin:4px 0 8px">نسخة الواجهة '+APP_VER+'</div>'+L.map(x=>'<div style="padding:5px 0;border-bottom:1px solid rgba(128,128,128,.2)">'+(x[1]?'✅':'❌')+' '+x[0]+'</div>').join('')+'<div style="margin-top:12px"><button class="go" onclick="this.closest(\'#ftOv\').remove()">تمام</button></div></div>';document.body.appendChild(o)}
 function showAlarm(force){if(S.al&&S.al.chOn===false){alBanner();return}if($('alOv')&&!force){alDraw();return}closeAlarm();const none=!alarmTasks().length;AL={step:'q',qs:mkQs(),ok:0,wr:[],wi:0,none:false,after:false};fetchQuotes();
  const o=document.createElement('div');o.id='alOv';o.style.cssText='position:fixed;inset:0;z-index:90;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;overflow:auto';
  document.body.appendChild(o);alDraw()}
@@ -951,7 +954,7 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
    b+=`<div class="row" style="align-items:center;gap:8px;margin-top:8px"><span style="font-size:20px">${ic}</span><div style="flex:1;min-width:0"><div>${esc(tt)}</div><div class="sd">${esc(sb)}${sb?' · ':''}${left}</div></div><button class="ch" onclick="trRestore(${i})">استرجاع</button></div>`});
  }else if(stTab==='u'){
   const A=window.Android&&Android.saveUpdate;
-  b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');
+  b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');b+=sRow('إيه اللي اتثبّت؟','بيفحص كل تحديث: ✅ موجود في نسختك أو ❌ لسه مش موجود.','<button class="ch" onclick="featShow()">افحص</button>');
   if(!A)b+='<div class="sd">التحديث من جوه التطبيق شغال على الموبايل بس.</div>';
   else{
    b+=sRow('رسالة للـ AI','بتنسخ رسالة جاهزة تديها لأي AI عشان يكمّل التطبيق (فيها رابط الشرح وخطوات ربط GitHub). اكتب طلبك في آخرها.','<button class="ch" onclick="aiCopy()">نسخ</button>');
@@ -1124,7 +1127,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=139;
+const APP_VER=140;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
