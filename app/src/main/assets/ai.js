@@ -231,7 +231,7 @@
   function gem(parts, cb, o) {
     var key = ''; try { key = localStorage.getItem(KK) || ''; } catch (e) { }
     if (!key) return cb({ nokey: 1 });
-    var pick = (o && o.model) || localStorage.getItem(MK) || 'gemini-2.5-flash';
+    var pick = (o && o.model) || (autoOn() ? ((o && o.think) ? strongM() : fastM()) : null) || localStorage.getItem(MK) || 'gemini-2.5-flash';
     var models = [pick]; if (pick !== 'gemini-2.5-flash-lite') models.push('gemini-2.5-flash-lite');
     var tk = (thinkMode() === 'on') || (thinkMode() === 'auto' && !!(o && o.think));
     var tj = 0, i = 0, sp = (o && o.sys) ? o.sys : sysPrompt(), gc = { temperature: (o && o.temp != null) ? o.temp : 0.2 };
@@ -626,7 +626,7 @@
     o.push('--- آخر الأخطاء ---'); o.push(errLines(30));
     try { o.push('--- حالة جارية ---'); o.push(jsn({ run: S.run, brk: S.brk, pz: S.pz }, 1500)); } catch (e) { }
     o.push('--- ملخص آخر 3 أيام ---'); o.push(digest(3, true));
-    o.push('--- آخر 200 سطر سجل ---'); o.push(logText(200));
+    try { var wl = (window.Android && Android.watchLog && Android.watchLog()) || ''; if (wl) { /*wlog-in-report*/ o.push('--- سجل عدّاد التطبيقات (آخر 150 سطر) ---'); o.push(String(wl).split('\n').slice(-150).join('\n')); } } catch (e) { } o.push('--- آخر 200 سطر سجل ---'); o.push(logText(200));
     return o.join('\n');
   }
   function getModels() {
