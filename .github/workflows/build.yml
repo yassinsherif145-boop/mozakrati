@@ -758,6 +758,90 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "reason reminder rows, daily list fix, no weekly tab" && git push)
+      - name: Apply keep due-day tasks until school starts (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          H='app/src/main/assets/index.html'; s=open(H,encoding='utf8').read()
+          if 'function preSchool' not in s:
+              ok=True
+              def sub(a,b):
+                  global s,ok
+                  if s.count(a)==1: s=s.replace(a,b)
+                  else: print('SKIP',a[:70],s.count(a)); ok=False
+              s,n=re.subn(r"function sweep\(T\)\s*\{\s*let ch=false;\s*S\.items\.forEach\(it=>\{",lambda m:"function preSchool(T){try{const n=NOW(),nm=n.getHours()*60+n.getMinutes(),a=firstStart(T.getDay());return a!=null&&nm<a}catch(e){return false}}\nfunction sweep(T){ let ch=false; S.items.forEach(it=>{ if(!it.done&&!it.m&&diff(prs(it.due),T)===0&&preSchool(T)&&Array.isArray(it.subs)&&!it.subs.some(q=>q.t&&!q.d)&&it.subs.length<subMax(it)){it.subs.push({t:'🌙 مهام صغيرة',d:false,on:null,ad:ymd(T)});ch=true} ",s,count=1)
+              if n!=1: print('SKIP sweep head'); ok=False
+              sub("diff(prs(it.due),T)===0))){it.m=true;","diff(prs(it.due),T)===0&&!preSchool(T)))){it.m=true;")
+              sub("trTick();trSweep();sesCheck();","trTick();trSweep();sesCheck();{const t0=Date.now();if(!window.__swT||t0-window.__swT>60000){window.__swT=t0;const n0=S.miss.length;sweep(mid(NOW()));if(S.miss.length!==n0)draw()}}")
+              if ok:
+                  s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+                  open(H,'w',encoding='utf8').write(s)
+              else: raise SystemExit(1)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "keep due-day tasks until school starts" && git push)
+      - name: Apply restore fix, model fallback for reviews, counter log in report (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          H='app/src/main/assets/index.html'; s=open(H,encoding='utf8').read()
+          if '/*kp*/' not in s:
+              a="diff(prs(it.due),T)===0&&!preSchool(T)))){it.m=true;"
+              b="diff(prs(it.due),T)===0))){it.m=true;"
+              if s.count(a)==1: s=s.replace(a,"diff(prs(it.due),T)===0&&!preSchool(T)&&!it.keep/*kp*/))){it.m=true;")
+              elif s.count(b)==1: s=s.replace(b,"diff(prs(it.due),T)===0&&!it.keep/*kp*/))){it.m=true;")
+              else: print('SKIP sweep keep'); raise SystemExit(1)
+              s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
+              open(H,'w',encoding='utf8').write(s)
+          A='app/src/main/assets/ai.js'; t=open(A,encoding='utf8').read()
+          if 'wlog-in-report' not in t:
+              ok=True
+              p="pick = (o && o.model) || localStorage.getItem(MK) || 'gemini-2.5-flash';"
+              if t.count(p)==1: t=t.replace(p,"pick = (o && o.model) || (autoOn() ? ((o && o.think) ? strongM() : fastM()) : null) || localStorage.getItem(MK) || 'gemini-2.5-flash';")
+              else: print('SKIP gem pick',t.count(p)); ok=False
+              r="o.push('--- آخر 200 سطر سجل ---')"
+              if t.count(r)==1: t=t.replace(r,"try { var wl = (window.Android && Android.watchLog && Android.watchLog()) || ''; if (wl) { /*wlog-in-report*/ o.push('--- سجل عدّاد التطبيقات (آخر 150 سطر) ---'); o.push(String(wl).split('\\n').slice(-150).join('\\n')); } } catch (e) { } "+r)
+              else: print('SKIP report wlog',t.count(r)); ok=False
+              if ok: open(A,'w',encoding='utf8').write(t)
+              else: raise SystemExit(1)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "restore fix, review model, counter log in report" && git push)
+      - name: Apply ask-anything chat with logs and code, no report button (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          if 'diagTxt' not in s:
+              rep("'#gNw,#gTc,#gTt{display:none!important}'","'#gNw,#gRp,#gTc,#gTt{display:none!important}'")
+              rep("reply with exactly @@DEEP@@ and nothing else.","reply with exactly @@DEEP@@ and nothing else. If the question is about the app's own logs, the app-usage counter or limits behaving wrongly, errors or bugs, reply with exactly @@LOGS@@. If answering needs reading the app's source code, reply with exactly @@CODE@@.")
+              rep("(function go(deep) {","(function go(deep, mode) {")
+              rep("if (!deep && !e && autoOn() && /^\\s*@@DEEP@@/.test(String(t || ''))) { setSt('بفكّر أكتر…', 1); go(true); return; }","""if (!deep && !e && autoOn()) {
+                  var tt0 = String(t || '');
+                  if (/^\\s*@@DEEP@@/.test(tt0)) { setSt('بفكّر أكتر…', 1); go(true); return; }
+                  if (/^\\s*@@LOGS@@/.test(tt0)) { setSt('بقرا السجلات…', 1); go(true, 'logs'); return; }
+                  if (/^\\s*@@CODE@@/.test(tt0)) { BUSY = false; gBusyUi(); setSt(''); var cm = { r: 'a', x: '' }; cur.m.push(cm); var up = function (x) { cm.x = x; if (CUR === cur) gRender(true); }; gRender(true); review(tx, false, diagTxt(), up, function (x) { up(x); chSave(); }); return; }
+                }""")
+              rep("chatSys(tx) + ACTS + (autoOn() && !deep ? ESC : '')","chatSys(tx) + ACTS + (autoOn() && !deep ? ESC : '') + (mode === 'logs' ? diagTxt() : '')")
+              rep("  function gSend() {","""  function diagTxt() {
+              var o = '\\nDIAGNOSTICS (real data from this phone). Use ONLY this to answer about logs, the app-usage counter or errors. When he asks for a log, quote the exact relevant lines. If something is not in the data, say so plainly.';
+              try { var wl = (window.Android && Android.watchLog && Android.watchLog()) || ''; o += wl ? '\\n[APP-USAGE COUNTER LOG, last 150 lines]\\n' + String(wl).split('\\n').slice(-150).join('\\n') : '\\n[the app-usage counter log is empty]'; } catch (e) { }
+              try { o += '\\n[ERRORS]\\n' + errLines(30); } catch (e) { }
+              try { o += '\\n[APP LOG, last 80 lines]\\n' + logText(80); } catch (e) { }
+              try { o += '\\n[LAST 3 DAYS]\\n' + digest(3, true); } catch (e) { }
+              return o.slice(0, 30000);
+            }
+            function gSend() {""")
+              open(A,'w',encoding='utf8').write(s)
+          EOF
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "ask anything in chat incl. logs and code, hide report button" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
