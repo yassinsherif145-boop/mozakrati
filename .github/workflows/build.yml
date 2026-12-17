@@ -119,6 +119,7 @@ jobs:
           </LinearLayout>
           ''')
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "timer notification, tree button, daily list" && git push)
       - name: Apply single chat, edits and mic (runs once)
@@ -255,6 +256,7 @@ jobs:
               rep('<uses-permission android:name="android.permission.INTERNET" />','<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />')
               wr(X,s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "assistant: single chat, data edits, mic" && git push)
       - name: Apply greeting, report and session button (runs once)
@@ -319,6 +321,7 @@ jobs:
             var REC = false;""")
               wr(A,s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "greeting, report check, session button" && git push)
       - name: Apply full code check (runs once)
@@ -332,6 +335,7 @@ jobs:
               s=s.replace(a,"contents: [{ role: 'user', parts: [{ text: rp.slice(0, 40000) }, { text: 'FULLCODE of the page:\\n' + Array.prototype.map.call(document.scripts, function (z) { return z.textContent; }).join('\\n') }] }] });")
               open(A,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "report checks full page code" && git push)
       - name: Apply page update - pause label and daily star (runs once)
@@ -360,6 +364,7 @@ jobs:
               s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
               wr(H,s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "pause label and daily star" && git push)
       - name: Apply page update - weekly done button and session question (runs once)
@@ -382,6 +387,7 @@ jobs:
               s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
               wr(H,s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "weekly done button and session question" && git push)
       - name: Apply page update - short session question (runs once)
@@ -402,6 +408,7 @@ jobs:
               s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
               wr(H,s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "short session question" && git push)
       - name: Apply page update - tree per session (runs once)
@@ -420,6 +427,7 @@ jobs:
               s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
               wr(H,s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "tree per session" && git push)
       - name: Apply page update - weekly summary tab, session log, reminder times (runs once)
@@ -449,6 +457,7 @@ jobs:
               s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
               wr(H,s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "weekly summary tab, session log, reminder times" && git push)
       - name: Apply assistant update - any-language mic, history, coach (runs once)
@@ -474,6 +483,7 @@ jobs:
               rep("function sttOff() { if (!STT.on) return;","function sttOff() { if (!STT.on) return; if (GREC) { GREC = false; try { Android.recStop(); } catch (e) { } }")
               open(A,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "assistant: any-language mic and analysis" && git push)
       - name: Apply mic uses the selected model (runs once)
@@ -486,6 +496,7 @@ jobs:
               s=s.replace(a,"sys: 'You are a speech-to-text")
               open(A,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "mic uses selected model" && git push)
       - name: Apply strongest free model picker (runs once)
@@ -536,6 +547,7 @@ jobs:
               rep("return x.id === cur0 || freeOk(x.id); });","return x.id === cur0 || (freeOk(x.id) && !/transcribe/.test(x.id)); });")
               open(A,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "strongest free model picker" && git push)
       - name: Apply session timing fixes and smart thinking (runs once)
@@ -570,6 +582,7 @@ jobs:
               sub("}, { sys: chatSys(tx) + ACTS, json: false, contents: con });","}, { sys: chatSys(tx) + ACTS, json: false, contents: con, think: /لخص|ملخص|تحليل|حلل|نمط|أنماط|انماط|قارن|مقارنة|الأسبوع|الاسبوع|الشهر|السنة|السنوي|أخطائي|اخطائي|تقدمي|متوسط|احسب|الصورة|فسّر|فسر/.test(tx) });")
               wr(A,s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "session timing fixes, smart thinking" && git push)
       - name: Apply AI routing base (runs once)
@@ -597,6 +610,7 @@ jobs:
             function gSend() {""")
               open(A,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "AI routing base" && git push)
       - name: Apply automatic model per message (runs once)
@@ -660,6 +674,7 @@ jobs:
               rep("{ json: false, temp: 0, sys: 'You are a speech-to-text","{ json: false, temp: 0, model: fastM(), sys: 'You are a speech-to-text")
               open(A,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "automatic model per message" && git push)
       - name: Apply test models only once (runs once)
@@ -677,6 +692,7 @@ jobs:
               rep("function fastM() { var m = mst(); return (m && m.fast) || undefined; }","function fastM() { var m = mst(); return m ? mOk(m.fast) : undefined; }")
               open(A,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "test models only once" && git push)
       - name: Apply alarm without challenge, settings pointer, bedtime exam task (runs once)
@@ -699,6 +715,7 @@ jobs:
               s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1)
               open(H,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "alarm without challenge, bedtime exam task" && git push)
       - name: Apply what-is-installed checker (runs once)
@@ -726,6 +743,7 @@ jobs:
               t=t.replace(a,"  window.__mzkFeat = function () { return { anyLangMic: typeof gemMic === 'function', autoModels: typeof autoModels === 'function', history: typeof histTxt === 'function' && typeof evDiff === 'function' }; };\n"+a)
               open(A,'w',encoding='utf8').write(t)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "installed features checker" && git push)
       - name: Apply reason reminder rows, daily list keyboard fix, no weekly tab (runs once)
@@ -756,6 +774,7 @@ jobs:
               wr(H,s)
 
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "reason reminder rows, daily list fix, no weekly tab" && git push)
       - name: Apply keep due-day tasks until school starts (runs once)
@@ -779,6 +798,7 @@ jobs:
                   open(H,'w',encoding='utf8').write(s)
               else: raise SystemExit(1)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "keep due-day tasks until school starts" && git push)
       - name: Apply restore fix, model fallback for reviews, counter log in report (runs once)
@@ -807,6 +827,7 @@ jobs:
               if ok: open(A,'w',encoding='utf8').write(t)
               else: raise SystemExit(1)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "restore fix, review model, counter log in report" && git push)
       - name: Apply ask-anything chat with logs and code, no report button (runs once)
@@ -820,7 +841,7 @@ jobs:
               assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
           if 'diagTxt' not in s:
               rep("'#gNw,#gTc,#gTt{display:none!important}'","'#gNw,#gRp,#gTc,#gTt{display:none!important}'")
-              rep("reply with exactly @@DEEP@@ and nothing else.","reply with exactly @@DEEP@@ and nothing else. If the question is about the app's own logs, the app-usage counter or limits behaving wrongly, errors or bugs, reply with exactly @@LOGS@@. If answering needs reading the app's source code, reply with exactly @@CODE@@.")
+              rep("reply with exactly @@DEEP@@ and nothing else.","reply with exactly @@DEEP@@ and nothing else. If the question is about the own logs of the app, the app-usage counter or limits behaving wrongly, errors or bugs, reply with exactly @@LOGS@@. If answering needs reading the source code of the app, reply with exactly @@CODE@@.")
               rep("(function go(deep) {","(function go(deep, mode) {")
               rep("if (!deep && !e && autoOn() && /^\\s*@@DEEP@@/.test(String(t || ''))) { setSt('بفكّر أكتر…', 1); go(true); return; }","""if (!deep && !e && autoOn()) {
                   var tt0 = String(t || '');
@@ -840,8 +861,25 @@ jobs:
             function gSend() {""")
               open(A,'w',encoding='utf8').write(s)
           EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git add app/src/main
           git diff --cached --quiet || (git commit -m "ask anything in chat incl. logs and code, hide report button" && git push)
+      - name: Apply script error details (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          A='app/src/main/assets/ai.js'; s=open(A,encoding='utf8').read()
+          def rep(a,b):
+              global s
+              assert s.count(a)==1,(a[:70],s.count(a)); s=s.replace(a,b)
+          if 'ai-err-probe' not in s:
+              rep("    var os = Storage.prototype.setItem, tm = 0;","    try { window.addEventListener('error', function (ev) { try { if (ev && ev.message === 'Script error.') lg('ERR', 'ai-err-probe: script error at line ' + (ev.lineno || '?') + ':' + (ev.colno || '?') + ' ' + ((ev.error && ev.error.stack) ? String(ev.error.stack).slice(0, 220) : '')); } catch (e2) { } }); } catch (e1) { }\n    var os = Storage.prototype.setItem, tm = 0;")
+              rep("tm = setTimeout(evDiff, 60);","tm = setTimeout(function () { try { evDiff(); } catch (e3) { lg('ERR', 'evDiff: ' + (e3 && e3.message)); } }, 60);")
+              open(A,'w',encoding='utf8').write(s)
+          EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "script error details" && git push)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
