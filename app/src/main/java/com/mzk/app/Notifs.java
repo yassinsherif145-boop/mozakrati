@@ -275,6 +275,7 @@ public class Notifs {
     }
 
     static void timer(Context c, String json) {
+        EvLog.add(c, "TIMER", json);
         try {
             OverlayUi.bubble(c, json);
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

@@ -9,6 +9,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i.getAction();
+        EvLog.add(c, "FIRE", a + " fg=" + MainActivity.fg);
         if ("RING".equals(a)) {
             start(c, null);
             Sched.arm(c);

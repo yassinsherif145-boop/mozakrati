@@ -242,6 +242,23 @@ public class Bridge {
         }
     }
 
+    @android.webkit.JavascriptInterface
+    public String nativeLog() {
+        try {
+            return EvLog.read(c, 120);
+        } catch (Throwable e) {
+            return "";
+        }
+    }
+
+    @android.webkit.JavascriptInterface
+    public void nativeLogClear() {
+        try {
+            EvLog.clear(c);
+        } catch (Throwable e) {
+        }
+    }
+
     Bridge(Context c) {
         this.c = c;
     }
@@ -588,6 +605,7 @@ public class Bridge {
     public String usageData() {
         try {
             UsageCalc.refresh(c);
+            EvLog.add(c, "USAGE", "read usageChars=" + c.getSharedPreferences("watch", Context.MODE_PRIVATE).getString("usage", "{}").length());
             SharedPreferences s = c.getSharedPreferences("watch", Context.MODE_PRIVATE);
             return "{\"u\":" + s.getString("usage", "{}") + ",\"h\":" + s.getString("hours", "{}")
                     + ",\"n\":" + s.getString("names", "{}") + ",\"c\":" + s.getString("commits", "[]") + "}";

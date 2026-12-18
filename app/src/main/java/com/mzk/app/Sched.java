@@ -65,6 +65,7 @@ public class Sched {
             long w = next(o.optJSONArray("wk"), now);
             long y = next(o.optJSONArray("dy"), now);
             long te = next(o.optJSONArray("te"), now);
+            EvLog.arm(c, now, r, k, q, w, y, te);
             if (r > 0) {
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(r, showPi(c)), firePi(c, 1, "RING"));
             } else {

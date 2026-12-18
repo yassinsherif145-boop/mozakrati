@@ -89,6 +89,7 @@ public class AlarmService extends Service {
         }
         Notifs.ensure(this);
         String mode = (i == null) ? null : i.getStringExtra("mode");
+        EvLog.add(this, "SVC", "start mode=" + mode + " alreadyRinging=" + running);
         boolean weekly = "weekly".equals(mode);
         boolean reason = "reason".equals(mode) || weekly;
         boolean daily = "daily".equals(mode);
@@ -211,6 +212,7 @@ public class AlarmService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        EvLog.add(this, "SVC", "stop");
         OverlayUi.hideReopen(this);
         h.removeCallbacks(loop);
         h.removeCallbacks(vol);
