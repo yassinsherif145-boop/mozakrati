@@ -516,9 +516,10 @@
     if (ev.length) { try { localStorage.setItem(EVK, JSON.stringify(evLoad().concat(ev).slice(-2500))); } catch (e) { } }
   }
   (function () {
+    try { window.addEventListener('error', function (ev) { try { if (ev && ev.message === 'Script error.') lg('ERR', 'ai-err-probe: script error at line ' + (ev.lineno || '?') + ':' + (ev.colno || '?') + ' ' + ((ev.error && ev.error.stack) ? String(ev.error.stack).slice(0, 220) : '')); } catch (e2) { } }); } catch (e1) { }
     var os = Storage.prototype.setItem, tm = 0;
     if (!os.__ev) {
-      Storage.prototype.setItem = function (k) { var r = os.apply(this, arguments); try { if (k === K) { clearTimeout(tm); tm = setTimeout(evDiff, 60); } } catch (e) { } return r; };
+      Storage.prototype.setItem = function (k) { var r = os.apply(this, arguments); try { if (k === K) { clearTimeout(tm); tm = setTimeout(function () { try { evDiff(); } catch (e3) { lg('ERR', 'evDiff: ' + (e3 && e3.message)); } }, 60); } } catch (e) { } return r; };
       Storage.prototype.setItem.__ev = 1;
     }
     var g = window.sesNext; if (typeof g !== 'function' || g.__d) return;
@@ -674,7 +675,7 @@
     var ta = $('gTx'); if (ta) ta.placeholder = MODE === 'chat' ? 'اسأل Gemini' : 'اكتب مهامك (ملخبطة عادي)';
   }
   var MST = 'mzk_mst', AUTOK = 'mzk_auto', AUTO_BUSY = false;
-  var ESC = '\nSPEED RULE: you are the fast assistant. Answer directly and briefly for quick requests (adding, editing or deleting tasks or schedule items, writing or rewriting text, translating, simple questions, chat). ONLY if the request truly needs deep analysis across his records (patterns, summaries over time, comparisons, advice, planning, debugging, math), reply with exactly @@DEEP@@ and nothing else.';
+  var ESC = '\nSPEED RULE: you are the fast assistant. Answer directly and briefly for quick requests (adding, editing or deleting tasks or schedule items, writing or rewriting text, translating, simple questions, chat). ONLY if the request truly needs deep analysis across his records (patterns, summaries over time, comparisons, advice, planning, debugging, math), reply with exactly @@DEEP@@ and nothing else. If the question is about the own logs of the app, the app-usage counter or limits behaving wrongly, errors or bugs, reply with exactly @@LOGS@@. If answering needs reading the source code of the app, reply with exactly @@CODE@@.';
   function autoOn() { try { return localStorage.getItem(AUTOK) !== '0'; } catch (e) { return true; } }
   function mst() { try { return JSON.parse(localStorage.getItem(MST) || 'null'); } catch (e) { return null; } }
   function mOk(id) { if (!id) return undefined; if (nfList().indexOf(id) >= 0) { try { localStorage.removeItem(MST); } catch (e) { } return undefined; } return id; }
@@ -1140,6 +1141,14 @@
       cb(!e && /^\s*D/i.test(String(t || '')));
     }, { json: false, temp: 0, sys: 'Classify the student message. Reply with exactly one letter. D = needs deep thinking: analysis across his records, patterns, summaries over a week/month/year, comparisons, advice, planning, debugging, math or multi-step reasoning. Q = quick: adding, editing or deleting tasks or schedule items, writing or rewriting a short text, translating, a simple question, greeting or chit-chat. Output only D or Q.', contents: [{ role: 'user', parts: [{ text: String(tx).slice(0, 500) }] }] });
   }
+  function diagTxt() {
+    var o = '\nDIAGNOSTICS (real data from this phone). Use ONLY this to answer about logs, the app-usage counter or errors. When he asks for a log, quote the exact relevant lines. If something is not in the data, say so plainly.';
+    try { var wl = (window.Android && Android.watchLog && Android.watchLog()) || ''; o += wl ? '\n[APP-USAGE COUNTER LOG, last 150 lines]\n' + String(wl).split('\n').slice(-150).join('\n') : '\n[the app-usage counter log is empty]'; } catch (e) { }
+    try { o += '\n[ERRORS]\n' + errLines(30); } catch (e) { }
+    try { o += '\n[APP LOG, last 80 lines]\n' + logText(80); } catch (e) { }
+    try { o += '\n[LAST 3 DAYS]\n' + digest(3, true); } catch (e) { }
+    return o.slice(0, 30000);
+  }
   function gSend() {
     if (BUSY) return;
     sttOff();
@@ -1168,18 +1177,23 @@
     }
     var cur = CUR, pick = localStorage.getItem(MK) || 'gemini-2.5-flash';
     lg('ai', 'chat q ' + tx.length + ' chars');
-    (function go(deep) {
+    (function go(deep, mode) {
     gem(null, function (e, t, used) {
-      if (!deep && !e && autoOn() && /^\s*@@DEEP@@/.test(String(t || ''))) { setSt('بفكّر أكتر…', 1); go(true); return; }
+      if (!deep && !e && autoOn()) {
+        var tt0 = String(t || '');
+        if (/^\s*@@DEEP@@/.test(tt0)) { setSt('بفكّر أكتر…', 1); go(true); return; }
+        if (/^\s*@@LOGS@@/.test(tt0)) { setSt('بقرا السجلات…', 1); go(true, 'logs'); return; }
+        if (/^\s*@@CODE@@/.test(tt0)) { BUSY = false; gBusyUi(); setSt(''); var cm = { r: 'a', x: '' }; cur.m.push(cm); var up = function (x) { cm.x = x; if (CUR === cur) gRender(true); }; gRender(true); review(tx, false, diagTxt(), up, function (x) { up(x); chSave(); }); return; }
+      }
       BUSY = false; gBusyUi(); setSt('');
       if (e) cur.m.push({ r: 'e', x: errMsg(e) });
       else { t = aiActs(String(t || '')); var a = { r: 'a', x: t.trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
       chSave(); if (CUR === cur) gRender(true);
-    }, { sys: chatSys(tx) + ACTS + (autoOn() && !deep ? ESC : ''), json: false, contents: con, think: deep, model: autoOn() ? (deep ? strongM() : fastM()) : undefined });
+    }, { sys: chatSys(tx) + ACTS + (autoOn() && !deep ? ESC : '') + (mode === 'logs' ? diagTxt() : ''), json: false, contents: con, think: deep, model: autoOn() ? (deep ? strongM() : fastM()) : undefined });
     })(false);
   }
   function aiOpen() {
-    closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gNw,#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
+    closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gNw,#gRp,#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
     var o = document.createElement('div'); o.id = 'aiMain';
     o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:98;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px';
     var bt = 'border:0;background:none;font-family:inherit;color:#1f1f1f;box-shadow:none;';
@@ -1279,16 +1293,6 @@
   }
   setInterval(function () { rmLive(); rmIdleDraw(); }, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { rmLive(); LASTD = 0; setTimeout(rmIdleDraw, 400); } });
-  /* بعد نص الليل وقبل 5 الصبح، لو ميعاد النوم بالليل (بعد 12 الضهر): ميعاد النوم عدّى. ماتحسبش لبكرة */
-  (function () {
-    var o = window.rmInfo; if (typeof o !== 'function' || o.__n) return;
-    window.rmInfo = function () {
-      var i = o.apply(this, arguments);
-      try { if (i && nowMin() < 300 && i.bed > 720) return { rem: 0, bed: i.bed }; } catch (e) { }
-      return i;
-    };
-    window.rmInfo.__n = 1;
-  })();
   window.__mzkRm = rmLive;
   window.__mzkAIopen = aiOpen; window.__mzkLog = logOpen; window.__mzkSum = aiSum; window.__mzkCtx = appCtx; window.__mzkReport = buildReport;
 })();
