@@ -310,6 +310,16 @@ def java_errors(log):
     return out[:15]
 
 
+def head_sha():
+    try:
+        r = subprocess.run(['git', 'rev-parse', '--short=7', 'HEAD'], capture_output=True, text=True, cwd=ROOT)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    except Exception:
+        pass
+    return (os.environ.get('GITHUB_SHA', '') or '')[:7]
+
+
 def finish():
     pj = {}
     try:
@@ -333,7 +343,7 @@ def finish():
         'v': 1,
         'time': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
         'run': os.environ.get('GITHUB_RUN_NUMBER', ''),
-        'sha': (os.environ.get('GITHUB_SHA', '') or '')[:7],
+        'sha': head_sha(),
         'build': outcome,
         'ok': (outcome in ('success', 'unknown')) and not problems,
         'problems': problems,
