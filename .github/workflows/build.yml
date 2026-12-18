@@ -1342,12 +1342,19 @@ jobs:
           fi
       - name: Save event log in repo
         if: success()
+        continue-on-error: true
         run: |
           if [ -f /tmp/evlog.applied ] && [ ! -f /tmp/evlog.reverted ]; then
             git config user.name github-actions
             git config user.email github-actions@github.com
             git add app/src/main/java
-            git diff --cached --quiet || (git commit -m "device event log" && git push)
+            git diff --cached --quiet || git commit -m "device event log"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
           fi
       - uses: actions/upload-artifact@v4
         with:
