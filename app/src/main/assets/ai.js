@@ -232,7 +232,8 @@
     var key = ''; try { key = localStorage.getItem(KK) || ''; } catch (e) { }
     if (!key) return cb({ nokey: 1 });
     var pick = (o && o.model) || (autoOn() ? ((o && o.think) ? strongM() : fastM()) : null) || localStorage.getItem(MK) || 'gemini-2.5-flash';
-    var models = [pick]; if (pick !== 'gemini-2.5-flash-lite') models.push('gemini-2.5-flash-lite');
+    var models = [pick];
+    [strongM(), fastM(), localStorage.getItem(MK)].concat((mst() && mst().all) || []).concat(['gemini-2.5-flash-lite']).forEach(function (q) { if (q && models.indexOf(q) < 0 && nfList().indexOf(q) < 0 && models.length < 6) models.push(q); });
     var tk = (thinkMode() === 'on') || (thinkMode() === 'auto' && !!(o && o.think));
     var tj = 0, i = 0, sp = (o && o.sys) ? o.sys : sysPrompt(), gc = { temperature: (o && o.temp != null) ? o.temp : 0.2 };
     if (!o || o.json !== false) gc.responseMimeType = 'application/json';
@@ -251,6 +252,7 @@
         if (r.s === 429 && /limit:\s*0/i.test(String(r.t))) markNF(m);
         if (r.s === 400 && !tk && tj < lad.length) { tj++; return go(); }
         if ((r.s === 429 || r.s === 503 || r.s === 404) && i < models.length - 1) { i++; tj = 0; return go(); }
+        if (r.s === 404 && i >= models.length - 1) { try { localStorage.removeItem(MST); } catch (e) { } }
         if (r.s !== 200) { var em = ''; try { em = JSON.parse(r.t).error.message; } catch (e) { } lg('ERR', 'gemini ' + r.s + ' ' + String(em).slice(0, 140)); return cb({ status: r.s, msg: em }); }
         var tx = ''; try { tx = JSON.parse(r.t).candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''); } catch (e) { }
         cb(null, tx, m);
@@ -697,7 +699,7 @@
         var minMs = Math.min.apply(null, pool.map(function (x) { return x.ms; })), lim = minMs * 1.7 + 250;
         var fc = pool.filter(function (x) { return x.ms <= lim; }); fc.sort(function (a, b) { return modelRank(b.id) - modelRank(a.id); });
         var st = res[0].id, fs = fc[0].id;
-        try { localStorage.setItem(MST, JSON.stringify({ ts: Date.now(), strong: st, fast: fs })); } catch (e) { }
+        try { localStorage.setItem(MST, JSON.stringify({ ts: Date.now(), strong: st, fast: fs, all: res.map(function (x) { return x.id; }).slice(0, 6) })); } catch (e) { }
         if (cb) cb(st, fs);
       }
       l.forEach(function (id) {
