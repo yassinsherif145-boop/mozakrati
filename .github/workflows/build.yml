@@ -1121,6 +1121,281 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "strongest free model picker" && git push)
+      - name: Add deleted-items tab (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          P = 'app/src/main/assets/index.html'
+          s = open(P, encoding='utf8').read()
+          if 'function trPush(' in s:
+              print('deleted-items tab already in the page')
+              sys.exit(0)
+          orig = s
+
+          def rep(old, new):
+              global s
+              if s.count(old) != 1:
+                  raise Exception('anchor not found once: ' + old[:60])
+              s = s.replace(old, new)
+
+          try:
+              m = re.search(r'const APP_VER=(\d+);', s)
+              if not m:
+                  raise Exception('APP_VER not found')
+              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+              rep("S.miss=S.miss||[];S.pp=S.pp||[];", "S.miss=S.miss||[];S.pp=S.pp||[];S.trash=S.trash||[];")
+              rep("const save=()=>{S.ts=Date.now();", "const save=()=>{trPurge();S.ts=Date.now();")
+              rep("function delItem(id){", """function trPurge(){try{if(S.trash&&S.trash.length){const c=Date.now()-3*864e5;S.trash=S.trash.filter(r=>r&&r.t>c)}}catch(e){}}
+          function trPush(id){try{const it=find(id);if(!it)return;const q=r=>JSON.parse(JSON.stringify(r));S.trash=(S.trash||[]).filter(r=>!(r.it&&r.it.id===id));S.trash.push({k:'item',t:Date.now(),it:q(it),miss:q((S.miss||[]).filter(r=>r.id===id)),pp:q((S.pp||[]).filter(r=>r.id===id)),accu:q((S.accu||[]).filter(r=>r.t===it.title||String(r.t).startsWith(it.title+' — ')))})}catch(e){}}
+          function trPushDy(x){try{S.trash=S.trash||[];S.trash.push({k:'dy',t:Date.now(),dy:JSON.parse(JSON.stringify(x))})}catch(e){}}
+          function trRestore(i){try{const r=(S.trash||[])[i];if(!r)return;if(r.k==='dy'){dyD().items.push(r.dy)}else if(!find(r.it.id)){S.items.push(r.it);S.miss=S.miss||[];S.pp=S.pp||[];S.accu=S.accu||[];(r.miss||[]).forEach(x=>S.miss.push(x));(r.pp||[]).forEach(x=>S.pp.push(x));(r.accu||[]).forEach(x=>S.accu.push(x))}S.trash.splice(i,1);save();try{tmSync()}catch(e){}try{nativeSync()}catch(e){}draw();try{stDraw()}catch(e){}}catch(e){}}
+          function delItem(id){trPush(id);""")
+              rep("function purgeItem(id){", "function purgeItem(id){trPush(id);")
+              rep("function dyDel(i){const a=dyD().items;if(i>=a.length)return;a.splice(i,1);", "function dyDel(i){const a=dyD().items;if(i>=a.length)return;trPushDy(a[i]);a.splice(i,1);")
+              rep("['u','🔄 التحديثات'],['d','💾 البيانات']];", "['u','🔄 التحديثات'],['x','🗑 المحذوف'],['d','💾 البيانات']];")
+              rep(" }else if(stTab==='u'){", """ }else if(stTab==='x'){
+            trPurge();const TL=S.trash||[];
+            b+='<div class="sd" style="margin-bottom:6px">اللي بتمسحه بيفضل هنا ٣ أيام وبعدها بيتمسح نهائي لوحده.</div>';
+            if(!TL.length)b+='<div class="sd">مفيش حاجة محذوفة.</div>';
+            TL.map((r,i)=>[r,i]).reverse().forEach(([r,i])=>{const n=Math.max(1,Math.min(3,Math.ceil((r.t+3*864e5-Date.now())/864e5))),left=['','باقي يوم','باقي يومين','باقي ٣ أيام'][n],ic=r.k==='dy'?'☑️':(r.it&&r.it.type==='exam'?'📝':'📚'),tt=r.k==='dy'?(r.dy&&r.dy.t||''):(r.it.title||''),sb=(r.k!=='dy'&&r.it&&r.it.sid)?sname(r.it.sid):'';
+             b+=`<div class="row" style="align-items:center;gap:8px;margin-top:8px"><span style="font-size:20px">${ic}</span><div style="flex:1;min-width:0"><div>${esc(tt)}</div><div class="sd">${esc(sb)}${sb?' · ':''}${left}</div></div><button class="ch" onclick="trRestore(${i})">استرجاع</button></div>`});
+           }else if(stTab==='u'){""")
+          except Exception as e:
+              print('SKIP deleted-items tab:', e)
+              sys.exit(0)
+
+          # syntax check of the page scripts before keeping the change
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
+          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
+          if r.returncode != 0:
+              print('SKIP deleted-items tab: syntax check failed', r.stderr[:300])
+              sys.exit(0)
+          open(P, 'w', encoding='utf8').write(s)
+          open('/tmp/trash.applied', 'w').write('1')
+          print('deleted-items tab added')
+
+          EOF
+          if [ -f /tmp/trash.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html
+            git diff --cached --quiet || git commit -m "deleted items tab"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
+      - name: Add task-times tab (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          rm -f /tmp/times.applied
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          IDX = 'app/src/main/assets/index.html'
+          AIJ = 'app/src/main/assets/ai.js'
+
+          def node_ok(code, name):
+              open('/tmp/%s.js' % name, 'w', encoding='utf8').write(code)
+              return subprocess.run(['node', '--check', '/tmp/%s.js' % name], capture_output=True, text=True).returncode == 0
+
+          # ---------- page: time per task tab + data for the assistant ----------
+          page_done = False
+          s = open(IDX, encoding='utf8').read()
+          if 'function taskTimes(' in s:
+              print('task-times tab already in the page')
+              page_done = True
+          else:
+              orig = s
+              try:
+                  def rep(old, new):
+                      global s
+                      if s.count(old) != 1:
+                          raise Exception('anchor not found once: ' + old[:60])
+                      s = s.replace(old, new)
+                  m = re.search(r'const APP_VER=(\d+);', s)
+                  if not m:
+                      raise Exception('APP_VER not found')
+                  rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+                  rep("['u','🔄 التحديثات'],", "['u','🔄 التحديثات'],['q','⏳ وقت المهام'],")
+                  rep("function delItem(id){", """function ttFmt(ms){const m=Math.round((ms||0)/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),n=m%60;return (d?d+' يوم ':'')+(h?h+' ساعة ':'')+n+' دقيقة'}
+          function ttItemMs(it){let t=0;try{t=tmAct(it)||0}catch(e){}(it.subs||[]).forEach(s=>{try{t+=tmPartMs(s)||0}catch(e){}});return t}
+          function taskTimes(){try{const ses=S.sesLog||[],out=[],seen=new Set();
+           (S.items||[]).forEach(it=>{seen.add(it.id);const ss=ses.filter(x=>x.task===it.title);
+            const parts=(it.subs||[]).filter(s=>s.t).map(s=>({t:s.t,ms:tmPartMs(s),kids:(s.c||[]).map(q=>({t:q.t,ms:tmAct(q)})).filter(k=>k.ms>0)})).filter(p=>p.ms>0);
+            out.push({id:it.id,title:it.title,sub:(it.sid&&sname(it.sid))||'',open:!it.done,ms:ttItemMs(it),sess:ss.length,days:new Set(ss.map(x=>x.d)).size,parts})});
+           (S.tlog||[]).forEach(r=>{if(seen.has(r.id))return;const ss=ses.filter(x=>x.task===r.title);
+            out.push({id:r.id,title:r.title,sub:r.sub||'',open:false,ms:(r.act||0)*60000,sess:ss.length,days:new Set(ss.map(x=>x.d)).size,parts:(r.parts||[]).filter(p=>p.act>0).map(p=>({t:p.t,ms:p.act*60000,kids:(p.kids||[]).filter(k=>k.act>0).map(k=>({t:k.t,ms:k.act*60000}))}))})});
+           return out.filter(x=>x.ms>0||x.sess>0).sort((a,b)=>b.ms-a.ms)}catch(e){return[]}}
+          function ttText(){const T=taskTimes().slice(0,40);if(!T.length)return'';return T.map(x=>'- «'+x.title+'»'+(x.sub?' ['+x.sub+']':'')+' '+(x.open?'open':'done')+': '+ttFmt(x.ms)+', '+x.sess+' timer sessions on '+x.days+' days'+(x.parts.length?'; parts: '+x.parts.slice(0,8).map(p=>p.t+' '+ttFmt(p.ms)+(p.kids.length?' ('+p.kids.slice(0,6).map(k=>k.t+' '+ttFmt(k.ms)).join(', ')+')':'')).join(' | '):'')).join('\\n')}
+          window.__taskTimes=ttText;
+          function delItem(id){""")
+                  rep(" }else if(stTab==='u'){", """ }else if(stTab==='q'){
+            const TT=taskTimes(),tot=TT.reduce((a,x)=>a+x.ms,0),tsn=TT.reduce((a,x)=>a+x.sess,0);
+            b+=`<div class="sd" style="margin-bottom:6px">إجمالي الوقت المسجّل: <b>${ttFmt(tot)}</b> · جلسات المؤقّت: <b>${tsn}</b></div>`;
+            if(!TT.length)b+='<div class="sd">لسه مفيش وقت متسجّل. الوقت بيتسجّل لما تشغّل العدّاد على مهمة.</div>';
+            TT.forEach(x=>{const ps=x.parts.map(p=>`<div class="sd" style="margin-top:4px">• ${esc(p.t)}: <b>${ttFmt(p.ms)}</b></div>`+p.kids.map(k=>`<div class="sd" style="margin:2px 14px 0 0">◦ ${esc(k.t)}: ${ttFmt(k.ms)}</div>`).join('')).join('');
+             b+=`<details style="margin-top:8px"><summary>${x.open?'📘':'✅'} ${esc(x.title)} — <b>${ttFmt(x.ms)}</b></summary><div class="sd" style="margin-top:4px">${esc(x.sub)}${x.sub?' · ':''}${x.sess} جلسة على ${x.days} يوم</div>${ps}</details>`});
+           }else if(stTab==='u'){""")
+                  scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+                  if not node_ok('\n'.join(scripts), 'page_times'):
+                      raise Exception('syntax check failed')
+                  open(IDX, 'w', encoding='utf8').write(s)
+                  page_done = True
+                  open('/tmp/times.applied', 'w').write('1')
+                  print('task-times tab added')
+              except Exception as e:
+                  print('SKIP task-times tab:', e)
+
+          # ---------- assistant: knows the time per task ----------
+          if page_done:
+              a = open(AIJ, encoding='utf8').read()
+              if 'function timesTxt(' in a:
+                  print('assistant already knows task times')
+              else:
+                  try:
+                      old_a = a
+                      def repa(old, new):
+                          global a
+                          if a.count(old) != 1:
+                              raise Exception('anchor not found once: ' + old[:60])
+                          a = a.replace(old, new)
+                      repa("  function nativeTxt() {", "  function timesTxt() { try { return window.__taskTimes ? String(window.__taskTimes() || '') : ''; } catch (e) { return ''; } }\n  function nativeTxt() {")
+                      repa("    o.push('NATIVE_EVENTS (", "    o.push('TASK_TIMES (time spent per task from the timer: total, timer sessions, days, parts; sessions that did not finish the task are counted too):\\n' + (timesTxt() || '(none yet)'));\n    o.push('NATIVE_EVENTS (")
+                      repa("|سنة|سنه|", "|سنة|سنه|ساعة|ساعات|دقايق|دقيقة|أخدت|اخدت|مدة|")
+                      if not node_ok(a, 'ai_times'):
+                          raise Exception('ai.js syntax check failed')
+                      open(AIJ, 'w', encoding='utf8').write(a)
+                      open('/tmp/times.applied', 'w').write('1')
+                      print('assistant knows task times')
+                  except Exception as e:
+                      print('SKIP assistant part:', e)
+
+          EOF
+          if [ -f /tmp/times.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html app/src/main/assets/ai.js
+            git diff --cached --quiet || git commit -m "task times tab"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
+      - name: Add task patterns (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          rm -f /tmp/patterns.applied
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          IDX = 'app/src/main/assets/index.html'
+          AIJ = 'app/src/main/assets/ai.js'
+
+          def node_ok(code, name):
+              open('/tmp/%s.js' % name, 'w', encoding='utf8').write(code)
+              return subprocess.run(['node', '--check', '/tmp/%s.js' % name], capture_output=True, text=True).returncode == 0
+
+          page_done = False
+          s = open(IDX, encoding='utf8').read()
+          if 'function pnGroups(' in s:
+              print('patterns tab already in the page')
+              page_done = True
+          elif 'function taskTimes(' not in s:
+              print('SKIP patterns: the task-times part is not in the page')
+          else:
+              try:
+                  def rep(old, new, n=1):
+                      global s
+                      if s.count(old) != n:
+                          raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:60]))
+                      s = s.replace(old, new)
+                  if s.count("stTab==='p'") != 0:
+                      raise Exception('settings tab key p already used')
+                  m = re.search(r'const APP_VER=(\d+);', s)
+                  if not m:
+                      raise Exception('APP_VER not found')
+                  rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+                  rep("['q','⏳ وقت المهام'],", "['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],")
+                  rep("${esc(it.title)}${st}", "${esc(it.title)}${pnIcon(it)}${st}", 2)
+                  rep("function delItem(id){", r"""var PNC={k:'',v:null};
+          function pnTok(s){const st={verifica:1,compito:1,compiti:1,esercizi:1,esercizio:1,esame:1,interrogazione:1,cap:1,capitolo:1,pagina:1,pag:1,unit:1,unita:1,'امتحان':1,'اختبار':1,'واجب':1,'تسليم':1,'درس':1,'دروس':1,'مراجعه':1,'تمارين':1,'تمرين':1};
+           return String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[0-9\u0660-\u0669]+/g,' ').replace(/[^a-z\u0621-\u064Aàèéìòù]+/g,' ').split(' ').map(w=>w.replace(/^ال/,'')).filter(w=>w.length>1&&!st[w])}
+          function pnLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[];for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+          function pnSim(a,b){if(!a.length||!b.length)return 0;const A=a.join(' '),B=b.join(' ');if(A===B)return 1;const sa=new Set(a),sb=new Set(b);let it=0;sa.forEach(x=>{if(sb.has(x))it++});
+           const sm=sa.size<=sb.size?sa:sb,bg=sa.size<=sb.size?sb:sa;let cont=true;sm.forEach(x=>{if(!bg.has(x)||x.length<4)cont=false});
+           const jac=it/(sa.size+sb.size-it),lv=1-pnLev(A,B)/Math.max(A.length,B.length);return Math.max(jac,lv,cont?.9:0)}
+          function pnGroups(){try{const key=(S.ts||0)+'|'+(S.items||[]).length+'|'+(S.sesLog||[]).length+'|'+(S.subjects||[]).length;if(PNC.k===key&&PNC.v)return PNC.v;
+           const tt={};taskTimes().forEach(r=>{tt[r.id]=r});const cl=[];
+           (S.items||[]).forEach(it=>{const sj=(it.sid&&sname(it.sid))||'',tk=pnTok(sj||it.title);if(!tk.length)return;let best=null,bs=0;cl.forEach(c=>{const x=pnSim(tk,c.tk);if(x>bs){bs=x;best=c}});
+            if(best&&bs>=.7)best.items.push(it);else cl.push({tk,label:sj||it.title,items:[it]})});
+           const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,out=[];
+           cl.forEach(c=>{['exam','hw'].forEach(ty=>{const its=c.items.filter(i=>i.type===ty);if(!its.length)return;
+            const timed=its.map(i=>({i,r:tt[i.id]})).filter(x=>x.r&&x.r.ms>0),ms=timed.map(x=>x.r.ms),mean=avg(ms),sd=Math.sqrt(avg(ms.map(v=>(v-mean)*(v-mean)))),cv=mean?sd/mean:0;
+            const worked=its.map(i=>{const d=new Set((i.subs||[]).filter(s=>s.on).map(s=>s.on));(S.sesLog||[]).forEach(x=>{if(x.task===i.title)d.add(x.d)});return d.size}).filter(v=>v>0);
+            const app=its.map(i=>Math.round((prs(i.due)-prs(i.show))/864e5)).filter(v=>v>0),parts=its.map(i=>(i.subs||[]).length).filter(v=>v>0);
+            const ok=timed.length>=3,status=ok?(cv<=.35?'ثابت':(cv<=.7?'متذبذب':'مش منتظم')):(timed.length===0?'مفيش وقت متسجّل لسه':'محتاج '+(3-timed.length)+' مرات كمان عشان يتأكد');
+            out.push({label:c.label,type:ty,n:its.length,timed:timed.length,done:its.filter(i=>i.done).length,avgMs:mean,cv,avgParts:avg(parts),avgAppear:avg(app),avgWorked:avg(worked),ok,status,ids:its.map(i=>i.id),recent:its.slice(-4).map(i=>i.title)})})});
+           out.sort((a,b)=>b.n-a.n);PNC.k=key;PNC.v=out;return out}catch(e){return[]}}
+          function pnIcon(it){try{const g=pnGroups().find(x=>x.ok&&x.ids.indexOf(it.id)>=0);return g?' <span title="ليها نمط: متوسط '+ttFmt(g.avgMs)+'" style="font-size:12px">🔁</span>':''}catch(e){return''}}
+          function pnText(){const G=pnGroups();if(!G.length)return'';return G.slice(0,25).map(g=>'- '+(g.type==='exam'?'exams':'homework')+' · '+g.label+': '+g.n+' tasks ('+g.timed+' with recorded time, '+g.done+' done); '+(g.timed?'avg time '+ttFmt(g.avgMs)+', ':'')+(g.avgParts?'avg parts '+g.avgParts.toFixed(1)+', ':'')+(g.avgAppear?'appears '+Math.round(g.avgAppear)+' days before due, ':'')+(g.avgWorked?'worked on '+g.avgWorked.toFixed(1)+' days, ':'')+'status: '+g.status+(g.ok?' (variation '+Math.round(g.cv*100)+'%)':'')+'; recent: '+g.recent.join(' / ')).join('\n')}
+          window.__taskPatterns=pnText;
+          function delItem(id){""")
+                  rep(" }else if(stTab==='u'){", r""" }else if(stTab==='p'){
+            const PG=pnGroups();
+            b+='<div class="sd" style="margin-bottom:6px">بيتحسب تلقائي من مهامك ووقت العدّاد. المادة بتتحسب نفسها حتى لو الاسم اتغيّر شوية، والنمط بيتأكد بعد ٣ مرات فيها وقت متسجّل. المهام اللي ليها نمط عليها علامة 🔁.</div>';
+            if(!PG.length)b+='<div class="sd">لسه مفيش مهام كفاية.</div>';
+            PG.forEach(g=>{b+=`<details style="margin-top:8px"><summary>${g.ok?'🔁':'⏳'} ${g.type==='exam'?'امتحان':'واجب'} · ${esc(g.label)} — ${esc(g.status)}</summary><div class="sd" style="margin-top:4px">${g.n} مهمة (${g.done} خلصت) · وقت متسجّل لـ ${g.timed}</div>${g.timed?`<div class="sd">متوسط الوقت: <b>${ttFmt(g.avgMs)}</b>${g.ok?' · تذبذب '+Math.round(g.cv*100)+'%':''}</div>`:''}${g.avgParts?`<div class="sd">متوسط المهام الفرعية: ${g.avgParts.toFixed(1)}</div>`:''}${g.avgAppear?`<div class="sd">بتظهر قبل ميعادها بمتوسط ${Math.round(g.avgAppear)} يوم</div>`:''}${g.avgWorked?`<div class="sd">أيام الشغل عليها: ${g.avgWorked.toFixed(1)} يوم في المتوسط</div>`:''}<div class="sd">آخر مهام: ${g.recent.map(x=>esc(x)).join(' · ')}</div></details>`});
+           }else if(stTab==='u'){""")
+                  scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+                  if not node_ok('\n'.join(scripts), 'page_pat'):
+                      raise Exception('syntax check failed')
+                  open(IDX, 'w', encoding='utf8').write(s)
+                  page_done = True
+                  open('/tmp/patterns.applied', 'w').write('1')
+                  print('patterns tab added')
+              except Exception as e:
+                  print('SKIP patterns tab:', e)
+
+          if page_done:
+              a = open(AIJ, encoding='utf8').read()
+              if 'function patTxt(' in a:
+                  print('assistant already knows patterns')
+              else:
+                  try:
+                      def repa(old, new):
+                          global a
+                          if a.count(old) != 1:
+                              raise Exception('anchor not found once: ' + old[:60])
+                          a = a.replace(old, new)
+                      repa("  function nativeTxt() {", "  function patTxt() { try { return window.__taskPatterns ? String(window.__taskPatterns() || '') : ''; } catch (e) { return ''; } }\n  function nativeTxt() {")
+                      repa("    o.push('NATIVE_EVENTS (", "    o.push('TASK_PATTERNS (per subject and type, computed by the app from the recorded task times; the same subject is merged even when the name changed a little. status \"محتاج N مرات كمان\" or \"مفيش وقت متسجّل\" means there is NOT enough data yet: say so plainly and say what is missing instead of guessing a pattern):\\n' + (patTxt() || '(none yet)'));\n    o.push('NATIVE_EVENTS (")
+                      repa("|سنة|سنه|", "|سنة|سنه|نمط|أنماط|انماط|متوسط|بتاخد|بياخد|")
+                      if not node_ok(a, 'ai_pat'):
+                          raise Exception('ai.js syntax check failed')
+                      open(AIJ, 'w', encoding='utf8').write(a)
+                      open('/tmp/patterns.applied', 'w').write('1')
+                      print('assistant knows patterns')
+                  except Exception as e:
+                      print('SKIP assistant part:', e)
+
+          EOF
+          if [ -f /tmp/patterns.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html app/src/main/assets/ai.js
+            git diff --cached --quiet || git commit -m "task patterns"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
       - name: Add device event log (runs once, reverted automatically if it does not compile)
         run: |
           if [ -f app/src/main/java/com/mzk/app/EvLog.java ]; then echo "event log already in repo"; exit 0; fi
