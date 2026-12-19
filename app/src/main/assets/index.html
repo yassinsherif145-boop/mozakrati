@@ -441,6 +441,17 @@ function trPurge(){try{if(S.trash&&S.trash.length){const c=Date.now()-3*864e5;S.
 function trPush(id){try{const it=find(id);if(!it)return;const q=r=>JSON.parse(JSON.stringify(r));S.trash=(S.trash||[]).filter(r=>!(r.it&&r.it.id===id));S.trash.push({k:'item',t:Date.now(),it:q(it),miss:q((S.miss||[]).filter(r=>r.id===id)),pp:q((S.pp||[]).filter(r=>r.id===id)),accu:q((S.accu||[]).filter(r=>r.t===it.title||String(r.t).startsWith(it.title+' — ')))})}catch(e){}}
 function trPushDy(x){try{S.trash=S.trash||[];S.trash.push({k:'dy',t:Date.now(),dy:JSON.parse(JSON.stringify(x))})}catch(e){}}
 function trRestore(i){try{const r=(S.trash||[])[i];if(!r)return;if(r.k==='dy'){dyD().items.push(r.dy)}else if(!find(r.it.id)){S.items.push(r.it);S.miss=S.miss||[];S.pp=S.pp||[];S.accu=S.accu||[];(r.miss||[]).forEach(x=>S.miss.push(x));(r.pp||[]).forEach(x=>S.pp.push(x));(r.accu||[]).forEach(x=>S.accu.push(x))}S.trash.splice(i,1);save();try{tmSync()}catch(e){}try{nativeSync()}catch(e){}draw();try{stDraw()}catch(e){}}catch(e){}}
+function ttFmt(ms){const m=Math.round((ms||0)/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),n=m%60;return (d?d+' يوم ':'')+(h?h+' ساعة ':'')+n+' دقيقة'}
+function ttItemMs(it){let t=0;try{t=tmAct(it)||0}catch(e){}(it.subs||[]).forEach(s=>{try{t+=tmPartMs(s)||0}catch(e){}});return t}
+function taskTimes(){try{const ses=S.sesLog||[],out=[],seen=new Set();
+ (S.items||[]).forEach(it=>{seen.add(it.id);const ss=ses.filter(x=>x.task===it.title);
+  const parts=(it.subs||[]).filter(s=>s.t).map(s=>({t:s.t,ms:tmPartMs(s),kids:(s.c||[]).map(q=>({t:q.t,ms:tmAct(q)})).filter(k=>k.ms>0)})).filter(p=>p.ms>0);
+  out.push({id:it.id,title:it.title,sub:(it.sid&&sname(it.sid))||'',open:!it.done,ms:ttItemMs(it),sess:ss.length,days:new Set(ss.map(x=>x.d)).size,parts})});
+ (S.tlog||[]).forEach(r=>{if(seen.has(r.id))return;const ss=ses.filter(x=>x.task===r.title);
+  out.push({id:r.id,title:r.title,sub:r.sub||'',open:false,ms:(r.act||0)*60000,sess:ss.length,days:new Set(ss.map(x=>x.d)).size,parts:(r.parts||[]).filter(p=>p.act>0).map(p=>({t:p.t,ms:p.act*60000,kids:(p.kids||[]).filter(k=>k.act>0).map(k=>({t:k.t,ms:k.act*60000}))}))})});
+ return out.filter(x=>x.ms>0||x.sess>0).sort((a,b)=>b.ms-a.ms)}catch(e){return[]}}
+function ttText(){const T=taskTimes().slice(0,40);if(!T.length)return'';return T.map(x=>'- «'+x.title+'»'+(x.sub?' ['+x.sub+']':'')+' '+(x.open?'open':'done')+': '+ttFmt(x.ms)+', '+x.sess+' timer sessions on '+x.days+' days'+(x.parts.length?'; parts: '+x.parts.slice(0,8).map(p=>p.t+' '+ttFmt(p.ms)+(p.kids.length?' ('+p.kids.slice(0,6).map(k=>k.t+' '+ttFmt(k.ms)).join(', ')+')':'')).join(' | '):'')).join('\n')}
+window.__taskTimes=ttText;
 function delItem(id){trPush(id);const it0=find(id);if(it0){tmStopFor(id,null,null);it0.subs.forEach((s,i)=>{tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);patUnlearn(id);accClean();save();tmSync();draw()}
 function addSub(id,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;if(find(id).subs.length>=subMax(find(id))){toast('وصلت أقصى عدد أجزاء — زوّد في المهام الصغيرة');return}el.dataset.busy=1;find(id).subs.push({t:v,d:false,on:null,ad:ymd(NOW())});OP['t'+kpath(id,find(id).subs.length-1,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250);return}draw();setTimeout(()=>{const e=document.querySelector('[data-i="'+id+'"]');if(e)e.focus()},0)}
 function setSub(id,i,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;el.dataset.busy=1;find(id).subs[i].t=v;OP['t'+kpath(id,i,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250)}else draw()}
@@ -913,7 +924,7 @@ const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${
 function toneSet(){stDraw()}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['x','🗑 المحذوف'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['q','⏳ وقت المهام'],['x','🗑 المحذوف'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';b+=sRow('⏰ منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);b+=sRow('لحد الساعة','',`<input type="time" value="${esc(a.rsnE||'07:10')}" onchange="setAl('rsnE',this.value)">`);b+=sRow('كل قد إيه','',`<input type="number" min="5" max="120" value="${a.rsnI||10}" style="width:70px" onchange="setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))"> دقيقة`);
@@ -951,6 +962,12 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   if(!TL.length)b+='<div class="sd">مفيش حاجة محذوفة.</div>';
   TL.map((r,i)=>[r,i]).reverse().forEach(([r,i])=>{const n=Math.max(1,Math.min(3,Math.ceil((r.t+3*864e5-Date.now())/864e5))),left=['','باقي يوم','باقي يومين','باقي ٣ أيام'][n],ic=r.k==='dy'?'☑️':(r.it&&r.it.type==='exam'?'📝':'📚'),tt=r.k==='dy'?(r.dy&&r.dy.t||''):(r.it.title||''),sb=(r.k!=='dy'&&r.it&&r.it.sid)?sname(r.it.sid):'';
    b+=`<div class="row" style="align-items:center;gap:8px;margin-top:8px"><span style="font-size:20px">${ic}</span><div style="flex:1;min-width:0"><div>${esc(tt)}</div><div class="sd">${esc(sb)}${sb?' · ':''}${left}</div></div><button class="ch" onclick="trRestore(${i})">استرجاع</button></div>`});
+ }else if(stTab==='q'){
+  const TT=taskTimes(),tot=TT.reduce((a,x)=>a+x.ms,0),tsn=TT.reduce((a,x)=>a+x.sess,0);
+  b+=`<div class="sd" style="margin-bottom:6px">إجمالي الوقت المسجّل: <b>${ttFmt(tot)}</b> · جلسات المؤقّت: <b>${tsn}</b></div>`;
+  if(!TT.length)b+='<div class="sd">لسه مفيش وقت متسجّل. الوقت بيتسجّل لما تشغّل العدّاد على مهمة.</div>';
+  TT.forEach(x=>{const ps=x.parts.map(p=>`<div class="sd" style="margin-top:4px">• ${esc(p.t)}: <b>${ttFmt(p.ms)}</b></div>`+p.kids.map(k=>`<div class="sd" style="margin:2px 14px 0 0">◦ ${esc(k.t)}: ${ttFmt(k.ms)}</div>`).join('')).join('');
+   b+=`<details style="margin-top:8px"><summary>${x.open?'📘':'✅'} ${esc(x.title)} — <b>${ttFmt(x.ms)}</b></summary><div class="sd" style="margin-top:4px">${esc(x.sub)}${x.sub?' · ':''}${x.sess} جلسة على ${x.days} يوم</div>${ps}</details>`});
  }else if(stTab==='u'){
   const A=window.Android&&Android.saveUpdate;
   b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');b+=sRow('إيه اللي اتثبّت؟','بيفحص كل تحديث: ✅ موجود في نسختك أو ❌ لسه مش موجود.','<button class="ch" onclick="featShow()">افحص</button>');
@@ -1126,7 +1143,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=143;
+const APP_VER=144;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}

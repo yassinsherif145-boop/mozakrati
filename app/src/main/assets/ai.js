@@ -476,6 +476,7 @@
     for (var i = 0; i < LG.length; i++) if (LG[i][1] === 'ERR') o.push(stamp(LG[i][0]) + ' ' + LG[i][2] + (LG[i][3] > 1 ? ' ×' + LG[i][3] : ''));
     return o.slice(-n).join('\n') || '(مفيش أخطاء مسجلة)';
   }
+  function timesTxt() { try { return window.__taskTimes ? String(window.__taskTimes() || '') : ''; } catch (e) { return ''; } }
   function nativeTxt() { try { return (window.Android && Android.nativeLog) ? String(Android.nativeLog() || '') : ''; } catch (e) { return ''; } }
   function appCtx(q) {
     var o = [];
@@ -484,7 +485,7 @@
     o.push('TODAY: ' + iso(today()) + ' (' + DAYS[today().getDay()] + ')');
     try { o.push('APP_VER: ' + APP_VER); } catch (e) { }
     o.push('SUBJECTS: ' + jsn(g('subjects'), 3000));
-    var lean = (typeof q === 'string') && !/(وقت|سجل|استراح|فات|فاتن|متأخر|سبب|تطبيق|استخدام|خطأ|مشكل|اسبوع|أسبوع|شهر|سنة|سنه|منبه|تنبيه|عداد|إشعار|اشعار|رنين|نمط|حلل|log|error|time|usage|week|month)/i.test(q);
+    var lean = (typeof q === 'string') && !/(وقت|سجل|استراح|فات|فاتن|متأخر|سبب|تطبيق|استخدام|خطأ|مشكل|اسبوع|أسبوع|شهر|سنة|سنه|ساعة|ساعات|دقايق|دقيقة|أخدت|اخدت|مدة|منبه|تنبيه|عداد|إشعار|اشعار|رنين|نمط|حلل|log|error|time|usage|week|month)/i.test(q);
     if (lean) {
       var op = []; try { op = (g('items') || []).filter(function (x) { return !x.done; }); } catch (e) { }
       o.push('ITEMS (open exams/homework only; type hw|exam, due = date, subs = parts): ' + jsn(op, 9000));
@@ -504,6 +505,7 @@
     o.push('ACTIVITY_LAST_30_DAYS:\n' + digest(30, true).slice(0, 25000));
     o.push('ACTIVITY_LAST_365_DAYS_BY_MONTH:\n' + digest(365, false).slice(0, 8000));
     try { if (window.__mzkHabitCtx) o.push('HABITS (his check-ins every N minutes + bad-habit log with feeling / who / before, all counted by the app; answer habit questions ONLY from this, quote the numbers):\n' + window.__mzkHabitCtx()); } catch (e) { }
+    o.push('TASK_TIMES (time spent per task from the timer: total, timer sessions, days, parts; sessions that did not finish the task are counted too):\n' + (timesTxt() || '(none yet)'));
     o.push('NATIVE_EVENTS (written by the Java code on the phone, newest last; ARM = alarms scheduled and when, FIRE = an alarm fired, SVC start alreadyRinging=true = two alarms ringing together, TIMER = exact data the timer notification received, USAGE = app-usage reads):\n' + (nativeTxt() || '(none yet)'));
     o.push('RECENT_ERRORS:\n' + errLines(30));
     o.push('RECENT_LOG_LINES:\n' + logText(60));
