@@ -452,6 +452,28 @@ function taskTimes(){try{const ses=S.sesLog||[],out=[],seen=new Set();
  return out.filter(x=>x.ms>0||x.sess>0).sort((a,b)=>b.ms-a.ms)}catch(e){return[]}}
 function ttText(){const T=taskTimes().slice(0,40);if(!T.length)return'';return T.map(x=>'- «'+x.title+'»'+(x.sub?' ['+x.sub+']':'')+' '+(x.open?'open':'done')+': '+ttFmt(x.ms)+', '+x.sess+' timer sessions on '+x.days+' days'+(x.parts.length?'; parts: '+x.parts.slice(0,8).map(p=>p.t+' '+ttFmt(p.ms)+(p.kids.length?' ('+p.kids.slice(0,6).map(k=>k.t+' '+ttFmt(k.ms)).join(', ')+')':'')).join(' | '):'')).join('\n')}
 window.__taskTimes=ttText;
+var PNC={k:'',v:null};
+function pnTok(s){const st={verifica:1,compito:1,compiti:1,esercizi:1,esercizio:1,esame:1,interrogazione:1,cap:1,capitolo:1,pagina:1,pag:1,unit:1,unita:1,'امتحان':1,'اختبار':1,'واجب':1,'تسليم':1,'درس':1,'دروس':1,'مراجعه':1,'تمارين':1,'تمرين':1};
+ return String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[0-9\u0660-\u0669]+/g,' ').replace(/[^a-z\u0621-\u064Aàèéìòù]+/g,' ').split(' ').map(w=>w.replace(/^ال/,'')).filter(w=>w.length>1&&!st[w])}
+function pnLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[];for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function pnSim(a,b){if(!a.length||!b.length)return 0;const A=a.join(' '),B=b.join(' ');if(A===B)return 1;const sa=new Set(a),sb=new Set(b);let it=0;sa.forEach(x=>{if(sb.has(x))it++});
+ const sm=sa.size<=sb.size?sa:sb,bg=sa.size<=sb.size?sb:sa;let cont=true;sm.forEach(x=>{if(!bg.has(x)||x.length<4)cont=false});
+ const jac=it/(sa.size+sb.size-it),lv=1-pnLev(A,B)/Math.max(A.length,B.length);return Math.max(jac,lv,cont?.9:0)}
+function pnGroups(){try{const key=(S.ts||0)+'|'+(S.items||[]).length+'|'+(S.sesLog||[]).length+'|'+(S.subjects||[]).length;if(PNC.k===key&&PNC.v)return PNC.v;
+ const tt={};taskTimes().forEach(r=>{tt[r.id]=r});const cl=[];
+ (S.items||[]).forEach(it=>{const sj=(it.sid&&sname(it.sid))||'',tk=pnTok(sj||it.title);if(!tk.length)return;let best=null,bs=0;cl.forEach(c=>{const x=pnSim(tk,c.tk);if(x>bs){bs=x;best=c}});
+  if(best&&bs>=.7)best.items.push(it);else cl.push({tk,label:sj||it.title,items:[it]})});
+ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,out=[];
+ cl.forEach(c=>{['exam','hw'].forEach(ty=>{const its=c.items.filter(i=>i.type===ty);if(!its.length)return;
+  const timed=its.map(i=>({i,r:tt[i.id]})).filter(x=>x.r&&x.r.ms>0),ms=timed.map(x=>x.r.ms),mean=avg(ms),sd=Math.sqrt(avg(ms.map(v=>(v-mean)*(v-mean)))),cv=mean?sd/mean:0;
+  const worked=its.map(i=>{const d=new Set((i.subs||[]).filter(s=>s.on).map(s=>s.on));(S.sesLog||[]).forEach(x=>{if(x.task===i.title)d.add(x.d)});return d.size}).filter(v=>v>0);
+  const app=its.map(i=>Math.round((prs(i.due)-prs(i.show))/864e5)).filter(v=>v>0),parts=its.map(i=>(i.subs||[]).length).filter(v=>v>0);
+  const ok=timed.length>=3,status=ok?(cv<=.35?'ثابت':(cv<=.7?'متذبذب':'مش منتظم')):(timed.length===0?'مفيش وقت متسجّل لسه':'محتاج '+(3-timed.length)+' مرات كمان عشان يتأكد');
+  out.push({label:c.label,type:ty,n:its.length,timed:timed.length,done:its.filter(i=>i.done).length,avgMs:mean,cv,avgParts:avg(parts),avgAppear:avg(app),avgWorked:avg(worked),ok,status,ids:its.map(i=>i.id),recent:its.slice(-4).map(i=>i.title)})})});
+ out.sort((a,b)=>b.n-a.n);PNC.k=key;PNC.v=out;return out}catch(e){return[]}}
+function pnIcon(it){try{const g=pnGroups().find(x=>x.ok&&x.ids.indexOf(it.id)>=0);return g?' <span title="ليها نمط: متوسط '+ttFmt(g.avgMs)+'" style="font-size:12px">🔁</span>':''}catch(e){return''}}
+function pnText(){const G=pnGroups();if(!G.length)return'';return G.slice(0,25).map(g=>'- '+(g.type==='exam'?'exams':'homework')+' · '+g.label+': '+g.n+' tasks ('+g.timed+' with recorded time, '+g.done+' done); '+(g.timed?'avg time '+ttFmt(g.avgMs)+', ':'')+(g.avgParts?'avg parts '+g.avgParts.toFixed(1)+', ':'')+(g.avgAppear?'appears '+Math.round(g.avgAppear)+' days before due, ':'')+(g.avgWorked?'worked on '+g.avgWorked.toFixed(1)+' days, ':'')+'status: '+g.status+(g.ok?' (variation '+Math.round(g.cv*100)+'%)':'')+'; recent: '+g.recent.join(' / ')).join('\n')}
+window.__taskPatterns=pnText;
 function delItem(id){trPush(id);const it0=find(id);if(it0){tmStopFor(id,null,null);it0.subs.forEach((s,i)=>{tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);patUnlearn(id);accClean();save();tmSync();draw()}
 function addSub(id,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;if(find(id).subs.length>=subMax(find(id))){toast('وصلت أقصى عدد أجزاء — زوّد في المهام الصغيرة');return}el.dataset.busy=1;find(id).subs.push({t:v,d:false,on:null,ad:ymd(NOW())});OP['t'+kpath(id,find(id).subs.length-1,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250);return}draw();setTimeout(()=>{const e=document.querySelector('[data-i="'+id+'"]');if(e)e.focus()},0)}
 function setSub(id,i,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;el.dataset.busy=1;find(id).subs[i].t=v;OP['t'+kpath(id,i,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250)}else draw()}
@@ -518,12 +540,12 @@ function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.l
 function dyHtml(it){const n=diff(prs(it.due),mid(NOW())),ex=it.type==='exam';
  return n<0?'<span class="dy">فات</span>':n===0?'<span class="dy">النهاردة</span>':(ex&&n===1)?'<span class="dy">آخر يوم</span>':n===1?'<span class="dy">بكرة</span>':`<span class="dy"><b>${n}</b> أيام</span>`}
 function boxHtml(it,key,tag,subs,tot,dn,st){
- return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${nearOn(it)?' near':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${xdChip(it)}${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
+ return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${nearOn(it)?' near':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${pnIcon(it)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${xdChip(it)}${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
 function card(it,far){
  const T=mid(NOW()),n=diff(prs(it.due),T),l=lbl(n),ex=it.type==='exam',st=it.big?' ++':'';
  const a=ex?acc(it):0;
  const tag=(ex?(it.kw||'امتحان (verifica)'):'واجب (compito)')+(it.sid?' · '+esc(sname(it.sid)):'')+(a?` · متراكم ${a}`:'');
- if(far)return `<div class="it"><div class="bd" onclick="editItem('${it.id}')" style="cursor:pointer"><div class="t">${esc(it.title)}${st} <span class="tg">✎ اضغط للتعديل</span></div><div class="tg">${tag}${ex?' · '+dayW(Math.max(1,it.subs.length||diff(prs(it.due),shw(it))))+' مذاكرة':''} · هيظهر يوم ${DN[shw(it).getDay()]} ${fd(ymd(shw(it)))} · الموعد ${fd(it.due)}</div></div><button class="del" onclick="delItem('${it.id}')" aria-label="احذف">×</button></div>`;
+ if(far)return `<div class="it"><div class="bd" onclick="editItem('${it.id}')" style="cursor:pointer"><div class="t">${esc(it.title)}${pnIcon(it)}${st} <span class="tg">✎ اضغط للتعديل</span></div><div class="tg">${tag}${ex?' · '+dayW(Math.max(1,it.subs.length||diff(prs(it.due),shw(it))))+' مذاكرة':''} · هيظهر يوم ${DN[shw(it).getDay()]} ${fd(ymd(shw(it)))} · الموعد ${fd(it.due)}</div></div><button class="del" onclick="delItem('${it.id}')" aria-label="احذف">×</button></div>`;
  let subs='';
  let vis=0,grp='';const fl=()=>{if(grp){subs+='<div class="tgrp"><span class="tg">'+DN[T.getDay()]+'</span>'+grp+'</div>';grp=''}};if(ex){it.subs.forEach((s,i)=>{const pp=planned(it,i),dy=`<span class="tg">${DN[pp.getDay()]}</span>`;if(!s.t){fl();if(n<2||pp<T)return;vis++;subs+=pin(it,i,`جزء ${vis} (${DN[pp.getDay()]})`);return}const late=!s.d&&isLate(it,i,T),ing=pp<=T&&(!s.d||+pp===+T),h=sr(it,s,i,dy+(late?'<span class="tg" style="color:var(--rd)">متراكم</span>':''));subs+=h});fl()}
  else if(it.big)subs=bigSubs(it);
@@ -924,7 +946,7 @@ const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${
 function toneSet(){stDraw()}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['q','⏳ وقت المهام'],['x','🗑 المحذوف'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],['x','🗑 المحذوف'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';b+=sRow('⏰ منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);b+=sRow('لحد الساعة','',`<input type="time" value="${esc(a.rsnE||'07:10')}" onchange="setAl('rsnE',this.value)">`);b+=sRow('كل قد إيه','',`<input type="number" min="5" max="120" value="${a.rsnI||10}" style="width:70px" onchange="setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))"> دقيقة`);
@@ -968,6 +990,11 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   if(!TT.length)b+='<div class="sd">لسه مفيش وقت متسجّل. الوقت بيتسجّل لما تشغّل العدّاد على مهمة.</div>';
   TT.forEach(x=>{const ps=x.parts.map(p=>`<div class="sd" style="margin-top:4px">• ${esc(p.t)}: <b>${ttFmt(p.ms)}</b></div>`+p.kids.map(k=>`<div class="sd" style="margin:2px 14px 0 0">◦ ${esc(k.t)}: ${ttFmt(k.ms)}</div>`).join('')).join('');
    b+=`<details style="margin-top:8px"><summary>${x.open?'📘':'✅'} ${esc(x.title)} — <b>${ttFmt(x.ms)}</b></summary><div class="sd" style="margin-top:4px">${esc(x.sub)}${x.sub?' · ':''}${x.sess} جلسة على ${x.days} يوم</div>${ps}</details>`});
+ }else if(stTab==='p'){
+  const PG=pnGroups();
+  b+='<div class="sd" style="margin-bottom:6px">بيتحسب تلقائي من مهامك ووقت العدّاد. المادة بتتحسب نفسها حتى لو الاسم اتغيّر شوية، والنمط بيتأكد بعد ٣ مرات فيها وقت متسجّل. المهام اللي ليها نمط عليها علامة 🔁.</div>';
+  if(!PG.length)b+='<div class="sd">لسه مفيش مهام كفاية.</div>';
+  PG.forEach(g=>{b+=`<details style="margin-top:8px"><summary>${g.ok?'🔁':'⏳'} ${g.type==='exam'?'امتحان':'واجب'} · ${esc(g.label)} — ${esc(g.status)}</summary><div class="sd" style="margin-top:4px">${g.n} مهمة (${g.done} خلصت) · وقت متسجّل لـ ${g.timed}</div>${g.timed?`<div class="sd">متوسط الوقت: <b>${ttFmt(g.avgMs)}</b>${g.ok?' · تذبذب '+Math.round(g.cv*100)+'%':''}</div>`:''}${g.avgParts?`<div class="sd">متوسط المهام الفرعية: ${g.avgParts.toFixed(1)}</div>`:''}${g.avgAppear?`<div class="sd">بتظهر قبل ميعادها بمتوسط ${Math.round(g.avgAppear)} يوم</div>`:''}${g.avgWorked?`<div class="sd">أيام الشغل عليها: ${g.avgWorked.toFixed(1)} يوم في المتوسط</div>`:''}<div class="sd">آخر مهام: ${g.recent.map(x=>esc(x)).join(' · ')}</div></details>`});
  }else if(stTab==='u'){
   const A=window.Android&&Android.saveUpdate;
   b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');b+=sRow('إيه اللي اتثبّت؟','بيفحص كل تحديث: ✅ موجود في نسختك أو ❌ لسه مش موجود.','<button class="ch" onclick="featShow()">افحص</button>');
@@ -1143,7 +1170,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=144;
+const APP_VER=145;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
