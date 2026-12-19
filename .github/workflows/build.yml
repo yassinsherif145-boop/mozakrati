@@ -1121,6 +1121,105 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "strongest free model picker" && git push)
+      - name: Assistant update - automatic model and report questions (runs once, skipped safely if it differs)
+        continue-on-error: true
+        run: |
+          rm -f /tmp/assistant.applied
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          AIJ = 'app/src/main/assets/ai.js'
+
+          def node_ok(code, name):
+              open('/tmp/%s.js' % name, 'w', encoding='utf8').write(code)
+              return subprocess.run(['node', '--check', '/tmp/%s.js' % name], capture_output=True, text=True).returncode == 0
+
+          a = open(AIJ, encoding='utf8').read()
+          changed = False
+
+          def block(name, fn):
+              """run fn on a copy of the text; keep the result only if every anchor matched and the syntax is fine"""
+              global a, changed
+              old = a
+              try:
+                  fn()
+                  if not node_ok(a, 'ai_' + name):
+                      raise Exception('syntax check failed')
+                  changed = True
+                  print('applied:', name)
+              except Exception as e:
+                  a = old
+                  print('SKIP %s: %s' % (name, e))
+
+          def rep(old, new, n=1):
+              global a
+              if a.count(old) != n:
+                  raise Exception('anchor count %d (need %d): %s' % (a.count(old), n, old[:70]))
+              a = a.replace(old, new)
+
+          HELPERS = "  function selRaw() { try { return localStorage.getItem(MK) || 'auto'; } catch (e) { return 'auto'; } }\n  function realSel() { var s = selRaw(); return s === 'auto' ? 'gemini-2.5-flash' : s; }\n  function freeList() { var l = [], g = getModels(), i, id; for (i = 0; i < g.length; i++) { id = g[i].id; if (freeOk(id) && !/transcribe|tts|image|live|audio|embed|robot|pro/.test(id)) l.push(id); } return l; }\n  function strongModel() { var l = freeList().filter(function (x) { return !/lite/.test(x); }); l.sort(function (a, b) { return modelRank(b) - modelRank(a); }); return l[0] || 'gemini-2.5-flash'; }\n  function fastModel() { var l = freeList().filter(function (x) { return /lite/.test(x); }); l.sort(function (a, b) { return modelRank(b) - modelRank(a); }); return l[0] || 'gemini-2.5-flash-lite'; }\n  function needStrong(q) {\n    q = String(q || '');\n    if (q.length > 280) return true;\n    if (/(كود|أكواد|اكواد|برمج|جافا|java|خطأ|غلط|مشكل|عطل|بايظ|error|bug|crash|سجل|تقرير|نمط|أنماط|انماط|تحليل|حلل|احصائ|إحصائ|متوسط|اسبوع|أسبوع|شهر|سنة|سنوي|منبه|تنبيه|عداد|إشعار|اشعار|رنين|استخدام|بدقة|دقيق|اتأكد|تأكد|قارن)/i.test(q)) return true;\n    if (/(امتحان|واجب|تسليم|اختبار)/.test(q) && /(\\d{1,2}\\s*[\\/\\-]\\s*\\d{1,2}|يوم|بكرة|بكره|الأسبوع|الاسبوع|الجاي)/.test(q)) return true;\n    return /(ضيف|أضف|اضف|عدّل|عدل|امسح|احذف|حضّر|حضر|وزّع|وزع)/.test(q) && /(مهمة|مهام|امتحان|واجب|جدول|مادة|مواد|حصة|حصص)/.test(q);\n  }\n"
+
+          def routing():
+              global a
+              if 'function needStrong(' in a:
+                  print('routing already there'); return
+              m = re.search(r'<button id="gRp"[^\n]*?🛠</button>', a)
+              if not m:
+                  raise Exception('report button not found')
+              a = a.replace(m.group(0), '')
+              rep("    $('gRp').onclick = gReport;\n", "")
+              a = a.replace(", and tell him to press the 🛠 button to copy the report for the developer", "").replace(" and tell him to press the 🛠 button to copy the report for the developer", "")
+              rep("  function gem(parts, cb, o) {", "  var LASTS = false;\n" + HELPERS + "  function gem(parts, cb, o) {")
+              rep("""    var pick = (o && o.model) || localStorage.getItem(MK) || 'gemini-2.5-flash';
+              var models = [pick]; if (pick !== 'gemini-2.5-flash-lite') models.push('gemini-2.5-flash-lite');
+              var tk = (thinkMode() === 'on') || (thinkMode() === 'auto' && !!(o && o.think));""", """    var sel = (o && o.model) || selRaw();
+              var pick = sel === 'auto' ? ((o && o.strong) ? strongModel() : fastModel()) : sel;
+              var models = [pick], fbk = [fastModel(), 'gemini-2.5-flash-lite', 'gemini-2.5-flash'], fi;
+              for (fi = 0; fi < fbk.length; fi++) if (models.indexOf(fbk[fi]) < 0) models.push(fbk[fi]);
+              var tk = (thinkMode() === 'on') || (thinkMode() === 'auto' && !!(o && (o.think || (o.strong && !o.nothink))));""")
+              rep("var cur0 = localStorage.getItem(MK) || 'gemini-2.5-flash'; d = d.filter(", "var cur0 = realSel(); d = d.filter(")
+              rep("var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', f = false, i;", "var cur = realSel(), f = false, i;")
+              rep("var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', l = getModels(), h = '', i;", "var cur = selRaw(), l = getModels(), h = '<option value=\"auto\"' + (cur === 'auto' ? ' selected' : '') + '>⚡ تلقائي</option>', i;")
+              rep("try { localStorage.setItem(MK, v); } catch (e) { } lg('ai', 'model ' + v); setSt('');", "try { localStorage.setItem(MK, v); } catch (e) { } lg('ai', 'model ' + v); setSt(v === 'auto' ? 'تلقائي: الأقوى للكود والسجل والدقة، والخفيف السريع لباقي الكلام.' : '');")
+              rep("var cur = CUR, pick = localStorage.getItem(MK) || 'gemini-2.5-flash';", "var cur = CUR, strongQ = needStrong(tx) || (LASTS && String(tx).length < 60), pick = selRaw() === 'auto' ? (strongQ ? strongModel() : fastModel()) : selRaw(); LASTS = strongQ;")
+              rep("}, { sys: chatSys(tx) + ACTS, json: false, contents: con });", "}, { sys: chatSys(tx) + ACTS, json: false, contents: con, strong: strongQ });")
+              rep("|سنة|سنه|", "|سنة|سنه|منبه|تنبيه|عداد|إشعار|اشعار|رنين|نمط|حلل|")
+              rep("}, { sys: sumSys(dg), json: false });", "}, { sys: sumSys(dg), json: false, strong: true });")
+              rep("{ json: false, sys: chatSys() + histTxt(), contents:", "{ json: false, strong: true, sys: chatSys() + histTxt(), contents:")
+              rep("{ json: false, sys: chatSys('ملخص الأسبوع'),", "{ json: false, strong: true, sys: chatSys('ملخص الأسبوع'),")
+              rep("{ json: false, temp: 0, sys: 'You are a speech-to-text", "{ json: false, temp: 0, strong: true, nothink: true, sys: 'You are a speech-to-text")
+              rep("gAct(); openPreview(js);\n    });", "gAct(); openPreview(js);\n    }, { strong: true, nothink: true });")
+              rep("{ sys: sys, think: true, timeout: 240000,", "{ sys: sys, think: true, strong: true, timeout: 240000,")
+              a = a.replace("تلقائي (فحص الكود بس)", "تلقائي (الكود والسجل والدقة)")
+
+          block('routing', routing)
+
+          def reports():
+              global a
+              if 'REPORT REQUESTS' in a:
+                  print('report rules already there'); return
+              rep("      'WRITING: correct, simple Egyptian Arabic", """      '5. REPORT REQUESTS (weekly, monthly, yearly, "how did I do", a summary of a period: any wording with that meaning, you decide by meaning and not by a keyword): do NOT write the report. Reply with a SHORT numbered list of 4 to 6 questions about what he can learn for that period, each one answerable from data you really have (done and not-done tasks and the percentage, time per task from TASK_TIMES, the patterns from TASK_PATTERNS - always include one question about them, accumulated reasons, sessions and breaks, app usage and the daily goal, alarms and timers), then ask which ones he wants. Never more than that, and do not ask about things you can already see. He picks, then you answer only those parts, with numbers taken from the data.\\n' +
+                '6. SPECIFIC QUESTIONS: when he asks about one thing, answer it directly from the data without needing the word report. If the data for it does not exist, say plainly "مفيش سجل لـ ... لحد دلوقتي" and say exactly which log would have to be added so he can add it; never guess. If a pattern status says there is not enough data, say that and how many more times are needed.\\n' +
+                'WRITING: correct, simple Egyptian Arabic""")
+
+          block('reports', reports)
+
+          if changed:
+              open(AIJ, 'w', encoding='utf8').write(a)
+              open('/tmp/assistant.applied', 'w').write('1')
+
+          EOF
+          if [ -f /tmp/assistant.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/ai.js
+            git diff --cached --quiet || git commit -m "assistant: automatic model, report questions"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
       - name: Add deleted-items tab (runs once, skipped safely if the page differs)
         continue-on-error: true
         run: |
@@ -1389,6 +1488,83 @@ jobs:
             git config user.email github-actions@github.com
             git add app/src/main/assets/index.html app/src/main/assets/ai.js
             git diff --cached --quiet || git commit -m "task patterns"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
+      - name: Clean up the weekly log (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          rm -f /tmp/weekly.applied
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          IDX = 'app/src/main/assets/index.html'
+          s = open(IDX, encoding='utf8').read()
+          if 'function wkZq(' in s:
+              print('weekly log cleanup already in the page')
+              sys.exit(0)
+          try:
+              def rep(old, new, n=1):
+                  global s
+                  if s.count(old) != n:
+                      raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:70]))
+                  s = s.replace(old, new)
+              if s.count("stTab==='k'") != 0:
+                  raise Exception('settings tab key k already used')
+              m = re.search(r'const APP_VER=(\d+);', s)
+              if not m:
+                  raise Exception('APP_VER not found')
+              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+
+              # 1) the "راكمت كم مرة" block becomes a reusable function
+              a = s.index("const nid=new Set(sw.never.map(o=>o.id))")
+              e = s.index("'tb o');", a) + len("'tb o');")
+              zq = s[a:e]
+              if 'const t2=' not in zq:
+                  raise Exception('t2 block not found')
+              rep("function wkDetail(k,sw){", "function wkZq(k,sw){const wend=ymd(addD(prs(k),6)),prt=S.pp.filter(p=>p.d>=k&&p.d<=wend);\n" + zq + "\n return t2}\nfunction wkDetail(k,sw){")
+
+              # 2) weekly log: only what was NOT done
+              rep(",dp+(nl||", ",(nl||")
+              rep("${t1}${t2}${sesWk(k,wend)}", "${t1}")
+              rep("${safeS(()=>wkAdd(k,wend))}${box('g'", "${box('g'")
+
+              # 3) percentage = done tasks / (done + not done), deleted tasks do not count
+              rep("const pct=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length*10):null;",
+                  "const wE_=ymd(addD(prs(k),6)),dn_=(S.items||[]).filter(i=>i.done&&i.done>=k&&i.done<=wE_).length,un_=(S.miss||[]).filter(r=>r.due>=k&&r.due<=wE_).length,pct=(dn_+un_)?Math.round(dn_/(dn_+un_)*100):null;")
+
+              # 4) settings: new tab for "راكمت كم مرة"
+              rep("['u','🔄 التحديثات'],", "['u','🔄 التحديثات'],['k','🧱 راكمت كم مرة'],")
+              rep(" }else if(stTab==='u'){", """ }else if(stTab==='k'){
+            b+='<div class="sd" style="margin-bottom:8px;font-size:15px">📝 ابقى بص عليه لما تحب تبقى أدق في شغلك بعد كده.</div>';
+            try{weeksAll().ks.slice(-6).reverse().forEach(k=>{b+=`<div class="sd" dir="ltr" style="margin-top:10px;text-align:right"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div><div class="tbw" style="min-width:0">${wkZq(k,weekData(k))}</div>`})}catch(e){b+='<div class="sd">خطأ في العرض</div>'}
+           }else if(stTab==='u'){""")
+
+              # 5) settings: apps tab also shows "ليه دخلت التطبيقات"
+              w = s.index("}else if(stTab==='w'){")
+              nx = s.index("}else if(stTab==='", w + 20)
+              s = s[:nx] + ";try{weeksAll().ks.slice(-4).reverse().forEach(k=>{const x=appsInline(k);if(x)b+=`<div class=\"sd\" dir=\"ltr\" style=\"margin-top:10px;text-align:right\"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div>`+x})}catch(e){}\n " + s[nx:]
+
+              scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+              open('/tmp/page_wk.js', 'w', encoding='utf8').write('\n'.join(scripts))
+              r = subprocess.run(['node', '--check', '/tmp/page_wk.js'], capture_output=True, text=True)
+              if r.returncode != 0:
+                  raise Exception('syntax check failed: ' + r.stderr[:200])
+              open(IDX, 'w', encoding='utf8').write(s)
+              open('/tmp/weekly.applied', 'w').write('1')
+              print('weekly log cleanup done')
+          except Exception as ex:
+              print('SKIP weekly log cleanup:', ex)
+
+          EOF
+          if [ -f /tmp/weekly.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html
+            git diff --cached --quiet || git commit -m "weekly log cleanup"
             for i in 1 2 3; do
               if git push; then break; fi
               echo "push failed (attempt $i), retrying in 10s"
