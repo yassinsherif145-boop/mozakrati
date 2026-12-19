@@ -616,7 +616,7 @@ function clp(k){const st=[S.start].concat(Object.keys(S.log)).sort()[0];return y
 function weekData(k){
  const days=FD.map((n,i)=>{const d=ymd(addD(prs(k),i));return{n,dt:d,e:S.log[d]||null}});
  const sc=days.filter(x=>x.e).map(x=>x.e.sc);
- const pct=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length*10):null;
+ const wE_=ymd(addD(prs(k),6)),dn_=(S.items||[]).filter(i=>i.done&&i.done>=k&&i.done<=wE_).length,un_=(S.miss||[]).filter(r=>r.due>=k&&r.due<=wE_).length,pct=(dn_+un_)?Math.round(dn_/(dn_+un_)*100):null;
  const acm={};
  days.forEach(x=>{if(!x.e)return;x.e.ac.forEach(t=>{if(!acm[t])acm[t]={t,n:x.n,dt:x.dt}})});
  (S.accu||[]).forEach(a=>{if(a.d>=k&&a.d<=ymd(addD(prs(k),6))&&!Object.keys(acm).some(q=>q===a.t||q.startsWith(a.t+' — ')))acm[a.t]={t:a.t,n:DN[prs(a.d).getDay()],dt:a.d}});
@@ -686,6 +686,10 @@ function daysPage(k,sw){
   return `<div class="dbox" role="button" tabindex="0" onclick="showDay('${x.dt}')" onkeydown="if(event.key==='Enter')showDay('${x.dt}')"><div class="dh"><b>${x.n}</b><small>${fd(x.dt)}</small></div>${e?`<span class="sc10 dsc" dir="ltr">${e.sc}/10</span>`:''}<div>${it?it.done.map(t=>`<div class="dn2">✓ ${esc(t)}</div>`).join('')+it.und.map(t=>`<div>○ ${esc(t)}</div>`).join(''):'<span class="tg">'+(x.dt<=ymd(NOW())?'ما فتحتش التطبيق':'—')+'</span>'}</div></div>`}).join('');
  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>أسبوع ${wn(k)} · ${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))} ${sw.pct==null?'':`<span class="sc10" dir="ltr">${sw.pct}%</span>`}</b><button class="ch" onclick="dV=null;draw()">رجوع ←</button></div><div class="dgrid">${boxes}</div><h3 style="margin:14px 0 4px">📈 رصيد الأسبوع</h3>${net(np)}<div class="row"><button class="ch ${S.acc!==false?'on':''}" onclick="S.acc=S.acc===false;save();draw()">🧱 راكمت في الرسم: ${S.acc!==false?'مضاف':'مشال'}</button></div>`;
 }
+function wkZq(k,sw){const wend=ymd(addD(prs(k),6)),prt=S.pp.filter(p=>p.d>=k&&p.d<=wend);
+const nid=new Set(sw.never.map(o=>o.id)),nta=new Set(sw.acl.map(o=>baseT(o.t))),nnt=new Set(sw.never.map(o=>baseT(o.t))),orph=prt.filter(p=>!nid.has(p.id)&&!nta.has(baseT(p.t))&&!nnt.has(baseT(p.t)));
+ const t2=dt('zq'+k,`🧱 راكمت كم مرة <b class="cnt">${sw.acl.length}</b>`,(sw.acl.length||orph.length?sw.acl.map(o=>rrow(k,'a',o.t,esc(o.t),o.n+' · '+fd(o.dt),prt.filter(p=>baseT(p.t)===baseT(o.t)),'',o.n)).join('')+orph.map(p=>rrow(k,'a',p.t,esc(p.t),fd(p.d),[p],'',DN[prs(p.d).getDay()])).join(''):'<div class="tg">لا يوجد</div>'),'tb o');
+ return t2}
 function wkDetail(k,sw){
  if(dV===k)return daysPage(k,sw);
  const pc=sw.pct,col=pc==null?'#94a3b8':scCol(pc/10),nt=S.notes[k]||{},wend=ymd(addD(prs(k),6)),cs=commitStats(k,wend,activeSet());
@@ -696,15 +700,15 @@ function wkDetail(k,sw){
  const nl=sw.never.map(o=>({dt:o.dt,r:rrow(k,'n',o.id,esc(o.t),TL(o.ty)+' · '+o.n+' · '+fd(o.dt)+spanTxt(o.id),prt.filter(p=>p.id===o.id||baseT(p.t)===baseT(o.t)),`${find(o.id)?`<button class="ch" style="margin-top:6px" onclick="restoreMiss('${o.id}')">استرجاع</button> `:''}<button class="ch" style="margin-top:6px;color:var(--rd)" onclick="missDel('${o.id}')">مسح</button>`,o.n)})).concat(sw.nsubs.map(o=>({dt:o.dt,r:rrow(k,'s',o.p+'←'+o.t,esc(o.p)+' ← '+esc(o.t),'جزء · '+TL(o.ty)+' · '+o.n+' · '+fd(o.dt),[],`<button class="ch" style="margin-top:6px;color:var(--rd)" onclick="missPartDel('${o.id}',${o.j})">مسح</button>`,o.n)}))).sort((p,q)=>p.dt<q.dt?-1:1).map(x=>x.r).join('');
  const dr=S.items.filter(i=>i.done&&i.done>=k&&i.done<=wend).sort((a,b)=>a.done<b.done?-1:1);
  const dp=`<details class="sb2" data-k="dn${k}" ${OP['dn'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>الحاجات اللي عملتها <small class="tg">${dr.length}</small></summary>${dr.length?dr.map(i=>{const tl=(S.tlog||[]).find(x=>x.id===i.id),np=i.subs.filter(s=>s.t).length,nd=i.subs.filter(s=>s.t&&s.d).length;return li(esc(i.title)+(i.sid&&sname(i.sid)?' ('+esc(sname(i.sid))+')':''),TL(i.type)+' · '+DN[prs(i.done).getDay()]+' · '+fd(i.done)+(np?' · الأجزاء '+nd+'/'+np:'')+(tl?' · متوقع '+(tl.est?hm(tl.est):'—'):''),(tl?tlBars(tl)+`<button class="ch" style="margin-top:4px;color:var(--rd)" onclick="delTl('${i.id}')">امسح الوقت</button>`:'')+`<button class="ch" style="margin-top:4px" onclick="redoDone('${i.id}')">إعادة</button>`)}).join(''):'<div class="tg">لا يوجد</div>'}</details>`;
- const t1=dt('nv'+k,`❌ ما اتعملش <b class="cnt">${sw.never.length}</b>`,dp+(nl||'<div class="tg">لا يوجد</div>'),'tb r');
+ const t1=dt('nv'+k,`❌ ما اتعملش <b class="cnt">${sw.never.length}</b>`,(nl||'<div class="tg">لا يوجد</div>'),'tb r');
  const nid=new Set(sw.never.map(o=>o.id)),nta=new Set(sw.acl.map(o=>baseT(o.t))),nnt=new Set(sw.never.map(o=>baseT(o.t))),orph=prt.filter(p=>!nid.has(p.id)&&!nta.has(baseT(p.t))&&!nnt.has(baseT(p.t)));
  const t2=dt('zq'+k,`🧱 راكمت كم مرة <b class="cnt">${sw.acl.length}</b>`,(sw.acl.length||orph.length?sw.acl.map(o=>rrow(k,'a',o.t,esc(o.t),o.n+' · '+fd(o.dt),prt.filter(p=>baseT(p.t)===baseT(o.t)),'',o.n)).join('')+orph.map(p=>rrow(k,'a',p.t,esc(p.t),fd(p.d),[p],'',DN[prs(p.d).getDay()])).join(''):'<div class="tg">لا يوجد</div>'),'tb o');
  const pk0=ymd(addD(prs(k),-7)),pn0=((S.notes[pk0]||{}).l||'').trim(),plb=pn0?`<details class="pl" data-k="pl${k}" ${OP['pl'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>دروس الأسبوع السابق</summary><div class="lst">${esc(pn0)}</div></details>`:'';
  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b dir="ltr" style="font-size:14px">${fd(clp(k))} – ${fd(wend)}</b><button class="ch" onclick="dV='${k}';draw()">الأيام</button></div>
  <div class="wcm">✅ ملتزم ${cs.c} يوم · <span style="color:#f87171">■</span> غايب ${cs.a} يوم</div>
  <div class="wc" style="border-color:${col};text-align:center;margin:10px 0">${ring(pc,col,150)}</div>
- <div class="tbw" style="min-width:0">${t1}${t2}${sesWk(k,wend)}</div>
- ${safeS(()=>wkAdd(k,wend))}${box('g','✨ The Good','#22c55e')}${box('b','⚠️ The Bad','#ef4444')}${box('l','💡 Lessons','#8b5cf6')}${plb}`;
+ <div class="tbw" style="min-width:0">${t1}</div>
+ ${box('g','✨ The Good','#22c55e')}${box('b','⚠️ The Bad','#ef4444')}${box('l','💡 Lessons','#8b5cf6')}${plb}`;
 }
 let WKD=false;
 function wkRender(){
@@ -946,7 +950,7 @@ const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${
 function toneSet(){stDraw()}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],['x','🗑 المحذوف'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['k','🧱 راكمت كم مرة'],['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],['x','🗑 المحذوف'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';b+=sRow('⏰ منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);b+=sRow('لحد الساعة','',`<input type="time" value="${esc(a.rsnE||'07:10')}" onchange="setAl('rsnE',this.value)">`);b+=sRow('كل قد إيه','',`<input type="number" min="5" max="120" value="${a.rsnI||10}" style="width:70px" onchange="setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))"> دقيقة`);
@@ -974,7 +978,8 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+=sRow('الإشعارات تختفي والمهام تتأجل الساعة','بعد الساعة دي أي جزء ما اتعملش بيتحسب متأخر.',selH('cut',[[19,'7 م'],[20,'8 م'],[21,'9 م'],[22,'10 م']],a.cut));
   if(window.Android&&Android.pickTone){let tn='';try{tn=Android.toneName()}catch(e){}b+=sRow('نغمة المنبه','الصوت بيتعلى لأقصى درجة لوحده حتى لو نزّلته أو كان مقفول.',`<button class="ch" onclick="Android.pickTone()">${esc(tn||'الافتراضية')} ✎</button>`)}
   b+='<div class="row" style="margin-top:10px"><button class="ch" onclick="setClose();showAlarm(true)">معاينة المنبه</button><button class="ch" onclick="setClose();showWarn()">معاينة تحذير الامتحانات</button></div>';
- }else if(stTab==='y'){b+=dySettings(a)}else if(stTab==='j'){b+=sesSettings()}else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a)}else if(stTab==='s'){
+ }else if(stTab==='y'){b+=dySettings(a)}else if(stTab==='j'){b+=sesSettings()}else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a);try{weeksAll().ks.slice(-4).reverse().forEach(k=>{const x=appsInline(k);if(x)b+=`<div class="sd" dir="ltr" style="margin-top:10px;text-align:right"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div>`+x})}catch(e){}
+ }else if(stTab==='s'){
   b+=`<h4 style="margin:14px 0 0">كلمات خاصة (زي presentazione)</h4><div class="sd">لو بدأت اسم الامتحان بالكلمة دي بتظهرلك كاختيار في verifica، تقدر تقفلها أو تغيّرها أو تضيف كلمات.</div>`;
   (S.kw||[]).forEach((k,i)=>{b+=`<div class="sr"><div class="srt"><input type="text" value="${esc(k.w)}" style="flex:1;min-width:0;direction:ltr" onchange="kwSet(${i},'w',this.value)"><input type="checkbox" ${k.on?'checked':''} onchange="kwSet(${i},'on',this.checked)"><button class="del" onclick="kwDel(${i})" aria-label="احذف">×</button></div></div>`});
   b+=`<div class="row" style="margin-top:8px"><input type="text" id="kwNew" placeholder="كلمة جديدة" style="flex:1;min-width:0;direction:ltr"><button class="ch" onclick="kwAdd()">＋ إضافة</button></div>`;
@@ -995,6 +1000,9 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+='<div class="sd" style="margin-bottom:6px">بيتحسب تلقائي من مهامك ووقت العدّاد. المادة بتتحسب نفسها حتى لو الاسم اتغيّر شوية، والنمط بيتأكد بعد ٣ مرات فيها وقت متسجّل. المهام اللي ليها نمط عليها علامة 🔁.</div>';
   if(!PG.length)b+='<div class="sd">لسه مفيش مهام كفاية.</div>';
   PG.forEach(g=>{b+=`<details style="margin-top:8px"><summary>${g.ok?'🔁':'⏳'} ${g.type==='exam'?'امتحان':'واجب'} · ${esc(g.label)} — ${esc(g.status)}</summary><div class="sd" style="margin-top:4px">${g.n} مهمة (${g.done} خلصت) · وقت متسجّل لـ ${g.timed}</div>${g.timed?`<div class="sd">متوسط الوقت: <b>${ttFmt(g.avgMs)}</b>${g.ok?' · تذبذب '+Math.round(g.cv*100)+'%':''}</div>`:''}${g.avgParts?`<div class="sd">متوسط المهام الفرعية: ${g.avgParts.toFixed(1)}</div>`:''}${g.avgAppear?`<div class="sd">بتظهر قبل ميعادها بمتوسط ${Math.round(g.avgAppear)} يوم</div>`:''}${g.avgWorked?`<div class="sd">أيام الشغل عليها: ${g.avgWorked.toFixed(1)} يوم في المتوسط</div>`:''}<div class="sd">آخر مهام: ${g.recent.map(x=>esc(x)).join(' · ')}</div></details>`});
+ }else if(stTab==='k'){
+  b+='<div class="sd" style="margin-bottom:8px;font-size:15px">📝 ابقى بص عليه لما تحب تبقى أدق في شغلك بعد كده.</div>';
+  try{weeksAll().ks.slice(-6).reverse().forEach(k=>{b+=`<div class="sd" dir="ltr" style="margin-top:10px;text-align:right"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div><div class="tbw" style="min-width:0">${wkZq(k,weekData(k))}</div>`})}catch(e){b+='<div class="sd">خطأ في العرض</div>'}
  }else if(stTab==='u'){
   const A=window.Android&&Android.saveUpdate;
   b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');b+=sRow('إيه اللي اتثبّت؟','بيفحص كل تحديث: ✅ موجود في نسختك أو ❌ لسه مش موجود.','<button class="ch" onclick="featShow()">افحص</button>');
@@ -1170,7 +1178,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=145;
+const APP_VER=146;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
