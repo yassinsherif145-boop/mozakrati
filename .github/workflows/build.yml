@@ -1572,6 +1572,100 @@ jobs:
               git pull --rebase -q || true
             done
           fi
+      - name: Add app usage goal tab (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          rm -f /tmp/goaljs.applied
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          IDX = 'app/src/main/assets/index.html'
+          AIJ = 'app/src/main/assets/ai.js'
+
+          def node_ok(code, name):
+              open('/tmp/%s.js' % name, 'w', encoding='utf8').write(code)
+              return subprocess.run(['node', '--check', '/tmp/%s.js' % name], capture_output=True, text=True).returncode == 0
+
+          page_done = False
+          s = open(IDX, encoding='utf8').read()
+          if 'function wGoalSet(' in s:
+              print('goal tab already in the page')
+              page_done = True
+          else:
+              try:
+                  def rep(old, new, n=1):
+                      global s
+                      if s.count(old) != n:
+                          raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:70]))
+                      s = s.replace(old, new)
+                  if s.count("stTab==='g'") != 0:
+                      raise Exception('settings tab key g already used')
+                  m = re.search(r'const APP_VER=(\d+);', s)
+                  if not m:
+                      raise Exception('APP_VER not found')
+                  rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+                  rep("a:w.on===false?[]:(w.apps||[]),w:w.wait||30,", "a:w.on===false?[]:(w.apps||[]),g:w.goal||0,w:w.wait||30,")
+                  rep("['w','📱 التطبيقات'],", "['w','📱 التطبيقات'],['g','🎯 هدف التطبيقات'],")
+                  rep("function delItem(id){", r"""function agFmt(ms){const m=Math.round((ms||0)/60000);return (m>=60?Math.floor(m/60)+' س ':'')+(m%60)+' د'}
+          function wGoalSet(v){const w=S.watch=S.watch||{apps:[],wait:30,on:true};v=Math.max(0,Math.min(1440,Math.round(+v||0)));w.goal=v;w.gh=w.gh||[];const T=ymd(mid(NOW())),l=w.gh[w.gh.length-1];if(!l||l.g!==v){if(l&&l.d===T)l.g=v;else w.gh.push({d:T,g:v})}save();wtSync();stDraw()}
+          function wGoalFor(dy){const gh=(S.watch&&S.watch.gh)||[];let g=0;gh.forEach(x=>{if(x.d<=dy)g=x.g});return g}
+          function agDay(dy){const d=usageData()||{},o=(d.u||{})[dy]||{};let t=0;Object.keys(o).forEach(p=>{t+=o[p]});const g=wGoalFor(dy)*60000;return{d:dy,ms:t,g,ok:g>0?t<=g:null,over:g>0&&t>g?t-g:0}}
+          function agWeeks(n){const T=mid(NOW()),out=[],ws=wkStart(T);for(let i=0;i<n;i++){const a=addD(ws,-7*i),days=[];for(let j=0;j<7;j++){const x=addD(a,j);if(x>T)break;days.push(agDay(ymd(x)))}const c=days.filter(x=>x.g>0);out.push({k:ymd(a),days,ok:c.filter(x=>x.ok).length,bad:c.filter(x=>!x.ok).length,ms:days.reduce((t,x)=>t+x.ms,0)})}return out}
+          function agText(){const w=S.watch||{};if(!(w.gh&&w.gh.length))return'';return 'current goal: '+(w.goal||0)+' min/day (0 = no goal)\nweeks (newest first):\n'+agWeeks(6).map(x=>'- week '+x.k+': '+x.ok+' days within the goal, '+x.bad+' days over, tracked total '+agFmt(x.ms)+'; '+x.days.filter(d=>d.g>0).map(d=>d.d.slice(5)+' '+(d.ok?'ok':'over by '+agFmt(d.over))+' (total '+agFmt(d.ms)+')').join(', ')).join('\n')}
+          window.__appGoal=agText;
+          function delItem(id){""")
+                  rep(" }else if(stTab==='u'){", r""" }else if(stTab==='g'){
+            const gw=S.watch||{},gg=gw.goal||0,opts=[[0,'من غير هدف'],[30,'٣٠ دقيقة'],[45,'٤٥ دقيقة'],[60,'ساعة'],[90,'ساعة ونص'],[120,'ساعتين'],[180,'٣ ساعات'],[240,'٤ ساعات']];
+            b+=sRow('هدف الاستخدام اليومي','على التطبيقات اللي بتتتبع. بيفضل زي ما هو لحد ما تغيّره. لو عدّيته وإنت بتحدد وقت في تطبيق بيحذّرك كل مرة، وتقدر تكمّل.',`<select class="ch" onchange="wGoalSet(+this.value)">${opts.map(x=>`<option value="${x[0]}" ${x[0]===gg?'selected':''}>${x[1]}</option>`).join('')}${opts.some(x=>x[0]===gg)?'':`<option value="${gg}" selected>${gg} دقيقة</option>`}</select>`);
+            b+=sRow('مدة تانية (بالدقايق)','',`<input type="number" min="0" max="1440" id="gCus" style="width:80px"> <button class="ch" onclick="wGoalSet(+document.getElementById('gCus').value)">حفظ</button>`);
+            if(!(gw.gh&&gw.gh.length))b+='<div class="sd" style="margin-top:8px">حدّد هدف الأول وبعدها السجل بيبدأ يتحسب.</div>';
+            else{const AW=agWeeks(8),tt=AW.reduce((a,x)=>({ok:a.ok+x.ok,bad:a.bad+x.bad}),{ok:0,bad:0});
+             b+=`<details style="margin-top:10px"><summary>📊 سجل الالتزام بالهدف</summary><div class="sd" style="margin-top:6px">مجمل آخر ٨ أسابيع: ✅ ${tt.ok} يوم ملتزم · ❌ ${tt.bad} يوم عدّيت فيه الهدف</div>`+AW.map(x=>`<details style="margin-top:8px"><summary>أسبوع ${ltr(fd(x.k))} — ✅ ${x.ok} · ❌ ${x.bad}</summary>${x.days.map(d=>`<div class="sd" style="margin:4px 0;padding:6px 8px;border-radius:8px;background:${d.g?(d.ok?'rgba(34,197,94,.16)':'rgba(239,68,68,.16)'):'transparent'}">${DN[prs(d.d).getDay()]} ${ltr(fd(d.d))} — ${d.g?(d.ok?'✅ ملتزم · قعدت '+agFmt(d.ms)+' من '+agFmt(d.g):'❌ عدّيت الهدف بـ '+agFmt(d.over)+' · قعدت '+agFmt(d.ms)+' (الهدف '+agFmt(d.g)+')'):'قعدت '+agFmt(d.ms)+' (من غير هدف)'}</div>`).join('')}</details>`).join('')+'</details>'}
+           }else if(stTab==='u'){""")
+                  scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+                  if not node_ok('\n'.join(scripts), 'page_goal'):
+                      raise Exception('syntax check failed')
+                  open(IDX, 'w', encoding='utf8').write(s)
+                  page_done = True
+                  open('/tmp/goaljs.applied', 'w').write('1')
+                  print('goal tab added')
+              except Exception as e:
+                  print('SKIP goal tab:', e)
+
+          if page_done:
+              a = open(AIJ, encoding='utf8').read()
+              if 'function goalTxt(' in a:
+                  print('assistant already knows the goal')
+              else:
+                  try:
+                      def repa(old, new):
+                          global a
+                          if a.count(old) != 1:
+                              raise Exception('anchor not found once: ' + old[:60])
+                          a = a.replace(old, new)
+                      repa("  function nativeTxt() {", "  function goalTxt() { try { return window.__appGoal ? String(window.__appGoal() || '') : ''; } catch (e) { return ''; } }\n  function nativeTxt() {")
+                      repa("    o.push('NATIVE_EVENTS (", "    o.push('APP_GOAL (his daily limit on tracked apps and how many days he kept it; when he is not asking about it you may suggest looking at the goal log, only when it is relevant):\\n' + (goalTxt() || '(no goal set)'));\n    o.push('NATIVE_EVENTS (")
+                      repa("|سنة|سنه|", "|سنة|سنه|هدف|التزم|التزمت|")
+                      if not node_ok(a, 'ai_goal'):
+                          raise Exception('ai.js syntax check failed')
+                      open(AIJ, 'w', encoding='utf8').write(a)
+                      open('/tmp/goaljs.applied', 'w').write('1')
+                      print('assistant knows the goal')
+                  except Exception as e:
+                      print('SKIP assistant part:', e)
+
+          EOF
+          if [ -f /tmp/goaljs.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html app/src/main/assets/ai.js
+            git diff --cached --quiet || git commit -m "app usage goal tab"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
       - name: Add device event log (runs once, reverted automatically if it does not compile)
         run: |
           if [ -f app/src/main/java/com/mzk/app/EvLog.java ]; then echo "event log already in repo"; exit 0; fi
@@ -1752,6 +1846,84 @@ jobs:
 
           EOF
           touch /tmp/evlog.applied
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/java
+          git commit -q -m "device event log"
+      - name: Add usage goal warning in Java (runs once, reverted automatically if it does not compile)
+        run: |
+          rm -f /tmp/goal.applied
+          python3 - <<'EOF'
+          import os, sys
+          J = 'app/src/main/java/com/mzk/app/'
+          files = {}
+          def get(fn):
+              if fn not in files:
+                  files[fn] = open(J + fn, encoding='utf8').read()
+              return files[fn]
+
+          def rep(fn, old, new):
+              s = get(fn)
+              if s.count(old) != 1:
+                  raise Exception('%s: anchor count %d: %s' % (fn, s.count(old), old[:60].strip()))
+              files[fn] = s.replace(old, new)
+
+          try:
+              if 'todayUsedMs' in get('AppWatch.java'):
+                  print('goal warning already in the Java code')
+                  sys.exit(0)
+              rep('AppWatch.java', '    static String dayKey(long t) {', '''    static long todayUsedMs(Context c) {
+                  long sum = 0L;
+                  try {
+                      UsageCalc.refresh(c);
+                      JSONObject u = new JSONObject(c.getSharedPreferences("watch", Context.MODE_PRIVATE).getString("usage", "{}"));
+                      JSONObject o = u.optJSONObject(dayKey(System.currentTimeMillis()));
+                      if (o != null) {
+                          java.util.Iterator<String> it = o.keys();
+                          while (it.hasNext()) sum += o.optLong(it.next());
+                      }
+                  } catch (Exception e) {
+                  }
+                  return sum;
+              }
+
+              static String dayKey(long t) {''')
+              rep('Bridge.java', 's.edit().putString("tracked", sb.toString())', 's.edit().putInt("goal_min", o.optInt("g", 0)).putString("tracked", sb.toString())')
+              rep('OverlayUi.java', '''                    if (dur <= 0) {
+                                  Toast.makeText(ctx, "اكتب المدة بالدقايق", Toast.LENGTH_SHORT).show();
+                                  return;
+                              }
+          ''', '''                    if (dur <= 0) {
+                                  Toast.makeText(ctx, "اكتب المدة بالدقايق", Toast.LENGTH_SHORT).show();
+                                  return;
+                              }
+                              try {
+                                  int goalMin = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE).getInt("goal_min", 0);
+                                  if (goalMin > 0 && !"w".equals(ok.getTag()) && !"__test".equals(pkg)) {
+                                      long usedMin = AppWatch.todayUsedMs(ctx) / 60000L;
+                                      if (usedMin + dur > goalMin) {
+                                          ok.setTag("w");
+                                          Toast.makeText(ctx, "هتعدّي هدفك اليومي (" + goalMin + " د): استخدمت " + usedMin + " د وهتزوّد " + dur + " د", Toast.LENGTH_LONG).show();
+                                          ok.setText("أكمّل رغم كده");
+                                          return;
+                                      }
+                                  }
+                              } catch (Exception eg) {
+                              }
+          ''')
+              for fn, s in files.items():
+                  if s.count('{') != s.count('}'):
+                      raise Exception('%s: braces not balanced after the change' % fn)
+              for fn, s in files.items():
+                  open(J + fn, 'w', encoding='utf8').write(s)
+              open('/tmp/goal.applied', 'w').write('1')
+              print('goal warning added to the Java code')
+          except SystemExit:
+              raise
+          except Exception as e:
+              print('SKIP goal warning (Java):', e)
+
+          EOF
       - name: Check pages (syntax + browser run)
         continue-on-error: true
         run: |
@@ -1779,34 +1951,39 @@ jobs:
             done
             [ "$ok" = 1 ]
           }
-          if ! try_build; then
-            if [ -f /tmp/evlog.applied ]; then
-              echo "EVLOG-REVERT: build failed with the event log patch, reverting it and building again"
-              git checkout -- app/src/main/java
-              rm -f app/src/main/java/com/mzk/app/EvLog.java
-              rm -f /tmp/evlog.applied
-              touch /tmp/evlog.reverted
-              try_build
-            else
-              exit 1
-            fi
+          built=0
+          if try_build; then built=1; fi
+          if [ "$built" != 1 ] && [ -f /tmp/goal.applied ]; then
+            echo "GOAL-REVERT: build failed with the usage goal warning, reverting it and building again"
+            git checkout -- app/src/main/java
+            rm -f /tmp/goal.applied
+            touch /tmp/goal.reverted
+            if try_build; then built=1; fi
           fi
-      - name: Save event log in repo
+          if [ "$built" != 1 ] && [ -f /tmp/evlog.applied ] && git log -1 --pretty=%s | grep -q "device event log"; then
+            echo "EVLOG-REVERT: build failed with the event log, reverting it and building again"
+            git reset -q --hard HEAD~1
+            rm -f /tmp/evlog.applied
+            touch /tmp/evlog.reverted
+            if try_build; then built=1; fi
+          fi
+          [ "$built" = 1 ]
+      - name: Save Java changes in repo
         if: success()
         continue-on-error: true
         run: |
-          if [ -f /tmp/evlog.applied ] && [ ! -f /tmp/evlog.reverted ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          if [ -f /tmp/goal.applied ] && [ ! -f /tmp/goal.reverted ]; then
             git add app/src/main/java
-            git diff --cached --quiet || git commit -m "device event log"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
+            git diff --cached --quiet || git commit -m "app usage goal warning"
           fi
+          for i in 1 2 3; do
+            if git push; then break; fi
+            echo "push failed (attempt $i), retrying in 10s"
+            sleep 10
+            git pull --rebase -q || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: mozakrati-apk
