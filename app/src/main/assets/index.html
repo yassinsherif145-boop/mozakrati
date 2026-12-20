@@ -474,6 +474,13 @@ function pnGroups(){try{const key=(S.ts||0)+'|'+(S.items||[]).length+'|'+(S.sesL
 function pnIcon(it){try{const g=pnGroups().find(x=>x.ok&&x.ids.indexOf(it.id)>=0);return g?' <span title="ليها نمط: متوسط '+ttFmt(g.avgMs)+'" style="font-size:12px">🔁</span>':''}catch(e){return''}}
 function pnText(){const G=pnGroups();if(!G.length)return'';return G.slice(0,25).map(g=>'- '+(g.type==='exam'?'exams':'homework')+' · '+g.label+': '+g.n+' tasks ('+g.timed+' with recorded time, '+g.done+' done); '+(g.timed?'avg time '+ttFmt(g.avgMs)+', ':'')+(g.avgParts?'avg parts '+g.avgParts.toFixed(1)+', ':'')+(g.avgAppear?'appears '+Math.round(g.avgAppear)+' days before due, ':'')+(g.avgWorked?'worked on '+g.avgWorked.toFixed(1)+' days, ':'')+'status: '+g.status+(g.ok?' (variation '+Math.round(g.cv*100)+'%)':'')+'; recent: '+g.recent.join(' / ')).join('\n')}
 window.__taskPatterns=pnText;
+function agFmt(ms){const m=Math.round((ms||0)/60000);return (m>=60?Math.floor(m/60)+' س ':'')+(m%60)+' د'}
+function wGoalSet(v){const w=S.watch=S.watch||{apps:[],wait:30,on:true};v=Math.max(0,Math.min(1440,Math.round(+v||0)));w.goal=v;w.gh=w.gh||[];const T=ymd(mid(NOW())),l=w.gh[w.gh.length-1];if(!l||l.g!==v){if(l&&l.d===T)l.g=v;else w.gh.push({d:T,g:v})}save();wtSync();stDraw()}
+function wGoalFor(dy){const gh=(S.watch&&S.watch.gh)||[];let g=0;gh.forEach(x=>{if(x.d<=dy)g=x.g});return g}
+function agDay(dy){const d=usageData()||{},o=(d.u||{})[dy]||{};let t=0;Object.keys(o).forEach(p=>{t+=o[p]});const g=wGoalFor(dy)*60000;return{d:dy,ms:t,g,ok:g>0?t<=g:null,over:g>0&&t>g?t-g:0}}
+function agWeeks(n){const T=mid(NOW()),out=[],ws=wkStart(T);for(let i=0;i<n;i++){const a=addD(ws,-7*i),days=[];for(let j=0;j<7;j++){const x=addD(a,j);if(x>T)break;days.push(agDay(ymd(x)))}const c=days.filter(x=>x.g>0);out.push({k:ymd(a),days,ok:c.filter(x=>x.ok).length,bad:c.filter(x=>!x.ok).length,ms:days.reduce((t,x)=>t+x.ms,0)})}return out}
+function agText(){const w=S.watch||{};if(!(w.gh&&w.gh.length))return'';return 'current goal: '+(w.goal||0)+' min/day (0 = no goal)\nweeks (newest first):\n'+agWeeks(6).map(x=>'- week '+x.k+': '+x.ok+' days within the goal, '+x.bad+' days over, tracked total '+agFmt(x.ms)+'; '+x.days.filter(d=>d.g>0).map(d=>d.d.slice(5)+' '+(d.ok?'ok':'over by '+agFmt(d.over))+' (total '+agFmt(d.ms)+')').join(', ')).join('\n')}
+window.__appGoal=agText;
 function delItem(id){trPush(id);const it0=find(id);if(it0){tmStopFor(id,null,null);it0.subs.forEach((s,i)=>{tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);patUnlearn(id);accClean();save();tmSync();draw()}
 function addSub(id,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;if(find(id).subs.length>=subMax(find(id))){toast('وصلت أقصى عدد أجزاء — زوّد في المهام الصغيرة');return}el.dataset.busy=1;find(id).subs.push({t:v,d:false,on:null,ad:ymd(NOW())});OP['t'+kpath(id,find(id).subs.length-1,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250);return}draw();setTimeout(()=>{const e=document.querySelector('[data-i="'+id+'"]');if(e)e.focus()},0)}
 function setSub(id,i,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;el.dataset.busy=1;find(id).subs[i].t=v;OP['t'+kpath(id,i,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250)}else draw()}
@@ -950,7 +957,7 @@ const tgl=(k,on)=>`<input type="checkbox" ${on?'checked':''} onchange="setAl('${
 function toneSet(){stDraw()}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['k','🧱 راكمت كم مرة'],['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],['x','🗑 المحذوف'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['g','🎯 هدف التطبيقات'],['y','📝 الحاجات اليومية'],['j','⏱ سجل الجلسات'],['u','🔄 التحديثات'],['k','🧱 راكمت كم مرة'],['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],['x','🗑 المحذوف'],['d','💾 البيانات']];
  let b='';
  if(stTab==='t'){
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';b+=sRow('⏰ منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);b+=sRow('لحد الساعة','',`<input type="time" value="${esc(a.rsnE||'07:10')}" onchange="setAl('rsnE',this.value)">`);b+=sRow('كل قد إيه','',`<input type="number" min="5" max="120" value="${a.rsnI||10}" style="width:70px" onchange="setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))"> دقيقة`);
@@ -1003,6 +1010,13 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
  }else if(stTab==='k'){
   b+='<div class="sd" style="margin-bottom:8px;font-size:15px">📝 ابقى بص عليه لما تحب تبقى أدق في شغلك بعد كده.</div>';
   try{weeksAll().ks.slice(-6).reverse().forEach(k=>{b+=`<div class="sd" dir="ltr" style="margin-top:10px;text-align:right"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div><div class="tbw" style="min-width:0">${wkZq(k,weekData(k))}</div>`})}catch(e){b+='<div class="sd">خطأ في العرض</div>'}
+ }else if(stTab==='g'){
+  const gw=S.watch||{},gg=gw.goal||0,opts=[[0,'من غير هدف'],[30,'٣٠ دقيقة'],[45,'٤٥ دقيقة'],[60,'ساعة'],[90,'ساعة ونص'],[120,'ساعتين'],[180,'٣ ساعات'],[240,'٤ ساعات']];
+  b+=sRow('هدف الاستخدام اليومي','على التطبيقات اللي بتتتبع. بيفضل زي ما هو لحد ما تغيّره. لو عدّيته وإنت بتحدد وقت في تطبيق بيحذّرك كل مرة، وتقدر تكمّل.',`<select class="ch" onchange="wGoalSet(+this.value)">${opts.map(x=>`<option value="${x[0]}" ${x[0]===gg?'selected':''}>${x[1]}</option>`).join('')}${opts.some(x=>x[0]===gg)?'':`<option value="${gg}" selected>${gg} دقيقة</option>`}</select>`);
+  b+=sRow('مدة تانية (بالدقايق)','',`<input type="number" min="0" max="1440" id="gCus" style="width:80px"> <button class="ch" onclick="wGoalSet(+document.getElementById('gCus').value)">حفظ</button>`);
+  if(!(gw.gh&&gw.gh.length))b+='<div class="sd" style="margin-top:8px">حدّد هدف الأول وبعدها السجل بيبدأ يتحسب.</div>';
+  else{const AW=agWeeks(8),tt=AW.reduce((a,x)=>({ok:a.ok+x.ok,bad:a.bad+x.bad}),{ok:0,bad:0});
+   b+=`<details style="margin-top:10px"><summary>📊 سجل الالتزام بالهدف</summary><div class="sd" style="margin-top:6px">مجمل آخر ٨ أسابيع: ✅ ${tt.ok} يوم ملتزم · ❌ ${tt.bad} يوم عدّيت فيه الهدف</div>`+AW.map(x=>`<details style="margin-top:8px"><summary>أسبوع ${ltr(fd(x.k))} — ✅ ${x.ok} · ❌ ${x.bad}</summary>${x.days.map(d=>`<div class="sd" style="margin:4px 0;padding:6px 8px;border-radius:8px;background:${d.g?(d.ok?'rgba(34,197,94,.16)':'rgba(239,68,68,.16)'):'transparent'}">${DN[prs(d.d).getDay()]} ${ltr(fd(d.d))} — ${d.g?(d.ok?'✅ ملتزم · قعدت '+agFmt(d.ms)+' من '+agFmt(d.g):'❌ عدّيت الهدف بـ '+agFmt(d.over)+' · قعدت '+agFmt(d.ms)+' (الهدف '+agFmt(d.g)+')'):'قعدت '+agFmt(d.ms)+' (من غير هدف)'}</div>`).join('')}</details>`).join('')+'</details>'}
  }else if(stTab==='u'){
   const A=window.Android&&Android.saveUpdate;
   b+=sRow('نسخة الواجهة الحالية','رقم نسخة واجهة التطبيق (مش نسخة الـAPK).','<b>'+APP_VER+'</b>');b+=sRow('إيه اللي اتثبّت؟','بيفحص كل تحديث: ✅ موجود في نسختك أو ❌ لسه مش موجود.','<button class="ch" onclick="featShow()">افحص</button>');
@@ -1178,7 +1192,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=146;
+const APP_VER=147;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1838,7 +1852,7 @@ let APPS=null,appQ='';
 function appsRefresh(){try{const a=JSON.parse(Android.appsList()||'[]');APPS=a;try{localStorage.setItem('appsC',JSON.stringify({t:Date.now(),a}))}catch(e){}}catch(e){APPS=APPS||[]}wList()}
 function appsLoad(){if(APPS||!window.Android||!Android.appsList)return;try{const c=JSON.parse(localStorage.getItem('appsC')||'null');if(c&&c.a&&c.a.length){APPS=c.a;if(Date.now()-c.t>864e5)setTimeout(appsRefresh,3000);return}}catch(e){}setTimeout(appsRefresh,80)}
 const selW=(k,o,cur)=>`<select class="ch" onchange="wSet('${k}',+this.value)">${o.map(x=>`<option value="${x[0]}" ${x[0]===cur?'selected':''}>${x[1]}</option>`).join('')}</select>`;
-function wtSync(){try{if(!window.Android||!Android.setTracked)return;const w=S.watch||{};Android.setTracked(JSON.stringify({a:w.on===false?[]:(w.apps||[]),w:w.wait||30,ch:w.ch!==false,chn:CH('w').n||1,cl:CH('w').l||1,ct:CH('w').ty.join(','),sn:JSON.stringify(ensList())}))}catch(e){}}
+function wtSync(){try{if(!window.Android||!Android.setTracked)return;const w=S.watch||{};Android.setTracked(JSON.stringify({a:w.on===false?[]:(w.apps||[]),g:w.goal||0,w:w.wait||30,ch:w.ch!==false,chn:CH('w').n||1,cl:CH('w').l||1,ct:CH('w').ty.join(','),sn:JSON.stringify(ensList())}))}catch(e){}}
 function wSet(k,v){S.watch=S.watch||{apps:[],wait:30,on:true};S.watch[k]=v;save();wtSync();stDraw()}
 function wApp(p,on){const w=S.watch=S.watch||{apps:[],wait:30,on:true},a=w.apps||(w.apps=[]),i=a.indexOf(p);if(on&&i<0)a.push(p);if(!on&&i>=0)a.splice(i,1);save();wtSync()}
 function wList(){const e=$('wList');if(!e)return;if(APPS==null){e.innerHTML='<div class="tg">بحمّل…</div>';return}const sel=(S.watch&&S.watch.apps)||[],q=appQ.trim().toLowerCase();
