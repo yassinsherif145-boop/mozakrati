@@ -481,6 +481,15 @@ function agDay(dy){const d=usageData()||{},o=(d.u||{})[dy]||{};let t=0;Object.ke
 function agWeeks(n){const T=mid(NOW()),out=[],ws=wkStart(T);for(let i=0;i<n;i++){const a=addD(ws,-7*i),days=[];for(let j=0;j<7;j++){const x=addD(a,j);if(x>T)break;days.push(agDay(ymd(x)))}const c=days.filter(x=>x.g>0);out.push({k:ymd(a),days,ok:c.filter(x=>x.ok).length,bad:c.filter(x=>!x.ok).length,ms:days.reduce((t,x)=>t+x.ms,0)})}return out}
 function agText(){const w=S.watch||{};if(!(w.gh&&w.gh.length))return'';return 'current goal: '+(w.goal||0)+' min/day (0 = no goal)\nweeks (newest first):\n'+agWeeks(6).map(x=>'- week '+x.k+': '+x.ok+' days within the goal, '+x.bad+' days over, tracked total '+agFmt(x.ms)+'; '+x.days.filter(d=>d.g>0).map(d=>d.d.slice(5)+' '+(d.ok?'ok':'over by '+agFmt(d.over))+' (total '+agFmt(d.ms)+')').join(', ')).join('\n')}
 window.__appGoal=agText;
+function alChk(){const sl=scheduleList(),r=(sl.rings||[])[0],now=Date.now();let h='<div class="sd" style="margin-top:12px;padding:8px;border-radius:10px;background:rgba(127,127,127,.12)"><b>🔍 فحص المنبه</b>';
+ if(r){const m=Math.round((r-now)/60000),hh=Math.floor(m/60),mm=m%60,dd=new Date(r);h+='<div style="margin-top:4px">المنبه الجاي: '+DN[dd.getDay()]+' '+ymd(dd).slice(5)+' الساعة '+fmt12(dd.getHours()*60+dd.getMinutes())+' (بعد '+(hh?hh+' س ':'')+mm+' د)</div>'}else h+='<div style="margin-top:4px">⚠ مفيش منبه متجدول (يوم راحة أو المنبه مقفول)</div>';
+ let nl='';try{nl=(window.Android&&Android.nativeLog)?String(Android.nativeLog()||''):''}catch(e){}
+ if(nl){const ls=nl.split('\n'),arm=ls.filter(x=>/ ARM /.test(x)).pop(),fire=ls.filter(x=>/ FIRE RING/.test(x)).pop();
+  h+='<div style="margin-top:4px">'+(fire?'آخر مرة المنبه رنّ فيها: '+esc(fire.slice(0,11)):'المنبه لسه ما رنّش من ساعة ما اتفعّل السجل')+'</div>';
+  if(arm&&r){const t=/^(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)/.exec(arm),g=/ring=\+(\d+)m/.exec(arm);if(t&&g){const at=new Date(new Date().getFullYear(),+t[1]-1,+t[2],+t[3],+t[4],+t[5]).getTime()+(+g[1])*60000;if(Math.abs(at-r)>20*60000)h+='<div style="margin-top:4px;color:#dc2626">⚠ المنبه في الجافا متجدول على وقت مختلف عن اللي فوق. افتح التطبيق مرة تانية عشان يتزامن.</div>'}}}
+ try{if(window.Android&&Android.battOk){if(Android.battOk())h+='<div style="margin-top:4px">✅ التطبيق مستثنى من توفير البطارية</div>';else h+='<div style="margin-top:4px;color:#dc2626">⚠ التطبيق مش مستثنى من توفير البطارية: ممكن النظام يقفل المنبه</div><button class="ch" style="margin-top:6px" onclick="Android.askBatt()">استثناء من توفير البطارية</button>';
+  h+='<div><button class="ch" style="margin-top:6px" onclick="Android.openProtected()">إعدادات «التطبيقات المحمية» (هواوي / هونر)</button></div>'}}catch(e){}
+ return h+'</div>'}
 function delItem(id){trPush(id);const it0=find(id);if(it0){tmStopFor(id,null,null);it0.subs.forEach((s,i)=>{tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);patUnlearn(id);accClean();save();tmSync();draw()}
 function addSub(id,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;if(find(id).subs.length>=subMax(find(id))){toast('وصلت أقصى عدد أجزاء — زوّد في المهام الصغيرة');return}el.dataset.busy=1;find(id).subs.push({t:v,d:false,on:null,ad:ymd(NOW())});OP['t'+kpath(id,find(id).subs.length-1,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250);return}draw();setTimeout(()=>{const e=document.querySelector('[data-i="'+id+'"]');if(e)e.focus()},0)}
 function setSub(id,i,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;el.dataset.busy=1;find(id).subs[i].t=v;OP['t'+kpath(id,i,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250)}else draw()}
@@ -985,6 +994,7 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   b+=sRow('الإشعارات تختفي والمهام تتأجل الساعة','بعد الساعة دي أي جزء ما اتعملش بيتحسب متأخر.',selH('cut',[[19,'7 م'],[20,'8 م'],[21,'9 م'],[22,'10 م']],a.cut));
   if(window.Android&&Android.pickTone){let tn='';try{tn=Android.toneName()}catch(e){}b+=sRow('نغمة المنبه','الصوت بيتعلى لأقصى درجة لوحده حتى لو نزّلته أو كان مقفول.',`<button class="ch" onclick="Android.pickTone()">${esc(tn||'الافتراضية')} ✎</button>`)}
   b+='<div class="row" style="margin-top:10px"><button class="ch" onclick="setClose();showAlarm(true)">معاينة المنبه</button><button class="ch" onclick="setClose();showWarn()">معاينة تحذير الامتحانات</button></div>';
+ ;try{b+=alChk()}catch(e){}
  }else if(stTab==='y'){b+=dySettings(a)}else if(stTab==='j'){b+=sesSettings()}else if(stTab==='w'){b+='<div class="sd">إعدادات التحدي من تبويب «التحدي».</div>'+stWatch(a);try{weeksAll().ks.slice(-4).reverse().forEach(k=>{const x=appsInline(k);if(x)b+=`<div class="sd" dir="ltr" style="margin-top:10px;text-align:right"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div>`+x})}catch(e){}
  }else if(stTab==='s'){
   b+=`<h4 style="margin:14px 0 0">كلمات خاصة (زي presentazione)</h4><div class="sd">لو بدأت اسم الامتحان بالكلمة دي بتظهرلك كاختيار في verifica، تقدر تقفلها أو تغيّرها أو تضيف كلمات.</div>`;
@@ -1192,7 +1202,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;const n0=Math.max(1,exSt
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=147;
+const APP_VER=148;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
