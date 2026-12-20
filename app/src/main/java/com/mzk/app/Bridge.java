@@ -259,6 +259,51 @@ public class Bridge {
         }
     }
 
+    @android.webkit.JavascriptInterface
+    public boolean battOk() {
+        try {
+            return ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName());
+        } catch (Throwable e) {
+            return true;
+        }
+    }
+
+    @android.webkit.JavascriptInterface
+    public void askBatt() {
+        try {
+            android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(android.net.Uri.parse("package:" + c.getPackageName()));
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+        } catch (Throwable e) {
+        }
+    }
+
+    @android.webkit.JavascriptInterface
+    public void openProtected() {
+        String[][] t = {
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}
+        };
+        for (int k = 0; k < t.length; k++) {
+            try {
+                android.content.Intent i = new android.content.Intent();
+                i.setClassName(t[k][0], t[k][1]);
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(i);
+                return;
+            } catch (Throwable e) {
+            }
+        }
+        try {
+            android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            i.setData(android.net.Uri.parse("package:" + c.getPackageName()));
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+        } catch (Throwable e) {
+        }
+    }
+
     Bridge(Context c) {
         this.c = c;
     }
