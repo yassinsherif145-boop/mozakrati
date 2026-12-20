@@ -1666,6 +1666,62 @@ jobs:
               git pull --rebase -q || true
             done
           fi
+      - name: Add alarm check to settings (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          rm -f /tmp/alarmjs.applied
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          IDX = 'app/src/main/assets/index.html'
+          s = open(IDX, encoding='utf8').read()
+          if 'function alChk(' in s:
+              print('alarm check already in the page'); sys.exit(0)
+          try:
+              def rep(old, new, n=1):
+                  global s
+                  if s.count(old) != n:
+                      raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:70]))
+                  s = s.replace(old, new)
+              m = re.search(r'const APP_VER=(\d+);', s)
+              if not m:
+                  raise Exception('APP_VER not found')
+              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+              rep("function delItem(id){", r"""function alChk(){const sl=scheduleList(),r=(sl.rings||[])[0],now=Date.now();let h='<div class="sd" style="margin-top:12px;padding:8px;border-radius:10px;background:rgba(127,127,127,.12)"><b>🔍 فحص المنبه</b>';
+           if(r){const m=Math.round((r-now)/60000),hh=Math.floor(m/60),mm=m%60,dd=new Date(r);h+='<div style="margin-top:4px">المنبه الجاي: '+DN[dd.getDay()]+' '+ymd(dd).slice(5)+' الساعة '+fmt12(dd.getHours()*60+dd.getMinutes())+' (بعد '+(hh?hh+' س ':'')+mm+' د)</div>'}else h+='<div style="margin-top:4px">⚠ مفيش منبه متجدول (يوم راحة أو المنبه مقفول)</div>';
+           let nl='';try{nl=(window.Android&&Android.nativeLog)?String(Android.nativeLog()||''):''}catch(e){}
+           if(nl){const ls=nl.split('\n'),arm=ls.filter(x=>/ ARM /.test(x)).pop(),fire=ls.filter(x=>/ FIRE RING/.test(x)).pop();
+            h+='<div style="margin-top:4px">'+(fire?'آخر مرة المنبه رنّ فيها: '+esc(fire.slice(0,11)):'المنبه لسه ما رنّش من ساعة ما اتفعّل السجل')+'</div>';
+            if(arm&&r){const t=/^(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)/.exec(arm),g=/ring=\+(\d+)m/.exec(arm);if(t&&g){const at=new Date(new Date().getFullYear(),+t[1]-1,+t[2],+t[3],+t[4],+t[5]).getTime()+(+g[1])*60000;if(Math.abs(at-r)>20*60000)h+='<div style="margin-top:4px;color:#dc2626">⚠ المنبه في الجافا متجدول على وقت مختلف عن اللي فوق. افتح التطبيق مرة تانية عشان يتزامن.</div>'}}}
+           try{if(window.Android&&Android.battOk){if(Android.battOk())h+='<div style="margin-top:4px">✅ التطبيق مستثنى من توفير البطارية</div>';else h+='<div style="margin-top:4px;color:#dc2626">⚠ التطبيق مش مستثنى من توفير البطارية: ممكن النظام يقفل المنبه</div><button class="ch" style="margin-top:6px" onclick="Android.askBatt()">استثناء من توفير البطارية</button>';
+            h+='<div><button class="ch" style="margin-top:6px" onclick="Android.openProtected()">إعدادات «التطبيقات المحمية» (هواوي / هونر)</button></div>'}}catch(e){}
+           return h+'</div>'}
+          function delItem(id){""")
+              w = s.index("}else if(stTab==='n'){")
+              nx = s.index("}else if(stTab==='", w + 20)
+              s = s[:nx] + ";try{b+=alChk()}catch(e){}\n " + s[nx:]
+              scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+              open('/tmp/page_alchk.js', 'w', encoding='utf8').write('\n'.join(scripts))
+              if subprocess.run(['node', '--check', '/tmp/page_alchk.js'], capture_output=True, text=True).returncode != 0:
+                  raise Exception('syntax check failed')
+              open(IDX, 'w', encoding='utf8').write(s)
+              open('/tmp/alarmjs.applied', 'w').write('1')
+              print('alarm check added to the page')
+          except Exception as e:
+              print('SKIP alarm check (page):', e)
+
+          EOF
+          if [ -f /tmp/alarmjs.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html
+            git diff --cached --quiet || git commit -m "alarm check"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
       - name: Add device event log (runs once, reverted automatically if it does not compile)
         run: |
           if [ -f app/src/main/java/com/mzk/app/EvLog.java ]; then echo "event log already in repo"; exit 0; fi
@@ -1924,6 +1980,84 @@ jobs:
               print('SKIP goal warning (Java):', e)
 
           EOF
+          if [ -f /tmp/goal.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/java
+            git commit -q -m "app usage goal warning"
+          fi
+      - name: Add alarm check helpers in Java (runs once, reverted automatically if it does not compile)
+        run: |
+          rm -f /tmp/alarm.applied
+          python3 - <<'EOF'
+          import sys
+          P = 'app/src/main/java/com/mzk/app/Bridge.java'
+          try:
+              s = open(P, encoding='utf8').read()
+              if 'battOk' in s:
+                  print('alarm check helpers already in Java')
+                  sys.exit(0)
+              anchor = '    Bridge(Context c) {\n'
+              if s.count(anchor) != 1:
+                  raise Exception('Bridge constructor anchor count %d' % s.count(anchor))
+              add = '''    @android.webkit.JavascriptInterface
+              public boolean battOk() {
+                  try {
+                      return ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName());
+                  } catch (Throwable e) {
+                      return true;
+                  }
+              }
+
+              @android.webkit.JavascriptInterface
+              public void askBatt() {
+                  try {
+                      android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                      i.setData(android.net.Uri.parse("package:" + c.getPackageName()));
+                      i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                      c.startActivity(i);
+                  } catch (Throwable e) {
+                  }
+              }
+
+              @android.webkit.JavascriptInterface
+              public void openProtected() {
+                  String[][] t = {
+                          {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
+                          {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}
+                  };
+                  for (int k = 0; k < t.length; k++) {
+                      try {
+                          android.content.Intent i = new android.content.Intent();
+                          i.setClassName(t[k][0], t[k][1]);
+                          i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                          c.startActivity(i);
+                          return;
+                      } catch (Throwable e) {
+                      }
+                  }
+                  try {
+                      android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                      i.setData(android.net.Uri.parse("package:" + c.getPackageName()));
+                      i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                      c.startActivity(i);
+                  } catch (Throwable e) {
+                  }
+              }
+
+          '''
+              s = s.replace(anchor, add + anchor)
+              if s.count('{') != s.count('}'):
+                  raise Exception('braces not balanced')
+              open(P, 'w', encoding='utf8').write(s)
+              open('/tmp/alarm.applied', 'w').write('1')
+              print('alarm check helpers added to Java')
+          except SystemExit:
+              raise
+          except Exception as e:
+              print('SKIP alarm check helpers (Java):', e)
+
+          EOF
       - name: Check pages (syntax + browser run)
         continue-on-error: true
         run: |
@@ -1953,9 +2087,16 @@ jobs:
           }
           built=0
           if try_build; then built=1; fi
-          if [ "$built" != 1 ] && [ -f /tmp/goal.applied ]; then
-            echo "GOAL-REVERT: build failed with the usage goal warning, reverting it and building again"
+          if [ "$built" != 1 ] && [ -f /tmp/alarm.applied ]; then
+            echo "ALARM-REVERT: build failed with the alarm check helpers, reverting them and building again"
             git checkout -- app/src/main/java
+            rm -f /tmp/alarm.applied
+            touch /tmp/alarm.reverted
+            if try_build; then built=1; fi
+          fi
+          if [ "$built" != 1 ] && [ -f /tmp/goal.applied ] && git log -1 --pretty=%s | grep -q "app usage goal warning"; then
+            echo "GOAL-REVERT: build failed with the usage goal warning, reverting it and building again"
+            git reset -q --hard HEAD~1
             rm -f /tmp/goal.applied
             touch /tmp/goal.reverted
             if try_build; then built=1; fi
@@ -1974,9 +2115,9 @@ jobs:
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          if [ -f /tmp/goal.applied ] && [ ! -f /tmp/goal.reverted ]; then
+          if [ -f /tmp/alarm.applied ] && [ ! -f /tmp/alarm.reverted ]; then
             git add app/src/main/java
-            git diff --cached --quiet || git commit -m "app usage goal warning"
+            git diff --cached --quiet || git commit -m "alarm check helpers"
           fi
           for i in 1 2 3; do
             if git push; then break; fi
