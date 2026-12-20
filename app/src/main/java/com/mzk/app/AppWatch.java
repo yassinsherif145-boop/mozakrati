@@ -91,6 +91,21 @@ public class AppWatch extends Service {
         }
     }
 
+    static long todayUsedMs(Context c) {
+        long sum = 0L;
+        try {
+            UsageCalc.refresh(c);
+            JSONObject u = new JSONObject(c.getSharedPreferences("watch", Context.MODE_PRIVATE).getString("usage", "{}"));
+            JSONObject o = u.optJSONObject(dayKey(System.currentTimeMillis()));
+            if (o != null) {
+                java.util.Iterator<String> it = o.keys();
+                while (it.hasNext()) sum += o.optLong(it.next());
+            }
+        } catch (Exception e) {
+        }
+        return sum;
+    }
+
     static String dayKey(long t) {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(t));
     }

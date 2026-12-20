@@ -626,6 +626,19 @@ public class OverlayUi {
                         return;
                     }
                     try {
+                        int goalMin = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE).getInt("goal_min", 0);
+                        if (goalMin > 0 && !"w".equals(ok.getTag()) && !"__test".equals(pkg)) {
+                            long usedMin = AppWatch.todayUsedMs(ctx) / 60000L;
+                            if (usedMin + dur > goalMin) {
+                                ok.setTag("w");
+                                Toast.makeText(ctx, "هتعدّي هدفك اليومي (" + goalMin + " د): استخدمت " + usedMin + " د وهتزوّد " + dur + " د", Toast.LENGTH_LONG).show();
+                                ok.setText("أكمّل رغم كده");
+                                return;
+                            }
+                        }
+                    } catch (Exception eg) {
+                    }
+                    try {
                         if (!"__test".equals(pkg)) {
                         AppWatch.NU.put(pkg, Long.valueOf(System.currentTimeMillis() + dur * 60000L));
                         AppWatch.left.put(pkg, Long.valueOf(dur * 60000L));
