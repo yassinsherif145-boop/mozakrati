@@ -1722,6 +1722,71 @@ jobs:
               git pull --rebase -q || true
             done
           fi
+      - name: Update subject-of-the-day page (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          rm -f /tmp/sd.applied
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          IDX = 'app/src/main/assets/index.html'
+          s = open(IDX, encoding='utf8').read()
+          if 'function sdAuto(' in s:
+              print('subject-of-the-day update already in the page'); sys.exit(0)
+          try:
+              def rep(old, new, n=1):
+                  global s
+                  if s.count(old) != n:
+                      raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:70]))
+                  s = s.replace(old, new)
+              m = re.search(r'const APP_VER=(\d+);', s)
+              if not m:
+                  raise Exception('APP_VER not found')
+              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+              # the page waits while any exam OR homework is already visible
+              rep("S.items.some(i=>i.type==='exam'&&!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T)", "S.items.some(i=>(i.type==='exam'||i.type==='hw')&&!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T)")
+              # rotating pick: nearest first, never the same as the last one, a full round before repeating
+              a = s.index("function sdDay(){")
+              b = s.index("function sdOpen(){")
+              old_fn = s[a:b]
+              if 'return d}' not in old_fn:
+                  raise Exception('sdDay body not recognised')
+              new_fn = r"""function sdAuto(L,ty){if(!L.length)return'';const ks=L.map(x=>x.k),n=ks.length,hist=Object.keys(S.sd||{}).filter(k=>k<ty&&S.sd[k]&&S.sd[k].k&&ks.indexOf(S.sd[k].k)>=0).sort();let used=[],last=hist.length?S.sd[hist[hist.length-1]].k:'';
+           hist.forEach(k=>{const v=S.sd[k].k;if(used.length>=n)used=[];if(used.indexOf(v)<0)used.push(v)});
+           if(used.length>=n)used=[];
+           let c=L.filter(x=>used.indexOf(x.k)<0&&x.k!==last);if(!c.length)c=L.filter(x=>x.k!==last);if(!c.length)c=L;return c[0].k}
+          function sdDay(){const T=mid(NOW()),ty=ymd(T);S.sd=S.sd||{};const L=sdElig();let d=S.sd[ty];if(!d){d={k:'',t:{}};S.sd[ty]=d}
+           if(!d.t)d.t={};const el=L.some(x=>x.k===d.k),has=(d.t[d.k]||[]).some(r=>r.t);
+           if(!(el&&(d.m||has))){const a=sdAuto(L,ty);if(a&&a!==d.k)d.k=a;if(!L.length&&!has)d.k=''}return d}
+          function sdTasks(k){const T=mid(NOW()),its=S.items.filter(i=>i.type==='exam'&&!i.done&&!i.m&&!vis(i,T)&&sdKey(i)===k).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);if(!its.length)return'';
+           return its.map(it=>{const ps=(it.subs||[]).filter(s=>s.t).map(s=>`<div class="sd" style="margin-top:3px">${s.d?'✅':'▫️'} ${esc(s.t)}</div>`+(s.c||[]).filter(q=>q.t).map(q=>`<div class="sd" style="margin:1px 16px 0 0;opacity:.85">◦ ${q.d?'✅':'▫️'} ${esc(q.t)}</div>`).join('')).join('');
+            return `<div style="margin-top:10px;padding:8px 10px;border:1px solid rgba(127,127,127,.35);border-radius:12px"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(it.title)}${typeof pnIcon==='function'?pnIcon(it):''}</b><button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button></div><div class="tg">الامتحان ${DN[prs(it.due).getDay()]} ${fd(it.due)}</div>${ps||'<div class="sd">لسه مفيش مهام فرعية.</div>'}</div>`}).join('')}
+          """
+              s = s[:a] + new_fn + s[b:]
+              rep("function sdPick(k){const d=sdDay();d.k=k;save();sdDraw()}", "function sdPick(k){const d=sdDay();d.k=k;d.m=true;save();sdDraw()}")
+              rep("h+=`<div style=\"margin-top:8px\">${rows}</div>`;o.innerHTML=h}", "h+=sdTasks(cur.k)+'<div class=\"tg\" style=\"margin-top:12px\">✏️ مهام صغيرة لليوم ده</div>'+`<div style=\"margin-top:6px\">${rows}</div>`;o.innerHTML=h}")
+              scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+              open('/tmp/page_sd.js', 'w', encoding='utf8').write('\n'.join(scripts))
+              if subprocess.run(['node', '--check', '/tmp/page_sd.js'], capture_output=True, text=True).returncode != 0:
+                  raise Exception('syntax check failed')
+              open(IDX, 'w', encoding='utf8').write(s)
+              open('/tmp/sd.applied', 'w').write('1')
+              print('subject-of-the-day page updated')
+          except Exception as e:
+              print('SKIP subject-of-the-day update:', e)
+
+          EOF
+          if [ -f /tmp/sd.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html
+            git diff --cached --quiet || git commit -m "subject of the day page"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
       - name: Add device event log (runs once, reverted automatically if it does not compile)
         run: |
           if [ -f app/src/main/java/com/mzk/app/EvLog.java ]; then echo "event log already in repo"; exit 0; fi
