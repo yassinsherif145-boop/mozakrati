@@ -2054,6 +2054,106 @@ jobs:
             done
           fi
 
+      - name: Fix bedtime hours after midnight (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          P = 'app/src/main/assets/index.html'
+          s = open(P, encoding='utf8').read()
+          if '/*bedfix*/' in s:
+              print('already in the page')
+              sys.exit(0)
+
+          def rep(old, new):
+              global s
+              if s.count(old) != 1:
+                  raise Exception('anchor not found once: ' + old[:60])
+              s = s.replace(old, new)
+
+          try:
+              m = re.search(r'const APP_VER=(\d+);', s)
+              if not m:
+                  raise Exception('APP_VER not found')
+              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+              rep("const from=nm;if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}", "const from=nm;if(nm<300&&bed>720/*bedfix*/)return{rem:0,bed};if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}")
+          except Exception as e:
+              print('SKIP Bedtime after midnight:', e)
+              sys.exit(0)
+
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
+          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
+          if r.returncode != 0:
+              print('SKIP Bedtime after midnight: syntax check failed', r.stderr[:300])
+              sys.exit(0)
+          open(P, 'w', encoding='utf8').write(s)
+          open('/tmp/bedfix.applied', 'w').write('1')
+          print('Bedtime after midnight applied')
+          EOF
+          if [ -f /tmp/bedfix.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html
+            git diff --cached --quiet || git commit -m "no bedtime countdown after midnight"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
+
+      - name: Weekly done button needs all tabs opened (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          P = 'app/src/main/assets/index.html'
+          s = open(P, encoding='utf8').read()
+          if '/*wk-tabs*/' in s:
+              print('already in the page')
+              sys.exit(0)
+
+          def rep(old, new):
+              global s
+              if s.count(old) != 1:
+                  raise Exception('anchor not found once: ' + old[:60])
+              s = s.replace(old, new)
+
+          try:
+              m = re.search(r'const APP_VER=(\d+);', s)
+              if not m:
+                  raise Exception('APP_VER not found')
+              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+              rep("const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim()))};o.addEventListener('input',wo);", "const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim())&&wkAllOk(o))/*wk-tabs*/};o.addEventListener('input',wo);o.addEventListener('toggle',()=>setTimeout(wo,0),true);")
+          except Exception as e:
+              print('SKIP Weekly done button needs the tabs:', e)
+              sys.exit(0)
+
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
+          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
+          if r.returncode != 0:
+              print('SKIP Weekly done button needs the tabs: syntax check failed', r.stderr[:300])
+              sys.exit(0)
+          open(P, 'w', encoding='utf8').write(s)
+          open('/tmp/wktabs.applied', 'w').write('1')
+          print('Weekly done button needs the tabs applied')
+          EOF
+          if [ -f /tmp/wktabs.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html
+            git diff --cached --quiet || git commit -m "weekly done button needs all tabs"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
+
       - name: Add device event log (runs once, reverted automatically if it does not compile)
         run: |
           if [ -f app/src/main/java/com/mzk/app/EvLog.java ]; then echo "event log already in repo"; exit 0; fi
@@ -2390,6 +2490,93 @@ jobs:
               print('SKIP alarm check helpers (Java):', e)
 
           EOF
+      - name: Ring only once when the timer ends (Java, runs once, reverted automatically if it does not compile)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import sys
+          D = 'app/src/main/java/com/mzk/app/'
+          try:
+              o = open(D + 'OverlayUi.java', encoding='utf8').read()
+              a = open(D + 'AlarmService.java', encoding='utf8').read()
+              if '/*one-ring*/' in o:
+                  print('one-ring already in Java')
+                  sys.exit(0)
+              A1 = "static void startRing(final Context c) {\n        try {\n            stopRingNow();"
+              A2 = "        running = true;\n        quietUntil = 0;\n        grace = 0;"
+              if o.count(A1) != 1 or a.count(A2) != 1:
+                  raise Exception('anchors %d %d' % (o.count(A1), a.count(A2)))
+              o = o.replace(A1, "static void startRing(final Context c) {\n        try {\n            if (AlarmService.running) return; /*one-ring*/\n            stopRingNow();")
+              a = a.replace(A2, "        running = true;\n        try {\n            OverlayUi.stopRing();\n        } catch (Exception e0) {\n        }\n        quietUntil = 0;\n        grace = 0;")
+              if o.count('{') != o.count('}') or a.count('{') != a.count('}'):
+                  raise Exception('braces not balanced')
+              open(D + 'OverlayUi.java', 'w', encoding='utf8').write(o)
+              open(D + 'AlarmService.java', 'w', encoding='utf8').write(a)
+              open('/tmp/alarm.applied', 'w').write('1')
+              print('one-ring applied to Java')
+          except SystemExit:
+              raise
+          except Exception as e:
+              print('SKIP one-ring (Java):', e)
+          EOF
+
+      - name: Close the app question when you leave the app (Java, runs once, reverted automatically if it does not compile)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import sys
+          P = 'app/src/main/java/com/mzk/app/AppWatch.java'
+          try:
+              s = open(P, encoding='utf8').read()
+              if '/*away-fix*/' in s:
+                  print('away-fix already in Java')
+                  sys.exit(0)
+              A1 = "if (!on || (cur.length() > 0 && !cp.equals(cur))) {\n                away++;\n                if (away >= 6) {"
+              A2 = "    String nameOf(String p) {\n"
+              if s.count(A1) != 1 or s.count(A2) != 1:
+                  raise Exception('anchors %d %d' % (s.count(A1), s.count(A2)))
+              N1 = ("boolean imeNow = on && cur.length() > 0 && isIme(cur); /*away-fix*/\n"
+                    "            boolean awayNow = !on || cur.length() == 0 || (!cp.equals(cur) && !imeNow);\n"
+                    "            int needAway = !on ? 1 : (cur.length() == 0 ? 10 : (cur.equals(homePkg()) ? 1 : 3));\n"
+                    "            if (imeNow) {\n"
+                    "            } else if (awayNow) {\n"
+                    "                away++;\n"
+                    "                if (away >= needAway) {")
+              H = """    String homePkg() {
+                  try {
+                      Intent hi = new Intent(Intent.ACTION_MAIN);
+                      hi.addCategory(Intent.CATEGORY_HOME);
+                      android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(hi, PackageManager.MATCH_DEFAULT_ONLY);
+                      return (ri != null && ri.activityInfo != null) ? ri.activityInfo.packageName : "x";
+                  } catch (Exception e) {
+                      return "x";
+                  }
+              }
+
+              boolean isIme(String p) {
+                  try {
+                      android.view.inputmethod.InputMethodManager m = (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                      for (android.view.inputmethod.InputMethodInfo i : m.getEnabledInputMethodList()) {
+                          if (i.getPackageName().equals(p)) return true;
+                      }
+                  } catch (Exception e) {
+                  }
+                  return false;
+              }
+
+          """
+              s = s.replace(A1, N1).replace(A2, H + A2)
+              if s.count('{') != s.count('}'):
+                  raise Exception('braces not balanced')
+              open(P, 'w', encoding='utf8').write(s)
+              open('/tmp/alarm.applied', 'w').write('1')
+              print('away-fix applied to Java')
+          except SystemExit:
+              raise
+          except Exception as e:
+              print('SKIP away-fix (Java):', e)
+          EOF
+
       - name: Check pages (syntax + browser run)
         continue-on-error: true
         run: |
