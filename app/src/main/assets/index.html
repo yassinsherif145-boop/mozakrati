@@ -1207,7 +1207,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=153;
+const APP_VER=154;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1568,7 +1568,7 @@ function weeklyScreen(force){const k=rvWeek();closeWkS();if(!force&&!wkNeed()){n
  const sw=weekData(k);['nv','zq','ap','av','bl','es'].forEach(x=>{OP[x+k]=false});
  const o=document.createElement('div');o.id='wkOv';o.style.cssText='position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--tx);overflow:auto;padding:16px';
  o.innerHTML=`<div class="wkt">السجل الأسبوعي</div>${wkDetail(k,sw)}<div class="row" style="margin:12px 0 24px"><button class="go" id="wkOk" disabled>تم ✓</button> <button class="ch" onclick="wkLater()">بعدين</button></div>`;
- document.body.appendChild(o);const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim()))};o.addEventListener('input',wo);$('wkOk').onclick=()=>{S.wkd[k]=true;save();closeWkS();nat('reasoned')};wo();o.addEventListener('input',()=>{nat('reason');wkAutoSoon()});nat('silence',25)}
+ document.body.appendChild(o);const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim())&&wkAllOk(o))/*wk-tabs*/};o.addEventListener('input',wo);o.addEventListener('toggle',()=>setTimeout(wo,0),true);$('wkOk').onclick=()=>{S.wkd[k]=true;save();closeWkS();nat('reasoned')};wo();o.addEventListener('input',()=>{nat('reason');wkAutoSoon()});nat('silence',25)}
 let wkAT=null;
 function tabSeen(key){S.wkT=S.wkT||{};if(S.wkT[key])return;S.wkT[key]=1;save();wkAutoSoon()}
 function wkAutoSoon(){clearTimeout(wkAT);wkAT=setTimeout(wkAuto,2500)}
