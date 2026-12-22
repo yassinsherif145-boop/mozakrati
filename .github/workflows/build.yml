@@ -1787,6 +1787,107 @@ jobs:
               git pull --rebase -q || true
             done
           fi
+      - name: Fix daily score so prepared exams are not counted as done (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          P = 'app/src/main/assets/index.html'
+          s = open(P, encoding='utf8').read()
+          if '/*pct-fix*/' in s:
+              print('already in the page')
+              sys.exit(0)
+
+          def rep(old, new):
+              global s
+              if s.count(old) != 1:
+                  raise Exception('anchor not found once: ' + old[:60])
+              s = s.replace(old, new)
+
+          try:
+              m = re.search(r'const APP_VER=(\d+);', s)
+              if not m:
+                  raise Exception('APP_VER not found')
+              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+              rep('dn=list.length-pend.length,', 'dn=list.filter(i=>i.done).length/*pct-fix*/,')
+              rep('tot=list.length+mt.length;', 'tot=pend.length+dn+mt.length;')
+          except Exception as e:
+              print('SKIP Fix daily score so prepared exams are not counted as done:', e)
+              sys.exit(0)
+
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
+          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
+          if r.returncode != 0:
+              print('SKIP Fix daily score so prepared exams are not counted as done: syntax check failed', r.stderr[:300])
+              sys.exit(0)
+          open(P, 'w', encoding='utf8').write(s)
+          open('/tmp/pctfix.applied', 'w').write('1')
+          print('Fix daily score so prepared exams are not counted as done applied')
+
+          EOF
+          if [ -f /tmp/pctfix.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html
+            git diff --cached --quiet || git commit -m "daily score counts only done and not-done tasks"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
+      - name: Start the break after the last session too (runs once, skipped safely if the page differs)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re, subprocess, sys
+          P = 'app/src/main/assets/index.html'
+          s = open(P, encoding='utf8').read()
+          if '/*brk-last*/' in s:
+              print('already in the page')
+              sys.exit(0)
+
+          def rep(old, new):
+              global s
+              if s.count(old) != 1:
+                  raise Exception('anchor not found once: ' + old[:60])
+              s = s.replace(old, new)
+
+          try:
+              m = re.search(r'const APP_VER=(\d+);', s)
+              if not m:
+                  raise Exception('APP_VER not found')
+              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
+              rep("if(k<o.ses.n)S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};", "if(k<o.ses.n||o.ses.rest>0/*brk-last*/)S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};")
+          except Exception as e:
+              print('SKIP Start the break after the last session too:', e)
+              sys.exit(0)
+
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
+          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
+          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
+          if r.returncode != 0:
+              print('SKIP Start the break after the last session too: syntax check failed', r.stderr[:300])
+              sys.exit(0)
+          open(P, 'w', encoding='utf8').write(s)
+          open('/tmp/brklast.applied', 'w').write('1')
+          print('Start the break after the last session too applied')
+
+          EOF
+          if [ -f /tmp/brklast.applied ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add app/src/main/assets/index.html
+            git diff --cached --quiet || git commit -m "break also starts after the last session"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
+          fi
       - name: Add device event log (runs once, reverted automatically if it does not compile)
         run: |
           if [ -f app/src/main/java/com/mzk/app/EvLog.java ]; then echo "event log already in repo"; exit 0; fi
