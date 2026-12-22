@@ -1207,7 +1207,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=152;
+const APP_VER=153;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1866,7 +1866,7 @@ function trEnd(){ringOn(true);trOpen();const v=document.createElement('div');v.i
 function tendRoute(){const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(!r||!o){nat('reasoned');return}o.alr=1;save();trOpen();if($('txOv'))return;const v=document.createElement('div');v.id='txOv';v.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:97;text-align:center';v.innerHTML='<button class="go" id="txOk" style="font-size:22px;padding:14px 44px">تمام ✓</button>';document.body.appendChild(v);$('txOk').onclick=()=>{v.remove();ringOn(false);nat('reasoned')}}
 function trExt(m){m=Math.round(m);if(!(m>0)||m>99999){toast('اكتب دقايق صح');return}ringOn(false);nat('reasoned');const v=$('txOv');if(v)v.remove();const r=S.run,o=r&&tmGet(r.id,r.i,r.j);if(o){o.xt=(o.xt||0)+m;o.alr=0}save();tmSync();draw();trDraw()}
 /* وقت متبقي */
-function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=nm;if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}
+function rmInfo(){const T=mid(NOW()),nm=nowMin(),bed=parseClock(S.al.bed||'22:00'),st=alarmMinD(T.getDay());if(T.getDay()===RD()&&false)return null;const from=nm;if(nm<300&&bed>720/*bedfix*/)return{rem:0,bed};if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}
 let rmPT=0;
 function rmPop(id){const i=rmInfo();if(!i||i.rem<=0)return;const it=find(id);if(!it)return;rmCalc();const mine=tmSumEst(it)||0,ty=ymd(mid(NOW())),ex=(S.rmEx&&S.rmEx[ty])||[];const left=i.rem-mine,others=Object.keys(RMS).filter(k=>k!==id&&RMS[k]>=0),ws=others.reduce((a,k)=>a+RMS[k],0);
  let el=$('rmPop');if(!el){el=document.createElement('div');el.id='rmPop';el.style.cssText='position:fixed;left:8px;right:8px;bottom:12px;z-index:97;background:var(--sf);color:var(--tx);border:1.5px solid #0e7490;border-radius:14px;padding:10px 12px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.35)';document.body.appendChild(el)}
