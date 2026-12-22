@@ -1,0 +1,83 @@
+{
+ "v": 1,
+ "time": "2026-12-22 10:33 UTC",
+ "run": "200",
+ "sha": "bd26f2d",
+ "build": "success",
+ "ok": false,
+ "problems": [
+  {
+   "kind": "js-runtime",
+   "title": "خطأ وقت التشغيل: عادات سيئة",
+   "file": "",
+   "line": 0,
+   "detail": "ReferenceError: HB is not defined\n    at eval (eval at evaluate (:377:30), <anonymous>:1:17)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:77)\n    at eval (<anonymous>)\n    at UtilityScript.evaluate (<anonymous>:377:30)\n    at UtilityScript.<anonymous> (<anonymous>:1:47) | ReferenceError: HB is not defined ←     at eval (eval at evaluate (:377:30), <anonymous>:1:17) ←     at eval (eval at evaluate (:377:30), <anonymous>:1:77) ←     at eval (<anonymous>) ←     at UtilityScript.evaluate (<anonymous>:377:30) ←     at Util"
+  },
+  {
+   "kind": "js-runtime",
+   "title": "خطأ وقت التشغيل: إدارة العادات",
+   "file": "",
+   "line": 0,
+   "detail": "ReferenceError: HB is not defined\n    at eval (eval at evaluate (:377:30), <anonymous>:1:17)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:76)\n    at eval (<anonymous>)\n    at UtilityScript.evaluate (<anonymous>:377:30)\n    at UtilityScript.<anonymous> (<anonymous>:1:47) | ReferenceError: HB is not defined ←     at eval (eval at evaluate (:377:30), <anonymous>:1:17) ←     at eval (eval at evaluate (:377:30), <anonymous>:1:76) ←     at eval (<anonymous>) ←     at UtilityScript.evaluate (<anonymous>:377:30) ←     at Util"
+  },
+  {
+   "kind": "js-runtime",
+   "title": "خطأ وقت التشغيل: سجل عاداتي",
+   "file": "",
+   "line": 0,
+   "detail": "ReferenceError: HB is not defined\n    at eval (eval at evaluate (:377:30), <anonymous>:1:17)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:77)\n    at eval (<anonymous>)\n    at UtilityScript.evaluate (<anonymous>:377:30)\n    at UtilityScript.<anonymous> (<anonymous>:1:47) | ReferenceError: HB is not defined ←     at eval (eval at evaluate (:377:30), <anonymous>:1:17) ←     at eval (eval at evaluate (:377:30), <anonymous>:1:77) ←     at eval (<anonymous>) ←     at UtilityScript.evaluate (<anonymous>:377:30) ←     at Util"
+  },
+  {
+   "kind": "js-runtime",
+   "title": "خطأ وقت التشغيل: تقرير العادات",
+   "file": "",
+   "line": 0,
+   "detail": "ReferenceError: HB is not defined\n    at eval (eval at evaluate (:377:30), <anonymous>:1:17)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:77)\n    at eval (<anonymous>)\n    at UtilityScript.evaluate (<anonymous>:377:30)\n    at UtilityScript.<anonymous> (<anonymous>:1:47) | ReferenceError: HB is not defined ←     at eval (eval at evaluate (:377:30), <anonymous>:1:17) ←     at eval (eval at evaluate (:377:30), <anonymous>:1:77) ←     at eval (<anonymous>) ←     at UtilityScript.evaluate (<anonymous>:377:30) ←     at Util"
+  },
+  {
+   "kind": "habits",
+   "title": "تدفق العادات فشل",
+   "detail": "Page.evaluate: ReferenceError: HB is not defined\n    at eval (eval at evaluate (:377:30), <anonymous>:1:1)\n    at eval (<anonymous>)\n    at UtilityScript.evaluate (<anonymous>:377:30)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)"
+  }
+ ],
+ "passed": [
+  "صياغة index.html (سكريبت 1)",
+  "صياغة ai.js",
+  "تحميل الصفحة + ai.js + habits.js من غير أخطاء",
+  "كل دوال الأزرار موجودة (157 اسم)",
+  "فتح: الإعدادات",
+  "فتح: تبويب الإعدادات t",
+  "فتح: تبويب الإعدادات c",
+  "فتح: تبويب الإعدادات n",
+  "فتح: تبويب الإعدادات w",
+  "فتح: تبويب الإعدادات g",
+  "فتح: تبويب الإعدادات y",
+  "فتح: تبويب الإعدادات j",
+  "فتح: تبويب الإعدادات u",
+  "فتح: تبويب الإعدادات k",
+  "فتح: تبويب الإعدادات q",
+  "فتح: تبويب الإعدادات p",
+  "فتح: تبويب الإعدادات x",
+  "فتح: تبويب الإعدادات d",
+  "فتح: الحاجات اليومية",
+  "فتح: كل المهام",
+  "فتح: الغابة",
+  "فتح: مادة اليوم",
+  "فتح: الشجرة",
+  "فتح: نافذة المنبه #alarm",
+  "فتح: شاشة #reason",
+  "فتح: شاشة #warn",
+  "فتح: شاشة #pend",
+  "فتح: السجل الأسبوعي #wk",
+  "فتح: الحاجات اليومية #daily",
+  "فتح: نهاية الوقت #tend",
+  "فتح: شاشة #pz",
+  "فتح: شاشة عاداتي #hab",
+  "فتح: المساعد",
+  "فتح: سجل التطبيق",
+  "فتح: ملخص من السجل",
+  "فتح: تقرير المشكلة",
+  "محادثة المساعد (سؤال ورد)",
+  "بناء الـ APK (الجافا اتجمّعت)"
+ ]
+}
