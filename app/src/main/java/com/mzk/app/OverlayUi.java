@@ -927,6 +927,7 @@ public class OverlayUi {
 
     static void startRing(final Context c) {
         try {
+            if (AlarmService.running) return; /*one-ring*/
             stopRingNow();
             ringWanted = true;
             Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);

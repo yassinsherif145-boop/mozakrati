@@ -112,6 +112,10 @@ public class AlarmService extends Service {
                 .build();
         startForeground(55, n);
         running = true;
+        try {
+            OverlayUi.stopRing();
+        } catch (Exception e0) {
+        }
         quietUntil = 0;
         grace = 0;
         nextTry = 0;

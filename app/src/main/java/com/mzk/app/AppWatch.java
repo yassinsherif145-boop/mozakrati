@@ -322,9 +322,13 @@ public class AppWatch extends Service {
         String cp = OverlayUi.checkPkg;
         if (OverlayUi.checkShown && cp != null && !"__test".equals(cp)) {
             // بنعتبره «خرج» بس لو الشاشة اتقفلت أو دخل تطبيق تاني فعلاً لمدة ~3 ثواني (مش مجرد حدث وقتي من الكيبورد/النافذة)
-            if (!on || (cur.length() > 0 && !cp.equals(cur))) {
+            boolean imeNow = on && cur.length() > 0 && isIme(cur); /*away-fix*/
+            boolean awayNow = !on || cur.length() == 0 || (!cp.equals(cur) && !imeNow);
+            int needAway = !on ? 1 : (cur.length() == 0 ? 10 : (cur.equals(homePkg()) ? 1 : 3));
+            if (imeNow) {
+            } else if (awayNow) {
                 away++;
-                if (away >= 6) {
+                if (away >= needAway) {
                     away = 0;
                     fresh.add(cp);
                     log(this, "DISMISS away pkg=" + cp + " cur=" + cur + " screenOn=" + on);
@@ -364,6 +368,28 @@ public class AppWatch extends Service {
             lastPrompt = now;
             prompt(cur, now);
         }
+    }
+
+    String homePkg() {
+        try {
+            Intent hi = new Intent(Intent.ACTION_MAIN);
+            hi.addCategory(Intent.CATEGORY_HOME);
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(hi, PackageManager.MATCH_DEFAULT_ONLY);
+            return (ri != null && ri.activityInfo != null) ? ri.activityInfo.packageName : "x";
+        } catch (Exception e) {
+            return "x";
+        }
+    }
+
+    boolean isIme(String p) {
+        try {
+            android.view.inputmethod.InputMethodManager m = (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            for (android.view.inputmethod.InputMethodInfo i : m.getEnabledInputMethodList()) {
+                if (i.getPackageName().equals(p)) return true;
+            }
+        } catch (Exception e) {
+        }
+        return false;
     }
 
     String nameOf(String p) {
