@@ -1398,6 +1398,37 @@ jobs:
           git config user.email github-actions@github.com
           git add app/src/main
           git diff --cached --quiet || (git commit -m "step 1: weekly percent, break after last session, alarm banner, AI logs tab, faster review" && git push)
+      - name: Apply v155 - old WebView settings fix (runs once)
+        continue-on-error: true
+        run: |
+          if grep -q "const APP_VER=15[5-9]" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix155.py <<'PYEOF'
+          import re
+          P='app/src/main/assets/index.html'; A='app/src/main/assets/ai.js'
+          h=open(P,encoding='utf8').read(); a=open(A,encoding='utf8').read()
+          def one(s,o,n):
+              assert s.count(o)==1,(o,s.count(o)); return s.replace(o,n)
+          # old WebView has no `inset`
+          F='top:0;right:0;bottom:0;left:0'
+          h=re.sub(r'inset:0(?![\d ])',F,h); a=re.sub(r'inset:0(?![\d ])',F,a)
+          h=one(h,"max-width:640px;width:100%\"></div>","max-width:640px;width:100%;min-width:0\"></div>")
+          # goal tab -> inside apps tab
+          s=h.index("}else if(stTab==='g'){"); e=h.index("}else if(stTab===",s+10)
+          body=h[s+len("}else if(stTab==='g'){"):e]; h=h[:s]+h[e:]
+          h=one(h,"}else if(stTab==='w'){","}else if(stTab==='w'){"+body.rstrip()+"\n  ")
+          h=one(h,"['g','🎯 هدف التطبيقات'],","")
+          h=h.replace('🧩','🔒').replace('🧱','📚')
+          h=one(h,'const APP_VER=154','const APP_VER=155')
+          open(P,'w',encoding='utf8').write(h); open(A,'w',encoding='utf8').write(a)
+          open('START_HERE.md','a',encoding='utf8').write("- v155: إصلاح نوافذ الإعدادات على WebView القديم (مفيش inset)، هدف التطبيقات جوه تبويب التطبيقات، أيقونات قديمة بدل اللي مش بتظهر.\n")
+          PYEOF
+          python3 /tmp/fix155.py
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets START_HERE.md; exit 1; }
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html app/src/main/assets/ai.js START_HERE.md
+          git commit -m "v155: fix settings on old WebView, merge app goal tab"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
