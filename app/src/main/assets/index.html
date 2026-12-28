@@ -4,6 +4,8 @@
 <title>My Studying Session</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
+*{-webkit-tap-highlight-color:transparent}
+*:focus{outline:none}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef2f4;--sf:#fff;--tx:#14212b;--mu:#5d6c78;--ac:#1b4f72;--rd:#c0392b;--gn:#2e7d4f;--ln:#d5dde2;--yl:#b58900}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181e;--sf:#18242c;--tx:#e8eef2;--mu:#93a4b0;--ac:#6db3e0;--rd:#ef7b6c;--gn:#65c28b;--ln:#2a3a45;--yl:#e3b341}}
 :root[data-theme="dark"]{--bg:#10181e;--sf:#18242c;--tx:#e8eef2;--mu:#93a4b0;--ac:#6db3e0;--rd:#ef7b6c;--gn:#65c28b;--ln:#2a3a45;--yl:#e3b341}
@@ -1213,7 +1215,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=159;
+const APP_VER=160;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -2049,4 +2051,32 @@ function apkBanner(j){const d=document.createElement('div');d.id='apkBn';d.style
  d.innerHTML='<div style="flex:1 1 140px;font-weight:700">فيه نسخة جديدة من التطبيق</div><button class="go" id="apkGo">تحديث الآن</button><button class="ch" id="apkLater">بعدين</button>';document.body.appendChild(d);
  $('apkGo').onclick=()=>{d.remove();Android.apkInstall();apkWatch(false);toast('بيحمّل التحديث…')};$('apkLater').onclick=()=>{S.apkSkip=j.tag;save();d.remove()}}
 setTimeout(()=>{if(S.al&&S.al.updAuto!==false&&!location.hash)apkCheck(true)},6000);
-</script></body></html>
+</script><script>
+/* v160: مسافات flex على WebView القديم (مفيش gap) */
+(function(){
+if(!document.body)return;
+var t=document.createElement('div');t.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';
+t.appendChild(document.createElement('div'));t.appendChild(document.createElement('div'));
+document.body.appendChild(t);var ok=t.scrollHeight===1;document.body.removeChild(t);
+if(ok&&!window.FORCE_GAP)return;
+function fix(){
+var a=document.body.getElementsByTagName('*'),i,j;
+for(i=0;i<a.length;i++){
+var e=a[i],c=getComputedStyle(e);
+if(c.display!=='flex'&&c.display!=='inline-flex')continue;
+var col=c.flexDirection.indexOf('column')===0,wrap=c.flexWrap!=='nowrap';
+var x=parseFloat(c.columnGap)||0,y=parseFloat(c.rowGap)||0;
+if(!x&&!y)continue;
+var k=[];for(j=0;j<e.children.length;j++){var s=getComputedStyle(e.children[j]);if(s.display!=='none'&&s.position!=='absolute'&&s.position!=='fixed')k.push(e.children[j]);}
+for(j=0;j<k.length;j++){
+var last=j===k.length-1,side=c.direction==='rtl'?'marginLeft':'marginRight';
+if(c.flexDirection==='row-reverse')side=side==='marginLeft'?'marginRight':'marginLeft';
+var add=function(p,v){var m=k[j],key='g'+p;if(m[key])return;if(v&&!(parseFloat(getComputedStyle(m)[p])||0)){m.style[p]=v+'px';m[key]=1;}};
+if(col){if(!last)add(c.flexDirection==='column-reverse'?'marginTop':'marginBottom',y);}
+else{if(!last)add(side,x);if(wrap)add('marginBottom',y);}
+}}}
+var busy=0;function later(){if(busy)return;busy=1;requestAnimationFrame(function(){busy=0;try{fix()}catch(e){}});}
+new MutationObserver(later).observe(document.body,{childList:true,subtree:true});later();
+})();
+</script>
+</body></html>
