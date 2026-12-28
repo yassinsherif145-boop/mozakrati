@@ -1,3 +1,5 @@
+> **للـAI: اقرا `AI_CONTEXT.md` الأول (خفيف ومتحدّث تلقائي مع كل بناء). مش محتاج تقرا باقي الملف ده.**
+
 # START_HERE — "مذاكرتي" (My Studying Session)
 **Read ONLY this file (it is short). Do NOT open the whole `index.html` (~250KB) or `docs/NOTES_FULL.md` (old history, ~48KB). Find code with `grep -n "function NAME" app/src/main/assets/index.html` and read ~40 lines around it.**
 

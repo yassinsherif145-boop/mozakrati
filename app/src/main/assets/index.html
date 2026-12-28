@@ -2024,7 +2024,7 @@ function apkJ(){try{return JSON.parse(Android.apkStatus())}catch(e){return {}}}
 function apkTxt(j){return j.st==='checking'?'بيشيّك…':j.st==='new'?'فيه نسخة جديدة (build '+(j.nw-100)+')':j.st==='none'?'أنت على آخر نسخة ✓':j.st==='dl'?'بيحمّل '+j.pct+'%':j.st==='ready'?'اتحمّل. كمّل التثبيت من الشاشة اللي فتحت':(j.st==='perm'||j.st==='err')?(j.msg||''):''}
 function aiCopy(){const t=`I own an Android app called "مذاكرتي" (Java WebView app + one big HTML/JS file).
 Code (public): https://github.com/yassinsherif145-boop/mozakrati
-Read ONLY this short guide (about 4KB): https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/START_HERE.md
+Read ONLY this light, auto-updated context file first (about 10KB, it has everything you need to know): https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/AI_CONTEXT.md - and only if you need code, read the relevant section of https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/AI_CODE.md .
 Do NOT open the whole index.html (250KB) or anything in docs/ - grep by function name and read ~40 lines. I am on a free plan with tiny limits.
 Rules: short Egyptian Arabic. Get push access (GitHub tool; if you have none, tell me the linking steps for your platform), edit, push to main; the build runs on GitHub Actions. Without push access send ONLY the changed files.
 My request: `;const done=()=>toast('اتنسخت. الصقها في أي AI واكتب طلبك');try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>{aiCp2(t);done()});return}}catch(e){}aiCp2(t);done()}
