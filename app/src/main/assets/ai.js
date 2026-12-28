@@ -181,7 +181,7 @@
   function logOpen() {
     flush(); closeOv('aiLg');
     var o = document.createElement('div'); o.id = 'aiLg';
-    o.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
     o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:14px;padding:12px;width:100%;max-width:520px"><div style="font-weight:800;margin-bottom:6px">سجل التطبيق (' + LG.length + ' سطر)</div><textarea id="aiLgT" readonly rows="15" style="width:100%;font-size:11px;direction:ltr"></textarea><div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="go" id="aiLgC1">نسخ آخر 150</button><button class="ch" id="aiLgC2">نسخ الكل</button><button class="ch" id="aiLgS">💾 حفظ كملف</button><button class="ch" id="aiLgX" style="color:var(--rd)">مسح</button><button class="ch" id="aiLgQ">قفل</button></div></div>';
     document.body.appendChild(o);
     var ta = $('aiLgT'); ta.value = logText(150);
@@ -303,7 +303,7 @@
     closeOv('aiPv'); ROWS = [];
     var it = (js && js.items && js.items.length) ? js.items : [], t0 = iso(today());
     var o = document.createElement('div'); o.id = 'aiPv';
-    o.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto';
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto';
     var h = '<div style="background:var(--sf);color:var(--tx);border-radius:14px;padding:12px;width:100%;max-width:560px"><div style="font-weight:800;font-size:17px;margin-bottom:4px">راجع قبل الإضافة</div>';
     if (js && js.unclear) h += '<div style="font-size:13px;background:rgba(245,158,11,.15);border-radius:8px;padding:6px 8px;margin:4px 0">⚠ ' + E(js.unclear) + '</div>';
     if (!it.length) h += '<div style="margin:8px 0">مفيش مهام اتفهمت من الكلام ده. اكتبها بشكل أوضح (النوع + التاريخ).</div>';
@@ -403,7 +403,7 @@
   function aiSum() {
     closeOv('aiSum');
     var o = document.createElement('div'); o.id = 'aiSum';
-    o.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+    o.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
     o.innerHTML = '<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:100%;max-width:520px;max-height:92vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">📊 ملخص من السجل</b><button class="ch" id="smQ">قفل</button></div>' +
       '<div style="font-size:12px;opacity:.75;margin:6px 0">بيتعمل من سجل التطبيق بس. اللي مش مسجّل بيقولك إنه معندوش فكرة.</div>' +
       '<input type="text" id="smQs" style="width:100%" placeholder="سؤال (اختياري) — فاضي = ملخص عام">' +
