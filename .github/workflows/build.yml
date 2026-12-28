@@ -1514,6 +1514,34 @@ jobs:
           git add app/src/main/assets/index.html START_HERE.md
           git commit -m "v158: accumulated percentage difference and weekly tab toggle"
           git push
+      - name: Apply v159 - restore original shapes (runs once)
+        continue-on-error: true
+        run: |
+          if grep -Eq "const APP_VER=(159|1[6-9][0-9])" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix159.py <<'ENDFIX'
+          P='app/src/main/assets/index.html'
+          h=open(P,encoding='utf8').read()
+          def one(o,n,c=1):
+              global h
+              assert h.count(o)==c,(o,h.count(o)); h=h.replace(o,n)
+          # original icons back: every place that had 🧱 before v155 (📚 lines that were original stay)
+          one("['c','🔒 التحدي']","['c','🧩 التحدي']")
+          for pre,post in [('n:12px 0 4px">', " راكمت</h3>'+e"), ('ave();draw()">', ' راكمت في الرس'), ("t2=dt('zq'+k,`", ' راكمت كم مرة '), ("t2=dt('zq'+k,`", ' راكمت كم مرة '), ('an> ${cs.a} · ', ' ${si.z}</div>'), ("ديثات'],['k','", " راكمت كم مرة'"), ('wWarn()"],\n [\'', ' شاشة الأسباب '), ('v class="rsh">', " راكمت</div>'+"), ("'+g.d)}${sec('", " راكمت',g.A,'r")]:
+              h=h.replace(pre+'📚'+post,pre+'🧱'+post)
+          h=h.replace("dt('zq'+k,`📚","dt('zq'+k,`🧱")
+          # original interval picker back
+          one("""sRow('كل قد إيه','',`<input type="number" min="5" max="120" value="${a.rsnI||10}" style="width:70px" onchange="setAl('rsnI',Math.max(5,Math.min(120,+this.value||10)))"> دقيقة`)""",
+          """sRow('كل قد إيه','',selH('rsnI',[[5,'5 دقايق'],[10,'10 دقايق'],[15,'15 دقيقة'],[20,'20 دقيقة']].concat([5,10,15,20].includes(+a.rsnI||10)?[]:[[+a.rsnI,a.rsnI+' دقيقة']]),a.rsnI||10))""",2)
+          one('const APP_VER=158','const APP_VER=159')
+          open(P,'w',encoding='utf8').write(h)
+          open('START_HERE.md','a',encoding='utf8').write("- v159: رجعت أيقونتين 🧩 و🧱 الأصليين، ورجع اختيار «كل قد إيه» قايمة.\n")
+          ENDFIX
+          python3 /tmp/fix159.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html START_HERE.md
+          git commit -m "v159: restore original icons and interval picker"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
