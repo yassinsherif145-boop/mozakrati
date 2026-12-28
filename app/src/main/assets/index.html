@@ -494,7 +494,7 @@ function alChk(){const sl=scheduleList(),r=(sl.rings||[])[0],now=Date.now();let 
 function delItem(id){trPush(id);const it0=find(id);if(it0){tmStopFor(id,null,null);it0.subs.forEach((s,i)=>{tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))})}S.items=S.items.filter(x=>x.id!==id);patUnlearn(id);accClean();save();tmSync();draw()}
 function addSub(id,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;if(find(id).subs.length>=subMax(find(id))){toast('وصلت أقصى عدد أجزاء — زوّد في المهام الصغيرة');return}el.dataset.busy=1;find(id).subs.push({t:v,d:false,on:null,ad:ymd(NOW())});OP['t'+kpath(id,find(id).subs.length-1,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250);return}draw();setTimeout(()=>{const e=document.querySelector('[data-i="'+id+'"]');if(e)e.focus()},0)}
 function setSub(id,i,el,soft){const v=el.value.trim();if(!v||el.dataset.busy)return;el.dataset.busy=1;find(id).subs[i].t=v;OP['t'+kpath(id,i,null)]=true;delete DR[el.dataset.dr];actMark();save();if(soft){nativeSync();setTimeout(softDraw,250)}else draw()}
-function chkDone(it){const nm=it.subs.filter(x=>x.t),T0=mid(NOW()),n0=diff(prs(it.due),T0),ok=it.big?(it.subs.length&&it.subs.every(x=>x.t&&x.d)):it.type==='exam'?(nm.length&&nm.every(x=>x.d)&&!it.subs.some((q,k)=>!q.t&&n0>=2&&planned(it,k)>=T0)):(nm.length&&nm.every(x=>x.d));if(ok){it.done=ymd(NOW());tmFin(it);patEval(it)}}
+function chkDone(it){const nm=it.subs.filter(x=>x.t),T0=mid(NOW()),n0=diff(prs(it.due),T0),ok=it.big?(it.subs.some(x=>x.t)&&it.subs.every((x,k)=>x.t?x.d:bigDay(it,x,k)<T0)):it.type==='exam'?(nm.length&&nm.every(x=>x.d)&&!it.subs.some((q,k)=>!q.t&&n0>=2&&planned(it,k)>=T0)):(nm.length&&nm.every(x=>x.d));if(ok){it.done=ymd(NOW());tmFin(it);patEval(it)}}
 function togSub(id,i){const it=find(id),s=it.subs[i];if(!s.d&&estGate(it,i))return;s.d=!s.d;s.on=s.d?ymd(NOW()):null;if(s.c&&s.c.length)s.c.forEach(q=>{q.d=s.d;q.on=s.on});if(s.d){tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j))}chkDone(it);actMark();save();draw()}
 function kidSync(it,s){const all=s.c.length>0&&s.c.every(x=>x.d);if(all!==!!s.d){s.d=all;s.on=all?ymd(NOW()):null;chkDone(it)}}
 function togK(id,i){const k='k'+id+':'+i;OP[k]=!OP[k];draw()}
@@ -508,7 +508,7 @@ function kidsHtml(it,s,i){const k='k'+it.id+':'+i,open=OP[k]||(s.c&&s.c.length);
   return `<div class="kc ${q.d?'d':''} ${on?'on':''} "><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="kt" onclick="kcTog('${it.id}',${i},${j})">${esc(q.t)}</span>${on?`<div class="kb"><button class="del" onclick="editKid('${it.id}',${i},${j})" aria-label="عدّل">✎</button><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`:''}</div>`}).join('');
  const inp=(!(s.c||[]).length||OP['ka'+it.id+':'+i])?`<div class="kc on kin"><input type="text" data-k="${it.id}:${i}" placeholder="مهمة صغيرة" onkeydown="if(event.key==='Enter'||event.keyCode===13)addKid('${it.id}',${i},this)"><button class="del" onclick="addKid('${it.id}',${i},this.previousElementSibling)" aria-label="أضف">＋</button></div>`:`<div class="kc kp" onclick="togKA('${it.id}',${i})">＋</div>`;
  return `<div class="kids">${ch}${inp}</div>`}
-function delSub(id,i){const s=find(id).subs[i];tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j));if(s.a){s.t='';s.d=false;s.on=null;s.c=[]}else{find(id).subs.splice(i,1);tmShift(id,i,null)}save();tmSync();draw()}
+function delSub(id,i){const s=find(id).subs[i];tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j));if(s.a||(find(id).big&&bigDay(find(id),s,i)<=mid(NOW()))){s.t='';s.d=false;s.on=null;s.c=[]}else{find(id).subs.splice(i,1);tmShift(id,i,null)}save();tmSync();draw()}
 function addSubj(){const n=$('sn').value.trim();if(!n)return;S.subjects.push({id:uid(),name:n,code:$('sc').value.trim()||n[0],days:nd.slice()});nd=[];$('sn').value='';$('sc').value='';save();draw()}
 function setType(k){type=k;pd=null;pdT=false;pdE=false;sizeT=false;if(k==='exam'){size='s'}else{exDate='';kwSel=null;kwOff=false}draw()}
 function togDay(id,d){const s=S.subjects.find(x=>x.id===id);s.days=s.days.includes(d)?s.days.filter(x=>x!==d):s.days.concat(d);save();draw()}
@@ -533,7 +533,8 @@ const sr=(it,s,i,tg,nodel)=>`<div class="sb ${s.d?'d':''}${!nodel&&s.c&&s.c.leng
 
 const pin=(it,i,ph)=>`<div class="sb"><input type="checkbox" onchange="partDone('${it.id}',${i},this)" aria-label="خلصت"><input type="text" data-dr="${it.id}:${i}" placeholder="${ph}" oninput="partIn('${it.id}',${i},this)" onblur="partBlur(event,'${it.id}',${i},this)" onkeydown="if(event.key==='Enter')setSub('${it.id}',${i},this)"><button class="del" onclick="pinOpen('${it.id}',${i},'t')" aria-label="الوقت">⏱</button><button class="del" onclick="pinOpen('${it.id}',${i},'k')" aria-label="قسّم">＋</button></div>`;
 function pinOpen(id,i,w){const it=find(id),s=it&&it.subs[i];if(!s)return;const el=document.querySelector('input[data-dr="'+id+':'+i+'"]'),v=el?el.value.trim():'';if(!s.t)s.t=v||('جزء '+(i+1));delete DR[id+':'+i];actMark();save();draw();setTimeout(()=>{if(w==='t')tmTogP(id,i,null);else togK(id,i)},60)}
-function bigSubs(it){return it.subs.map((s,i)=>{const dy=DN[addD(prs(it.created),i).getDay()];return s.t&&s.d?sr(it,s,i,`<span class="tg">${dy}</span>`):s.t?sr(it,s,i,`<span class="tg">${dy}</span>`):pin(it,i,`جزء ${i+1} (${dy})`)}).join('')}
+function bigDay(it,s,i){return mid(s.ad?prs(s.ad):addD(prs(it.created),i))}
+function bigSubs(it){const T=mid(NOW()),now=[],fut=[];it.subs.forEach((s,i)=>{const d=bigDay(it,s,i),n=DN[d.getDay()];if(d>T){fut.push(s.t?sr(it,s,i,`<span class="tg">${n}</span>`):pin(it,i,`جزء ${i+1} (${n})`));return}if(!s.t){if(+d===+T)now.push(pin(it,i,`جزء ${i+1}`));return}if(d<T&&s.d&&s.on!==ymd(T))return;now.push(sr(it,s,i,''))});return (now.length?`<div class="tgrp"><span class="tg">${DN[T.getDay()]}</span>${now.join('')}</div>`:'')+fut.join('')}
 function freeMark(){try{const e=document.querySelector('#addTab>summary');if(e)e.textContent=S.al.freeMode?'＋ مهمة جديدة (مستثناة)':'＋ مهمة جديدة'}catch(x){}}
 function freeTog(id){const it=find(id);if(!it)return;it.free=!it.free;save();setOpen();draw()}
 function freeNew(){S.al.freeMode=!S.al.freeMode;save();freeMark();if(S.al.freeMode){setClose();const at=$('addTab');if(at){at.open=true;try{at.scrollIntoView()}catch(e){}}toast('وضع المهام المستثناة شغال')}else{setOpen();toast('وضع المهام المستثناة اتقفل')}}
@@ -1207,7 +1208,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=155;
+const APP_VER=156;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1509,9 +1510,11 @@ function dySettings(a){let b='';
  b+=sRow('الحاجات اليومية','قايمة مهام يومية مالهاش علاقة بالمذاكرة. بتفتحها بسحب صباعك لفوق من تحت الشاشة خالص، أو من الزرار تحت. الحاجة اللي تعملها بتتشطب وتختفي وتروح للسجل تحت.',tgl('dyOn',a.dyOn!==false));
  b+=sRow('وقت التنبيه','بيرن كل يوم في الوقت ده لو لسه فيه حاجات في القايمة.',`<input type="time" value="${esc(a.dyT||'19:00')}" onchange="setAl('dyT',this.value||'19:00')">`);
  b+=sRow('منبه وتحدي','بيرن بصوت، ولما تحل التحدي القايمة تفتح على طول حتى لو برا التطبيق. نوع التحدي وعدده من تبويب «التحدي».',tgl('dyRing',a.dyRing!==false));
+ b+=sRow('التحدي مع المنبه','مقفول = المنبه يرن والقايمة تفتح من غير تحدي.',tgl('dyCh',a.dyCh!==false));
  b+='<div class="row" style="margin:10px 0"><button class="go" onclick="setClose();dyOpen()">افتح القايمة</button></div>';
- const h=dyD().hist.slice().reverse();b+=`<h4 style="margin:14px 0 4px">السجل (${h.length})</h4><div class="sd">لو علّمت حاجة بالغلط رجّعها من هنا.</div>`;
+ const h=dyD().hist.slice().reverse();b+=`<details ${window.__dyLo?'open':''} ontoggle="window.__dyLo=this.open"><summary style="margin:14px 0 4px;font-weight:700">السجل (${h.length})</summary><div class="sd">لو علّمت حاجة بالغلط رجّعها من هنا.</div>`;
  b+=h.length?h.map(x=>`<div class="sr"><div class="srt"><span>${esc(x.t)} <span class="tg">${fd(x.at)}</span></span><span class="row" style="margin:0;flex-wrap:nowrap"><button class="ch" onclick="dyBack('${x.id}')">رجّعها</button><button class="del" onclick="dyHDel('${x.id}')" aria-label="مسح">✕</button></span></div></div>`).join(''):'<div class="tg">فاضي</div>';
+ b+='</details>';
  return b}
 function dyAlarm(){if(!dyOn()||!dyN()){nat('reasoned');return}window.__dyAl=1;
  const go=()=>{S.dy.seen=ymd(mid(NOW()));save();nat('reason');dyOpen();nativeSync()};
