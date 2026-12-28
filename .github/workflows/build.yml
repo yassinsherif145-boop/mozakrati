@@ -1459,6 +1459,32 @@ jobs:
           git add app/src/main/assets/index.html START_HERE.md
           git commit -m "v156: group late homework parts, daily items challenge toggle and folded log"
           git push
+      - name: Apply v157 - reminder rules (runs once)
+        continue-on-error: true
+        run: |
+          if grep -Eq "const APP_VER=(15[7-9]|1[6-9][0-9])" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix157.py <<'ENDFIX'
+          P='app/src/main/assets/index.html'
+          h=open(P,encoding='utf8').read()
+          def one(o,n):
+              global h
+              assert h.count(o)==1,(o,h.count(o)); h=h.replace(o,n)
+          one("function pendList(){const L=[];", """function rsRec(x,yd){S.pp=S.pp||[];S.accu=S.accu||[];const a=x.k==='acc';if(!S.pp.some(p=>p.d===yd&&p.id===x.id))S.pp.push({d:yd,id:x.id,t:x.t,r:'بدون سبب',k:a?'a':'n'});if(a&&!S.accu.some(q=>q.d===yd&&q.id===x.id))S.accu.push({d:yd,id:x.id,t:x.t})}
+          function rsTidy(){if(TM||!S.rsFrom)return;const T=mid(NOW()),ws=ymd(wkStart(T));let n=0;for(let k=14;k>=1;k--){const D=addD(T,-k),yd=ymd(D);if(yd<S.rsFrom)continue;pendFor(D).forEach(x=>{if(yd<ws||(x.k==='acc'&&!S.al.accRm)){rsRec(x,yd);n++}})}if(n)save()}
+          function rsNo(id,yd){const y=x=>x.yd||ymd(addD(mid(NOW()),-1)),V={};[].slice.call(document.querySelectorAll('.rsT')).forEach(t=>V[t.id]=t.value);if(!RS.test)RS.pend.filter(x=>x.id===id&&y(x)===yd).forEach(x=>(x.yds||[yd]).forEach(d=>rsRec(x,d)));const L=RS.pend.filter(x=>!(x.id===id&&y(x)===yd));save();if(!L.length){RSG=false;S.rsWait=false;S.rsWaitT=0;save();closeReason();if(location.hash==='#pend')location.hash='';nat('reasoned');draw();return}RS.pend=L;if(RSG){pendForm(L);Object.keys(V).forEach(k=>{if($(k))$(k).value=V[k]});rsChk2()}else pendAsk(L)}
+          function pendList(){rsTidy();const L=[];""")
+          one('onclick="rsDel(\'${x.id}\')">مسح</button>', 'onclick="rsDel(\'${x.id}\')">مسح</button><button class="ch" style="float:left;font-size:12px;padding:3px 8px;margin-right:6px;color:#fff;border-color:rgba(255,255,255,.4)" onclick="rsNo(\'${x.id}\',\'${x.yd||ymd(addD(mid(NOW()),-1))}\')">من غير سبب</button>')
+          one("}else if(stTab==='k'){\n", "}else if(stTab==='k'){\n  b+=sRow('المتراكم يظهر في التذكير','مقفول = المتراكم يتسجل هنا على طول، والتذكير للي ما اتعملش بس.',tgl('accRm',!!a.accRm));\n")
+          one('const APP_VER=156','const APP_VER=157')
+          open(P,'w',encoding='utf8').write(h)
+          open('START_HERE.md','a',encoding='utf8').write("- v157: التذكير: زرار «من غير سبب»، الأسبوع اللي فات يتسجل «بدون سبب» لوحده، المتراكم برا التذكير إلا لو اتفعّل (al.accRm).\n")
+          ENDFIX
+          python3 /tmp/fix157.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html START_HERE.md
+          git commit -m "v157: reminder without-reason button, weekly reset, accumulated off reminder"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
