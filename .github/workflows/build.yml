@@ -1485,6 +1485,35 @@ jobs:
           git add app/src/main/assets/index.html START_HERE.md
           git commit -m "v157: reminder without-reason button, weekly reset, accumulated off reminder"
           git push
+      - name: Apply v158 - accumulated log options (runs once)
+        continue-on-error: true
+        run: |
+          if grep -Eq "const APP_VER=(15[89]|1[6-9][0-9])" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix158.py <<'ENDFIX'
+          P='app/src/main/assets/index.html'
+          h=open(P,encoding='utf8').read()
+          def one(o,n):
+              global h
+              assert h.count(o)==1,(o,h.count(o)); h=h.replace(o,n)
+          # accumulated percentage: (done + late-done) / (all + late) shown as a difference
+          one("function wkRender(){", """function accDiff(k,sw){if(sw.pct==null||!sw.acl.length)return null;const e=ymd(addD(prs(k),6)),dn=(S.items||[]).filter(i=>i.done&&i.done>=k&&i.done<=e).length,un=(S.miss||[]).filter(r=>r.due>=k&&r.due<=e).length,base=s=>String(s).replace(/ \\([^)]*\\)$/,'');let ad=0;sw.acl.forEach(a=>{const p=String(a.t).split(' — '),it=(S.items||[]).find(i=>i.title===base(p[0]));if(!it)return;if(p.length>1){const x=it.subs.find(q=>q.t===p.slice(1).join(' — '));if(x?x.d:it.done)ad++}else if(it.done)ad++});return Math.round((dn+ad)/(dn+un+sw.acl.length)*100)-sw.pct}
+          function accTag(k,sw){if(!S.al.accPct)return'';const n=accDiff(k,sw);return n==null?'':`<small dir="ltr" style="font-weight:700;margin-inline-start:4px">${n<0?'−':'+'}${Math.abs(n)}</small>`}
+          function wkRender(){""")
+          one("""${d.pct==null?'—':d.pct+'%'}</span>""", """${d.pct==null?'—':d.pct+'%'}</span>${accTag(k,d)}""")
+          # accumulated tab inside the weekly log can be hidden
+          i=h.index('function wkDetail(k,sw){'); j=h.index("const t2=dt('zq'+k,",i); assert j<h.index('function wkRender(){')
+          h=h[:j]+"const t2=S.al.wkZq===false?'':dt('zq'+k,"+h[j+len("const t2=dt('zq'+k,"):]
+          one("}else if(stTab==='k'){\n", "}else if(stTab==='k'){\n  b+=sRow('تبويبة المتراكم في السجل الأسبوعي','',tgl('wkZq',a.wkZq!==false));\n  b+=sRow('نسبة المتراكم جنب الأسبوعي','الرقم اللي جنب النسبة = الفرق لو المتراكم اتحسب معاها: (اللي اتعمل + المتراكم اللي اتعمل) ÷ (كل المهام + المتراكم).',tgl('accPct',!!a.accPct));\n")
+          one('const APP_VER=157','const APP_VER=158')
+          open(P,'w',encoding='utf8').write(h)
+          open('START_HERE.md','a',encoding='utf8').write("- v158: راكمت كم مرة: إخفاء تبويبتها من السجل الأسبوعي (al.wkZq)، ونسبة المتراكم كفرق +/− جنب نسبة الأسبوع (al.accPct).\n")
+          ENDFIX
+          python3 /tmp/fix158.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html START_HERE.md
+          git commit -m "v158: accumulated percentage difference and weekly tab toggle"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
