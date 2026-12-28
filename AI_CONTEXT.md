@@ -1,5 +1,5 @@
 # AI_CONTEXT — مذاكرتي (اتولّد تلقائي مع كل بناء، متعدّلوش بإيدك)
-نسخة الواجهة 161 · نسخة المساعد 10 · APK 1.2 (code 100) · بصمة الكود 0de66e5c
+نسخة الواجهة 164 · نسخة المساعد 10 · APK 1.2 (code 100) · بصمة الكود 5c9443fe
 اقرا الملف ده الأول بس. لو محتاج كود، افتح `AI_CODE.md` على القسم اللي يخصّك. وماتطلبش من صاحب التطبيق حاجة غير ZIP جديد من الريبو.
 
 ## التطبيق في سطرين
@@ -21,7 +21,7 @@
 ## الملفات
 | ملف | حجم | سطور |
 |---|---|---|
-| app/src/main/assets/index.html | 287KB | 2083 |
+| app/src/main/assets/index.html | 291KB | 2098 |
 | app/src/main/assets/ai.js | 105KB | 1312 |
 | java/ActionActivity.java | 1KB | 40 |
 | java/AlarmActivity.java | 4KB | 164 |
@@ -45,22 +45,22 @@
 | .github/workflows/build.yml | 161KB | 1799 |
 
 ## أجزاء الواجهة (دوال في index.html، الرقم = رقم السطر، التفاصيل في AI_CODE.md)
-- **المؤقت والجلسات** (80): trPurge@442 trPush@443 trPushDy@444 trRestore@445 sesDur@1459 sesRow@1460 sesSet@1464 sesOff@1468 sesNeedWhat@1469 sesNext@1470 sesBox@1471 sesWhat@1472 sesCheck@1474 sesEnd@1475 tmStopChoice@1480 sesAsk@1482 sesAuto@1483 sesDist@1484 sesSettings@1490 sesPath@1492 sesWk@1493 sesLDel@1497 tmAvg@1600 tmGet@1658 tmElapsed@1663 tmPartMs@1665 tmPartEst@1666 tmTaskMs@1667 tmTogP@1669 tmEst@1670 …
-- **المنبه والإشعارات** (26): alChk@486 ring@658 allAvg@757 alarmMinD@911 ringW@933 alState@941 alBanner@943 alStart@950 alLater@952 setAl@968 alarmTasks@1067 alTap@1070 alInfo@1144 alReg@1155 alNone@1156 notifPayload@1163 alDraw@1278 alCheck@1290 alNew@1293 alGo@1294 scheduleList@1299 spread@1312 nativeSync@1313 allShow@1538 allBack@1543 ringOn@1697
-- **المهام والتنقية** (27): delItem@495 addSub@496 addKid@503 delKid@505 delSub@512 addSubj@513 delSubj@518 restDates@522 adderHtml@544 vis@864 preSchool@866 sweep@867 restoreMiss0@878 prevLessons@894 todayTasks@914 editDlg@1168 editSub@1171 editKid@1172 editItem@1174 adderBlur@1228 hardConfirm@1244 restoreMiss@1266 addItem@1388 missPartDel@1545 missDel@1546 delTl@1906 delBrl@1907
-- **السجلات والأسبوعي** (29): daysLeft@525 wkTopOn@617 logToday@625 weekData@635 weeksAll@645 dayItems@686 daysPage@702 wkZq@708 wkDetail@712 wkRender@735 yrList@751 yrCal@752 yrPick@753 yrRender@760 wkAft@909 wkStartMin@910 wkMig@1576 wkNeed@1578 weeklyScreen@1579 wkAutoSoon@1586 wkAllOk@1587 wkIsDone@1593 wkAuto@1594 wkFin@1597 wkLater@1598 wkCheck@1599 wkTime@1909 wkEst@1921 wkAdd@1926
-- **الإعدادات** (31): setSub@497 setType@514 setCode@778 featShow@944 setClose@964 setOpen@965 stTabSet@973 stDraw@974 updApply@1218 updInstall@1221 updFile@1222 updCheck@1223 updBack@1224 updReset@1225 setLead@1274 stPat@1622 stRsn@1634 stopAsk@1706 stWatch@1947 stSync@1973 stRange@1974 stLabel@1980 stAgg@1983 stOpts@1995 stHtml@1999 stRender@2020 stMode@2021 stNav@2022 stN@2023 stPick@2024 …
-- **الحاجات اليومية** (16): dyHtml@559 dyD@1502 dyOn@1503 dyN@1504 dyImp@1505 dyRow@1506 dyOpen@1507 dyClose@1508 dyDraw@1509 dySet@1511 dyDel@1513 dyChk@1514 dyBack@1516 dyHDel@1517 dySettings@1518 dyAlarm@1528
-- باقي الدوال: 332 (الفهرس الكامل في AI_CODE.md)
+- **المؤقت والجلسات** (81): trPurge@444 trPush@445 trPushDy@446 trRestore@447 sesDur@1469 sesRow@1470 sesSet@1474 sesOff@1478 sesNeedWhat@1479 sesNext@1480 sesBox@1481 sesWhat@1482 sesCheck@1484 sesEnd@1485 tmStopChoice@1490 sesAsk@1492 sesAuto@1493 sesDist@1494 sesSettings@1500 sesPath@1502 sesWk@1503 sesLDel@1507 tmAvg@1610 tmGet@1668 tmElapsed@1673 tmPartMs@1675 tmPartEst@1676 tmTaskMs@1677 tmTogP@1679 tmEst@1680 …
+- **المنبه والإشعارات** (26): alChk@488 ring@660 allAvg@759 alarmMinD@913 ringW@935 alState@943 alBanner@945 alStart@952 alLater@954 setAl@970 alarmTasks@1077 alTap@1080 alInfo@1154 alReg@1165 alNone@1166 notifPayload@1173 alDraw@1288 alCheck@1300 alNew@1303 alGo@1304 scheduleList@1309 spread@1322 nativeSync@1323 allShow@1548 allBack@1553 ringOn@1707
+- **المهام والتنقية** (28): delItem@497 addSub@498 addKid@505 delKid@507 delSub@514 addSubj@515 delSubj@520 restDates@524 adderHtml@546 vis@866 preSchool@868 sweep@869 restoreMiss0@880 prevLessons@896 todayTasks@916 editDlg@1178 editSub@1181 editKid@1182 editItem@1184 adderBlur@1238 hardConfirm@1254 restoreMiss@1276 addItem@1398 missPartDel@1555 missDel@1556 delTl@1916 delBrl@1917 addTree@2088
+- **السجلات والأسبوعي** (29): daysLeft@527 wkTopOn@619 logToday@627 weekData@637 weeksAll@647 dayItems@688 daysPage@704 wkZq@710 wkDetail@714 wkRender@737 yrList@753 yrCal@754 yrPick@755 yrRender@762 wkAft@911 wkStartMin@912 wkMig@1586 wkNeed@1588 weeklyScreen@1589 wkAutoSoon@1596 wkAllOk@1597 wkIsDone@1603 wkAuto@1604 wkFin@1607 wkLater@1608 wkCheck@1609 wkTime@1919 wkEst@1931 wkAdd@1936
+- **الإعدادات** (31): setSub@499 setType@516 setCode@780 featShow@946 setClose@966 setOpen@967 stTabSet@982 stDraw@983 updApply@1228 updInstall@1231 updFile@1232 updCheck@1233 updBack@1234 updReset@1235 setLead@1284 stPat@1632 stRsn@1644 stopAsk@1716 stWatch@1957 stSync@1983 stRange@1984 stLabel@1990 stAgg@1993 stOpts@2005 stHtml@2009 stRender@2030 stMode@2031 stNav@2032 stN@2033 stPick@2034 …
+- **الحاجات اليومية** (16): dyHtml@561 dyD@1512 dyOn@1513 dyN@1514 dyImp@1515 dyRow@1516 dyOpen@1517 dyClose@1518 dyDraw@1519 dySet@1521 dyDel@1523 dyChk@1524 dyBack@1526 dyHDel@1527 dySettings@1528 dyAlarm@1538
+- باقي الدوال: 334 (الفهرس الكامل في AI_CODE.md)
 
 ## بيانات S (حقول فعلية مستخرجة من الكود)
-- حقول S: al items run brk subjects miss tt pp pz accu trees watch log pat notes trash tms kw rmEx apx brl sesLog tlog sd rsd dy wkd wrs exLead start fst qpool wkT avgSeen patQ updUrl rsWaitT seen acc yend ch rsFrom ts rvh as act dr stopPend rsWait lsRead qfAt trId rdT accC ttv wd wkm ttw wkl apkSkip
+- حقول S: al items run brk subjects miss tt pp pz trees accu watch log pat notes tms trash kw tlog brl apx rmEx sd sesLog rsd dy wkd wrs start exLead fst updUrl patQ qpool avgSeen wkT seen rsWaitT ch rsFrom acc yend rvh as rsWait dr ts stopPend act qfAt trId lsRead wkl wd accC ttw ttv apkSkip wkm rdT
 - إعدادات `S.al.*`: accPct accRm after bed brkLen bubRp bubSz chOn cut dyCh dyName dyOn dyRing dyT exd freeMode gap hol hwd learn max nq ntMode ntOff on patThr pick qo rest restSet ringStop rsW rsnE rsnI rsnOn rsnS rule rvd scope sdOn sdPause sents skip stopGate types updAuto warn wkAfter wkZq wkf
 - الشكل: items `{id,type:exam|hw,title,due,show,start,created,done:"YYYY-MM-DD"|null,m:missed,keep,subs:[{t,d,on,ad}],ses:{n,len,rest},est,ac,ts,sd,sb,sw}` · log[يوم] `{tot,dn,sc,st,ac,u,d,dl}` · sesLog `{id,t0,d,task,sj,par,part,k,n,what,ok}` · tlog `{id,d,title,sub,est,act,parts}` · brl `{id,t0,d,what,ms,task,part}` · miss `{id,t,ty,due,subs}` · pp `{d,t,r}` · trees/fst الشجر والغابة · tt الجدول `{n,times,c,names}`.
 - حالة جارية: `S.run` (عدّاد شغال) `S.brk` (استراحة/توقيف) `S.pz` (توقيف). ملاحظة: `S.accu` = المتراكم (راكمت) مش اللي اتعمل.
 
 ## تبويبات الإعدادات
-t=⏰ التوقيت · c=🧩 التحدي · n=🔔 الصوت والإشعارات · w=📱 التطبيقات · y=📝 الحاجات اليومية · j=⏱ سجل الجلسات · u=🔄 التحديثات · k=🧱 راكمت كم مرة · q=⏳ وقت المهام · p=🔁 نمط المهام · x=🗑 المحذوف · d=💾 البيانات
+t=⏰ التوقيت · c=🧩 التحدي · n=🔔 الصوت والإشعارات · w=📱 التطبيقات · y=📝 الحاجات اليومية · u=🔄 التحديثات · k=🧱 راكمت كم مرة · q=⏳ وقت المهام · p=🔁 نمط المهام · x=🗑 المحذوف · l=🗒 باقي اللي الـ AI شايفه · d=💾 البيانات
 
 ## واجهة الجافا (Bridge) المتاحة للـJS
 sttStart(String lang) · sttStop() · onAlarm(String ev, int v) · setTasks(String json) · setSchedule(String json) · testRing(int min) · saveUpdate(String html, int ver) · rollbackUpdate() · resetUpdate() · pageOk() · reloadPage() · saveState(String json) · loadState() · pickTone() · toneName() · saveText(String name, String text) · speak(String t) · setTimer(String json) · watchStatus() · testPrompt() · openUsageSettings() · openOverlaySettings() · apkCheck() · apkStatus() · apkInstall() · openDndSettings() · dndOk() · appsList() · setTracked(String json) · apkVer() · watchLog() · ring(boolean on) · appIcons(String json) · takePz() · usageData()
