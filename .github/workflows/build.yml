@@ -1542,6 +1542,86 @@ jobs:
           git add app/src/main/assets/index.html START_HERE.md
           git commit -m "v159: restore original icons and interval picker"
           git push
+      - name: Apply v167 - lists page (runs once)
+        continue-on-error: true
+        run: |
+          if grep -Eq "const APP_VER=(16[7-9]|1[7-9][0-9])" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix167.py <<'ENDFIX'
+          import re
+          P='app/src/main/assets/index.html'
+          h=open(P,encoding='utf8').read()
+          def one(o,n):
+              global h
+              assert h.count(o)==1,(o,h.count(o)); h=h.replace(o,n)
+          BLK=r'''/* v167: صفحة القوايم: تبويبات بعرض الشاشة، وقت لكل قايمة ودورة قفل */
+          var HBO='u';
+          const LN={u:'Urgent',d:'Deadline',a:'Admin',f:'Fun'},CY=['d','a','f'];
+          function ltS(){const d=ymd(NOW());S.ll=S.ll||{};if(!S.lt||S.lt.d!==d||!S.lt.done)S.lt={d,cur:'',since:0,done:{},prev:null};return S.lt}
+          function ltLeft(){const t=ltS();return t.cur?(S.ll[t.cur]||0)-(Date.now()-t.since)/60000:0}
+          function ltLock(k){const t=ltS();return k!=='u'&&(!!t.done[k]||(!!t.cur&&t.cur!==k))}
+          function ltSnap(){const t=ltS();return JSON.stringify({cur:t.cur,since:t.since,done:t.done})}
+          function ltSet(k,v){ltS();S.ll[k]=Math.max(0,parseInt(v,10)||0);save()}
+          function ltStart(k){const t=ltS();if(ltLock(k))return;if(!S.ll[k]){toast('اكتب الدقايق');return}t.prev=ltSnap();t.cur=k;t.since=Date.now();save();hbDraw()}
+          function ltUndo(){const t=ltS();if(!t.prev)return;Object.assign(t,JSON.parse(t.prev));t.prev=null;save();hbDraw()}
+          function ltEnd(){const t=ltS(),k=t.cur;if(!k)return;const old=Object.assign({},t.done);t.cur='';
+           if(k!=='u'){t.done[k]=1;const L=hbLists();if(CY.every(x=>t.done[x]||(x!==k&&!L[x].some(e=>!e.done))))t.done={}}
+           t.prev=JSON.stringify({cur:'',since:0,done:old});save();
+           if($('sdOv'))sdClose();if($('dyOv'))dyClose();hbOpen();toast('وقت '+LN[k]+' خلص')}
+          function hbLists(){const T=mid(NOW()),ty=ymd(T),L={u:[],d:[],a:[],f:[]};
+           (S.items||[]).forEach(i=>{if(i.dropped||(i.done&&i.done!==ty))return;const k=i.lst||(i.m||!i.due||vis(i,T)?'u':'d');L[k].push({it:i,done:!!i.done})});
+           L.d.sort((a,b)=>String(a.it.due).localeCompare(String(b.it.due)));
+           (S.urg=S.urg||[]).forEach((r,i)=>L.u.push({r,i,k:'u',done:r.d}));
+           dyD().items.forEach((r,i)=>{if(r&&r.t)L.a.push({r,i,k:'a',done:r.d})});
+           (S.fun=S.fun||[]).forEach((r,i)=>L.f.push({r,i,k:'f',done:r.d}));return L}
+          function hbArr(k){return k==='u'?(S.urg=S.urg||[]):k==='a'?dyD().items:(S.fun=S.fun||[])}
+          function hbChk(k,i,v){if(k==='a')dyChk(i,v);else{hbArr(k)[i].d=v;save()}hbDraw()}
+          function hbDel(k,i){hbArr(k).splice(i,1);save();hbDraw()}
+          function hbMove(k,i,to){if(!to||to===k)return;const r=hbArr(k).splice(i,1)[0];hbArr(to).push({t:r.t,d:r.d});save();hbDraw()}
+          function hbLst(id,v){const it=find(id);if(!it)return;if(v)it.lst=v;else delete it.lst;save();draw()}
+          function hbAdd(k){const e=$('hbIn'+k),t=e.value.trim();if(!t)return;hbArr(k).push({t,d:false});save();hbDraw()}
+          function hbSel(opts,cur,on){return `<select class="ch" onchange="${on}">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>`}
+          function hbCard(e,k){const T=mid(NOW()),it=e.it;
+           if(!it){return `<div class="tk tkH${e.done?' dn':''}" style="margin:0 0 8px;padding:10px"><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="hbChk('${e.k}',${e.i},this.checked)"><div class="bn">${esc(e.r.t)}</div></div><div style="display:flex;justify-content:space-between;margin-top:6px">${hbSel([['u','Urgent'],['a','Admin'],['f','Fun']],e.k,`hbMove('${e.k}',${e.i},this.value)`)}<button class="ch" style="color:var(--rd)" onclick="hbDel('${e.k}',${e.i})">حذف</button></div></div>`}
+           const dated=it.due&&!it.m,col=!dated?'':k==='u'?'var(--rd)':k==='d'&&diff(shw(it),T)<=3?'var(--yl)':'';
+           const mv=hbSel([['','تلقائي'],['u','Urgent'],['d','Deadline']],it.lst||'',`hbLst('${it.id}',this.value)`);
+           const h=dated?card(it).replace('<div class="row tkx">','<div class="row tkx">'+mv):`<div class="tk tkH${e.done?' dn':''}" style="padding:10px"><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="toggle('${it.id}')"><div class="bn" onclick="editItem('${it.id}')">${esc(it.title)}</div></div></div>`;
+           return `<div style="margin-bottom:8px;border-radius:14px;${col?'border:3px solid '+col:''}">${h}</div>`}
+          function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists(),t=ltS(),y=o.scrollTop,f=o.querySelector('details.tk[open]'),fy=f?f.scrollTop:0;
+           let h='';try{const i=rmInfo();if(i&&i.rem>0)h+=`<div style="font-size:13px;margin-bottom:8px">⏳ لحد النوم <b>${fmtRm(i.rem)}</b></div>`}catch(e){}
+           if(t.prev)h+=`<button class="ch" style="margin-bottom:8px" onclick="ltUndo()">↩ تراجع</button>`;
+           [['u','🔥'],['d','📅'],['a','🗂'],['f','🎉']].forEach(([k,ic])=>{const lock=ltLock(k),op=HBO===k&&!lock,run=t.cur===k,n=L[k].filter(e=>!e.done).length;
+            h+=`<button class="ch${op?' on':''}" style="display:flex;width:100%;justify-content:space-between;margin:0 0 8px;font-weight:700;${lock?'opacity:.45':''}" onclick="hbTab('${k}')"><span>${lock?'🔒':ic} ${LN[k]}</span><span>${run?fmtRm(Math.ceil(ltLeft())):n}</span></button>`;
+            if(!op)return;
+            h+=`<div style="display:flex;align-items:center;margin-bottom:8px"><input type="number" min="0" value="${S.ll[k]||''}" placeholder="دقيقة" style="width:80px;margin-left:8px" onchange="ltSet('${k}',this.value)">${run?'':`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}${k==='d'?'<button class="ch" style="margin-right:auto" onclick="sdOpen()">📚</button>':k==='a'?'<button class="ch" style="margin-right:auto" onclick="dyOpen()">📋</button>':''}</div>`;
+            h+=L[k].map(e=>hbCard(e,k)).join('');
+            if(k!=='d')h+=`<div style="display:flex;margin-bottom:10px"><input id="hbIn${k}" style="flex:1;min-width:0;margin-left:8px" onkeydown="if(event.key==='Enter')hbAdd('${k}')"><button class="ch" onclick="hbAdd('${k}')">＋</button></div>`});
+           o.innerHTML=h+`<button class="ch" style="margin-top:8px" onclick="hbClose()">الرئيسية</button>`;
+           o.scrollTop=y;const g=o.querySelector('details.tk[open]');if(g)g.scrollTop=fy}
+          function hbTab(k){if(ltLock(k)){toast('القايمة مقفولة');return}HBO=HBO===k?'':k;hbDraw()}
+          function hbOpen(){let o=$('hbOv');if(!o){o=document.createElement('div');o.id='hbOv';o.className='sdO';o.style.zIndex=65;document.body.appendChild(o)}hbDraw()}
+          function hbClose(){const o=$('hbOv');if(o)o.remove();draw()}
+          (function(){const st=document.createElement('style');st.textContent='#hbOv details.tk[open]{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;overflow:auto;margin:0;border-radius:0;background:var(--sf)}';document.head.appendChild(st);
+           const b=document.createElement('button');b.className='ch';b.textContent='▦ القوايم';b.style.cssText='position:fixed;bottom:16px;right:16px;z-index:20;background:var(--bg)';b.onclick=hbOpen;document.body.appendChild(b);
+           const d0=draw;draw=function(){d0();hbDraw()};
+           setInterval(function(){const t=ltS();if(t.cur){if(ltLeft()<=0)ltEnd();else if($('hbOv')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))hbDraw()}},15000)})();
+          if(S.al&&!S.al.v167){S.al.v167=1;S.al.dyRing=false;save()}
+          setTimeout(function(){try{hbOpen()}catch(e){}},0);
+          '''
+          s=h.index('/* v165'); e=h.index('/* v160')
+          h=h[:s]+BLK+h[e:]
+          # daily-items alarm removed
+          h,n=re.subn(r"\n?[ \t]*b\+=sRow\([^\n]*?tgl\('dy(?:Ring|Ch)',a\.dy(?:Ring|Ch)!==false\)\);","",h)
+          assert n==2,n
+          one('const APP_VER=166','const APP_VER=167')
+          open(P,'w',encoding='utf8').write(h)
+          open('START_HERE.md','a',encoding='utf8').write("- v167: صفحة القوايم تبويبات بعرض الشاشة وكروت المهام الأصلية، المهمة بتفتح صفحة كاملة، دورة قفل Deadline/Admin/Fun (Urgent مفتوحة) وتراجع، نقل وحذف، منبه الحاجات اليومية اتلغى.\n")
+          ENDFIX
+          python3 /tmp/fix167.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html START_HERE.md
+          git commit -m "v167: lists page as full-width tabs with original cards and lock cycle"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
