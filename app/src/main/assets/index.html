@@ -594,7 +594,7 @@ const MS=['ينا','فبر','مار','أبر','ماي','يون','يول','أغس
 const scCol=v=>v>=8?'#22c55e':v>=5?'#f59e0b':'#ef4444';
 const cls=v=>v===0?'#22c55e':v===1?'#f59e0b':'#ef4444';
 const fd=k=>{const d=prs(k);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()%100).padStart(2,'0')};
-const wn=k=>{const e=addD(prs(k),6);return Math.ceil((Math.round((e-new Date(e.getFullYear(),0,1))/864e5)+1)/7)};
+const wn=k=>{const e=addD(prs(k),3);return Math.ceil((Math.round((e-new Date(e.getFullYear(),0,1))/864e5)+1)/7)};
 const ymk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const OP={};
 const dt=(k,t,b,c)=>`<details data-k="${k}" ${OP[k]?'open':''} ontoggle="OP[this.dataset.k]=this.open;if(this.open)tabSeen(this.dataset.k)" class="${c||'wc'}"><summary>${t}</summary>${b}</details>`;
@@ -1215,7 +1215,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=160;
+const APP_VER=161;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
