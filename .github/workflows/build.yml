@@ -1429,6 +1429,36 @@ jobs:
           git add app/src/main/assets/index.html app/src/main/assets/ai.js START_HERE.md
           git commit -m "v155: fix settings on old WebView, merge app goal tab"
           git push
+      - name: Apply v156 - homework grouping and daily list (runs once)
+        continue-on-error: true
+        run: |
+          if grep -q "const APP_VER=15[6-9]" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix156.py <<'ENDFIX'
+          P='app/src/main/assets/index.html'
+          h=open(P,encoding='utf8').read()
+          def one(o,n):
+              global h
+              assert h.count(o)==1,(o,h.count(o)); h=h.replace(o,n)
+          # 1) big homework: unfinished past parts join today's, passed days hidden
+          s=h.index('function bigSubs(it){'); e=h.index('\n',s)
+          h=h[:s]+'''function bigDay(it,s,i){return mid(s.ad?prs(s.ad):addD(prs(it.created),i))}
+          function bigSubs(it){const T=mid(NOW()),now=[],fut=[];it.subs.forEach((s,i)=>{const d=bigDay(it,s,i),n=DN[d.getDay()];if(d>T){fut.push(s.t?sr(it,s,i,`<span class="tg">${n}</span>`):pin(it,i,`جزء ${i+1} (${n})`));return}if(!s.t){if(+d===+T)now.push(pin(it,i,`جزء ${i+1}`));return}if(d<T&&s.d&&s.on!==ymd(T))return;now.push(sr(it,s,i,''))});return (now.length?`<div class="tgrp"><span class="tg">${DN[T.getDay()]}</span>${now.join('')}</div>`:'')+fut.join('')}'''+h[e:]
+          one("ok=it.big?(it.subs.length&&it.subs.every(x=>x.t&&x.d))","ok=it.big?(it.subs.some(x=>x.t)&&it.subs.every((x,k)=>x.t?x.d:bigDay(it,x,k)<T0))")
+          one("if(s.a){s.t='';","if(s.a||(find(id).big&&bigDay(find(id),s,i)<=mid(NOW()))){s.t='';")
+          # 2) daily items: challenge on/off, log folded
+          one("b+='<div class=\"row\" style=\"margin:10px 0\"><button class=\"go\" onclick=\"setClose();dyOpen()\">","b+=sRow('التحدي مع المنبه','مقفول = المنبه يرن والقايمة تفتح من غير تحدي.',tgl('dyCh',a.dyCh!==false));\n b+='<div class=\"row\" style=\"margin:10px 0\"><button class=\"go\" onclick=\"setClose();dyOpen()\">")
+          one('b+=`<h4 style="margin:14px 0 4px">السجل (${h.length})</h4><div class="sd">','b+=`<details ${window.__dyLo?\'open\':\'\'} ontoggle="window.__dyLo=this.open"><summary style="margin:14px 0 4px;font-weight:700">السجل (${h.length})</summary><div class="sd">')
+          one("""):'<div class=\"tg\">فاضي</div>';\n return b}""","""):'<div class=\"tg\">فاضي</div>';\n b+='</details>';\n return b}""") if """'<div class=\"tg\">فاضي</div>';\n return b}""" in h else None
+          one('const APP_VER=155','const APP_VER=156')
+          open(P,'w',encoding='utf8').write(h)
+          open('START_HERE.md','a',encoding='utf8').write("- v156: الواجب الكبير: أجزاء الأيام الفايتة اللي ما اتعملتش بتتجمع مع النهاردة والأيام الفايتة بتستخبى؛ الحاجات اليومية: خيار التحدي (dyCh) والسجل مقفول جوه تبويبة.\n")
+          ENDFIX
+          python3 /tmp/fix156.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html START_HERE.md
+          git commit -m "v156: group late homework parts, daily items challenge toggle and folded log"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
