@@ -2,7 +2,7 @@
 (function () {
   if (window.__mzkAI) return;
   window.__mzkAI = 1;
-  var AI_VER = 11, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
+  var AI_VER = 10, LK = 'mzk_ailog', KK = 'mzk_gkey', MK = 'mzk_gmodel', OK = 'mzk_logoff', DK = 'mzk_aidays';
   function $(i) { return document.getElementById(i); }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function stamp(t) { var d = new Date(t || Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
@@ -236,7 +236,7 @@
   function needStrong(q) {
     q = String(q || '');
     if (q.length > 280) return true;
-    if (/(كود|أكواد|اكواد|برمج|جافا|java|تقرير|تحليل|حلل|احصائ|إحصائ|سنوي|قارن)/i.test(q)) return true;
+    if (/(كود|أكواد|اكواد|برمج|جافا|java|خطأ|غلط|مشكل|عطل|بايظ|error|bug|crash|سجل|تقرير|نمط|أنماط|انماط|تحليل|حلل|احصائ|إحصائ|متوسط|اسبوع|أسبوع|شهر|سنة|سنوي|منبه|تنبيه|عداد|إشعار|اشعار|رنين|استخدام|بدقة|دقيق|اتأكد|تأكد|قارن)/i.test(q)) return true;
     if (/(امتحان|واجب|تسليم|اختبار)/.test(q) && /(\d{1,2}\s*[\/\-]\s*\d{1,2}|يوم|بكرة|بكره|الأسبوع|الاسبوع|الجاي)/.test(q)) return true;
     return /(ضيف|أضف|اضف|عدّل|عدل|امسح|احذف|حضّر|حضر|وزّع|وزع)/.test(q) && /(مهمة|مهام|امتحان|واجب|جدول|مادة|مواد|حصة|حصص)/.test(q);
   }
@@ -639,7 +639,6 @@
       '4. Problems/bugs: quote RECENT_ERRORS / RECENT_LOG_LINES / NATIVE_EVENTS exactly (NATIVE_EVENTS is the phone-side Java log and the ONLY real evidence for alarm, timer, notification and app-usage problems: ARM OVERLAP = two reminders scheduled less than 5 minutes apart, SVC start alreadyRinging=true = two alarms rang together, TIMER = what the timer notification was given), say plainly if nothing is recorded, mark guesses with "احتمال". Code review is a separate tool: he writes "راجع كل البرنامج" or "راجع كود …".\n' +
       '5. REPORT REQUESTS (weekly, monthly, yearly, "how did I do", a summary of a period: any wording with that meaning, you decide by meaning and not by a keyword): do NOT write the report. Reply with a SHORT numbered list of 4 to 6 questions about what he can learn for that period, each one answerable from data you really have (done and not-done tasks and the percentage, time per task from TASK_TIMES, the patterns from TASK_PATTERNS - always include one question about them, accumulated reasons, sessions and breaks, app usage and the daily goal, alarms and timers), then ask which ones he wants. Never more than that, and do not ask about things you can already see. He picks, then you answer only those parts, with numbers taken from the data.\n' +
       '6. SPECIFIC QUESTIONS: when he asks about one thing, answer it directly from the data without needing the word report. If the data for it does not exist, say plainly "مفيش سجل لـ ... لحد دلوقتي" and say exactly which log would have to be added so he can add it; never guess. If a pattern status says there is not enough data, say that and how many more times are needed.\n' +
-      '7. He often just describes a problem or a wish in plain words (not a question): answer with the short practical fix or the action. Do not analyse, do not list possibilities, do not think out loud. When he asks to add tasks, ALWAYS end with the actions block; never say you added something without the block.\n' +
       'WRITING: correct, simple Egyptian Arabic, spelled properly, no broken or invented words. Short lines, plain text, no tables, no headings, ** only around key words. Be brief: answer first, nothing after the answer.\n' +
       '=== APP DATA ===\n' + appCtx(q) + histTxt();
   }
@@ -950,15 +949,12 @@
     };
   }
   function aiActs(t) {
-    var m = /```\s*(?:actions|json)?\s*(\[[\s\S]*?\]|\{[\s\S]*?\})\s*```/i.exec(t); if (!m) return t;
+    var m = /```actions\s*([\s\S]*?)```/.exec(t); if (!m) return t;
     try {
-      var l = JSON.parse(m[1].replace(/,\s*([\]}])/g, '$1')); if (!Array.isArray(l)) l = [l];
-      var add = l.filter(function (x) { return x && x.op === 'addTasks'; }), ed = l.filter(function (x) { return x && x.op && x.op !== 'addTasks'; }), its = [];
-      add.forEach(function (a) { (a.items || []).forEach(function (z) { its.push(z); }); });
-      if (!add.length && !ed.length && l.length && l[0].title) its = l;
-      if (its.length) openPreview({ items: clean(its) });
+      var l = JSON.parse(m[1]), add = l.filter(function (x) { return x.op === 'addTasks'; }), ed = l.filter(function (x) { return x.op !== 'addTasks'; });
+      if (add.length) openPreview({ items: clean(add[0].items) });
       if (ed.length) confirmActs(ed);
-    } catch (e) { lg('ERR', 'ai actions: ' + e.message); return t.replace(m[0], '') + '\n(مقدرتش أفهم التعديل. اكتب طلبك تاني.)'; }
+    } catch (e) { lg('ERR', 'ai actions: ' + e.message); }
     return t.replace(m[0], '') || 'راجع التعديل ووافق عليه.';
   }
 
@@ -1208,7 +1204,7 @@
       if (e) cur.m.push({ r: 'e', x: errMsg(e) });
       else { t = aiActs(String(t || '')); var a = { r: 'a', x: t.trim() || 'الرد فاضي. جرّب تاني.' }; if (used && used !== pick) a.n = used; cur.m.push(a); }
       chSave(); if (CUR === cur) gRender(true);
-    }, { sys: chatSys(tx) + ACTS, json: false, contents: con, strong: strongQ, nothink: true });
+    }, { sys: chatSys(tx) + ACTS, json: false, contents: con, strong: strongQ });
   }
   function aiOpen() {
     closeOv('aiMain'); if (!$('gOne')) { var cs = document.createElement('style'); cs.id = 'gOne'; cs.textContent = '#gNw,#gTc,#gTt{display:none!important}'; document.head.appendChild(cs); } IMG = null; CUR = null; MODE = 'chat'; BUSY = false; gCss();
