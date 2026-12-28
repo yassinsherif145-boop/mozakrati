@@ -1,5 +1,5 @@
 # AI_CONTEXT — مذاكرتي (اتولّد تلقائي مع كل بناء، متعدّلوش بإيدك)
-نسخة الواجهة 155 · نسخة المساعد 10 · APK 1.2 (code 100) · بصمة الكود 23bd47f9
+نسخة الواجهة 156 · نسخة المساعد 10 · APK 1.2 (code 100) · بصمة الكود 318fca32
 اقرا الملف ده الأول بس. لو محتاج كود، افتح `AI_CODE.md` على القسم اللي يخصّك. وماتطلبش من صاحب التطبيق حاجة غير ZIP جديد من الريبو.
 
 ## التطبيق في سطرين
@@ -21,7 +21,7 @@
 ## الملفات
 | ملف | حجم | سطور |
 |---|---|---|
-| app/src/main/assets/index.html | 283KB | 2042 |
+| app/src/main/assets/index.html | 283KB | 2045 |
 | app/src/main/assets/ai.js | 105KB | 1312 |
 | java/ActionActivity.java | 1KB | 40 |
 | java/AlarmActivity.java | 4KB | 164 |
@@ -42,19 +42,19 @@
 | java/UsageCalc.java | 9KB | 231 |
 | java/Util.java | 4KB | 143 |
 | AndroidManifest.xml | 3KB | 96 |
-| .github/workflows/build.yml | 151KB | 1686 |
+| .github/workflows/build.yml | 154KB | 1716 |
 
 ## أجزاء الواجهة (دوال في index.html، الرقم = رقم السطر، التفاصيل في AI_CODE.md)
-- **المؤقت والجلسات** (80): trPurge@440 trPush@441 trPushDy@442 trRestore@443 sesDur@1448 sesRow@1449 sesSet@1453 sesOff@1457 sesNeedWhat@1458 sesNext@1459 sesBox@1460 sesWhat@1461 sesCheck@1463 sesEnd@1464 tmStopChoice@1469 sesAsk@1471 sesAuto@1472 sesDist@1473 sesSettings@1479 sesPath@1481 sesWk@1482 sesLDel@1486 tmAvg@1587 tmGet@1645 tmElapsed@1650 tmPartMs@1652 tmPartEst@1653 tmTaskMs@1654 tmTogP@1656 tmEst@1657 …
-- **المنبه والإشعارات** (26): alChk@484 ring@655 allAvg@752 alarmMinD@906 ringW@928 alState@936 alBanner@938 alStart@945 alLater@947 setAl@963 alarmTasks@1059 alTap@1062 alInfo@1136 alReg@1147 alNone@1148 notifPayload@1155 alDraw@1270 alCheck@1282 alNew@1285 alGo@1286 scheduleList@1291 spread@1304 nativeSync@1305 allShow@1525 allBack@1530 ringOn@1684
-- **المهام والتنقية** (27): delItem@493 addSub@494 addKid@501 delKid@503 delSub@510 addSubj@511 delSubj@516 restDates@520 adderHtml@541 vis@859 preSchool@861 sweep@862 restoreMiss0@873 prevLessons@889 todayTasks@909 editDlg@1160 editSub@1163 editKid@1164 editItem@1166 adderBlur@1220 hardConfirm@1236 restoreMiss@1258 addItem@1380 missPartDel@1532 missDel@1533 delTl@1893 delBrl@1894
-- **السجلات والأسبوعي** (29): daysLeft@523 wkTopOn@614 logToday@622 weekData@632 weeksAll@642 dayItems@683 daysPage@699 wkZq@705 wkDetail@709 wkRender@730 yrList@746 yrCal@747 yrPick@748 yrRender@755 wkAft@904 wkStartMin@905 wkMig@1563 wkNeed@1565 weeklyScreen@1566 wkAutoSoon@1573 wkAllOk@1574 wkIsDone@1580 wkAuto@1581 wkFin@1584 wkLater@1585 wkCheck@1586 wkTime@1896 wkEst@1908 wkAdd@1913
-- **الإعدادات** (31): setSub@495 setType@512 setCode@773 featShow@939 setClose@959 setOpen@960 stTabSet@968 stDraw@969 updApply@1210 updInstall@1213 updFile@1214 updCheck@1215 updBack@1216 updReset@1217 setLead@1266 stPat@1609 stRsn@1621 stopAsk@1693 stWatch@1934 stSync@1960 stRange@1961 stLabel@1967 stAgg@1970 stOpts@1982 stHtml@1986 stRender@2007 stMode@2008 stNav@2009 stN@2010 stPick@2011 …
-- **الحاجات اليومية** (16): dyHtml@556 dyD@1491 dyOn@1492 dyN@1493 dyImp@1494 dyRow@1495 dyOpen@1496 dyClose@1497 dyDraw@1498 dySet@1500 dyDel@1502 dyChk@1503 dyBack@1505 dyHDel@1506 dySettings@1507 dyAlarm@1515
-- باقي الدوال: 325 (الفهرس الكامل في AI_CODE.md)
+- **المؤقت والجلسات** (80): trPurge@440 trPush@441 trPushDy@442 trRestore@443 sesDur@1449 sesRow@1450 sesSet@1454 sesOff@1458 sesNeedWhat@1459 sesNext@1460 sesBox@1461 sesWhat@1462 sesCheck@1464 sesEnd@1465 tmStopChoice@1470 sesAsk@1472 sesAuto@1473 sesDist@1474 sesSettings@1480 sesPath@1482 sesWk@1483 sesLDel@1487 tmAvg@1590 tmGet@1648 tmElapsed@1653 tmPartMs@1655 tmPartEst@1656 tmTaskMs@1657 tmTogP@1659 tmEst@1660 …
+- **المنبه والإشعارات** (26): alChk@484 ring@656 allAvg@753 alarmMinD@907 ringW@929 alState@937 alBanner@939 alStart@946 alLater@948 setAl@964 alarmTasks@1060 alTap@1063 alInfo@1137 alReg@1148 alNone@1149 notifPayload@1156 alDraw@1271 alCheck@1283 alNew@1286 alGo@1287 scheduleList@1292 spread@1305 nativeSync@1306 allShow@1528 allBack@1533 ringOn@1687
+- **المهام والتنقية** (27): delItem@493 addSub@494 addKid@501 delKid@503 delSub@510 addSubj@511 delSubj@516 restDates@520 adderHtml@542 vis@860 preSchool@862 sweep@863 restoreMiss0@874 prevLessons@890 todayTasks@910 editDlg@1161 editSub@1164 editKid@1165 editItem@1167 adderBlur@1221 hardConfirm@1237 restoreMiss@1259 addItem@1381 missPartDel@1535 missDel@1536 delTl@1896 delBrl@1897
+- **السجلات والأسبوعي** (29): daysLeft@523 wkTopOn@615 logToday@623 weekData@633 weeksAll@643 dayItems@684 daysPage@700 wkZq@706 wkDetail@710 wkRender@731 yrList@747 yrCal@748 yrPick@749 yrRender@756 wkAft@905 wkStartMin@906 wkMig@1566 wkNeed@1568 weeklyScreen@1569 wkAutoSoon@1576 wkAllOk@1577 wkIsDone@1583 wkAuto@1584 wkFin@1587 wkLater@1588 wkCheck@1589 wkTime@1899 wkEst@1911 wkAdd@1916
+- **الإعدادات** (31): setSub@495 setType@512 setCode@774 featShow@940 setClose@960 setOpen@961 stTabSet@969 stDraw@970 updApply@1211 updInstall@1214 updFile@1215 updCheck@1216 updBack@1217 updReset@1218 setLead@1267 stPat@1612 stRsn@1624 stopAsk@1696 stWatch@1937 stSync@1963 stRange@1964 stLabel@1970 stAgg@1973 stOpts@1985 stHtml@1989 stRender@2010 stMode@2011 stNav@2012 stN@2013 stPick@2014 …
+- **الحاجات اليومية** (16): dyHtml@557 dyD@1492 dyOn@1493 dyN@1494 dyImp@1495 dyRow@1496 dyOpen@1497 dyClose@1498 dyDraw@1499 dySet@1501 dyDel@1503 dyChk@1504 dyBack@1506 dyHDel@1507 dySettings@1508 dyAlarm@1518
+- باقي الدوال: 326 (الفهرس الكامل في AI_CODE.md)
 
 ## بيانات S (حقول فعلية مستخرجة من الكود)
-- حقول S: al items run brk subjects miss tt pz trees pp watch log pat accu trash tms notes kw brl apx rmEx tlog sesLog sd rsd wkd dy wrs start exLead fst avgSeen qpool wkT updUrl patQ seen rsWaitT acc ch yend rvh stopPend as act dr ts rsWait trId qfAt lsRead rsFrom ttv wd accC wkm rdT apkSkip wkl ttw
+- حقول S: al items run brk subjects miss tt pz trees watch pp log pat accu trash notes tms kw apx rmEx brl sd tlog sesLog dy rsd wkd wrs exLead start fst avgSeen updUrl patQ wkT qpool seen ch acc yend rsWaitT stopPend rvh dr act as ts trId rsFrom rsWait qfAt lsRead rdT wkm apkSkip accC wd wkl ttv ttw
 - إعدادات `S.al.*`: after bed brkLen bubRp bubSz chOn cut dyCh dyName dyOn dyRing dyT exd freeMode gap hol hwd learn max nq ntMode ntOff on patThr pick qo rest restSet ringStop rsW rsnE rsnI rsnOn rsnS rule rvd scope sdOn sdPause sents skip stopGate types updAuto warn wkAfter wkf
 - الشكل: items `{id,type:exam|hw,title,due,show,start,created,done:"YYYY-MM-DD"|null,m:missed,keep,subs:[{t,d,on,ad}],ses:{n,len,rest},est,ac,ts,sd,sb,sw}` · log[يوم] `{tot,dn,sc,st,ac,u,d,dl}` · sesLog `{id,t0,d,task,sj,par,part,k,n,what,ok}` · tlog `{id,d,title,sub,est,act,parts}` · brl `{id,t0,d,what,ms,task,part}` · miss `{id,t,ty,due,subs}` · pp `{d,t,r}` · trees/fst الشجر والغابة · tt الجدول `{n,times,c,names}`.
 - حالة جارية: `S.run` (عدّاد شغال) `S.brk` (استراحة/توقيف) `S.pz` (توقيف). ملاحظة: `S.accu` = المتراكم (راكمت) مش اللي اتعمل.
@@ -70,7 +70,7 @@ sttStart(String lang) · sttStop() · onAlarm(String ev, int v) · setTasks(Stri
 - مكوّنات: MainActivity AlarmActivity ActionActivity TimerReceiver AlarmService AppWatch AlarmReceiver BootReceiver
 
 ## خطوات البناء (build.yml)
-actions/checkout@v4 › Apply update payload (runs once) › Remove stray uploaded files (runs once) › Apply assistant update (runs once) › Apply timer and daily list update (runs once) › Apply single chat, edits and mic (runs once) › Apply greeting, report and session button (runs  › Apply full code check (runs once) › Apply page update - pause label and daily star ( › Apply page update - weekly done button and sessi › Apply page update - short session question (runs › Apply page update - tree per session (runs once) › Apply page update - weekly summary tab, session  › Apply assistant update - any-language mic, histo › Apply mic uses the selected model (runs once) › Apply strongest free model picker (runs once) › Add device event log (runs once, reverted automa › Apply step 1 - weekly percent, last-session brea › Apply v155 - old WebView settings fix (runs once › Write light AI context files (every build) › Check pages (syntax + browser run) › actions/setup-java@v4 › gradle/actions/setup-gradle@v3 › Build debug APK › Save event log in repo › actions/upload-artifact@v4 › Publish release (for in-app update) › Publish check report
+actions/checkout@v4 › Apply update payload (runs once) › Remove stray uploaded files (runs once) › Apply assistant update (runs once) › Apply timer and daily list update (runs once) › Apply single chat, edits and mic (runs once) › Apply greeting, report and session button (runs  › Apply full code check (runs once) › Apply page update - pause label and daily star ( › Apply page update - weekly done button and sessi › Apply page update - short session question (runs › Apply page update - tree per session (runs once) › Apply page update - weekly summary tab, session  › Apply assistant update - any-language mic, histo › Apply mic uses the selected model (runs once) › Apply strongest free model picker (runs once) › Add device event log (runs once, reverted automa › Apply step 1 - weekly percent, last-session brea › Apply v155 - old WebView settings fix (runs once › Apply v156 - homework grouping and daily list (r › Write light AI context files (every build) › Check pages (syntax + browser run) › actions/setup-java@v4 › gradle/actions/setup-gradle@v3 › Build debug APK › Save event log in repo › actions/upload-artifact@v4 › Publish release (for in-app update) › Publish check report
 
 ## المطلوب بعد كده
 اقرا `NEXT_STEPS.md` (أولويات صاحب التطبيق وإيه اتعمل وإيه لسه). حدّثه بعد كل تسليم، وكل رد ينتهي بقايمة الناقص.
