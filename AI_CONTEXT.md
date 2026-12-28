@@ -1,5 +1,5 @@
 # AI_CONTEXT — مذاكرتي (اتولّد تلقائي مع كل بناء، متعدّلوش بإيدك)
-نسخة الواجهة 160 · نسخة المساعد 10 · APK 1.2 (code 100) · بصمة الكود 06496766
+نسخة الواجهة 161 · نسخة المساعد 10 · APK 1.2 (code 100) · بصمة الكود 0de66e5c
 اقرا الملف ده الأول بس. لو محتاج كود، افتح `AI_CODE.md` على القسم اللي يخصّك. وماتطلبش من صاحب التطبيق حاجة غير ZIP جديد من الريبو.
 
 ## التطبيق في سطرين
@@ -54,7 +54,7 @@
 - باقي الدوال: 332 (الفهرس الكامل في AI_CODE.md)
 
 ## بيانات S (حقول فعلية مستخرجة من الكود)
-- حقول S: al items run brk subjects miss tt pp pz trees accu watch log pat trash tms notes kw rmEx apx brl sd tlog sesLog wkd rsd dy wrs start exLead fst wkT qpool updUrl patQ avgSeen seen rsWaitT acc yend ch rsFrom act ts dr as rsWait rvh stopPend trId lsRead qfAt accC wkm ttw ttv rdT wd apkSkip wkl
+- حقول S: al items run brk subjects miss tt pp pz accu trees watch log pat notes trash tms kw rmEx apx brl sesLog tlog sd rsd dy wkd wrs exLead start fst qpool wkT avgSeen patQ updUrl rsWaitT seen acc yend ch rsFrom ts rvh as act dr stopPend rsWait lsRead qfAt trId rdT accC ttv wd wkm ttw wkl apkSkip
 - إعدادات `S.al.*`: accPct accRm after bed brkLen bubRp bubSz chOn cut dyCh dyName dyOn dyRing dyT exd freeMode gap hol hwd learn max nq ntMode ntOff on patThr pick qo rest restSet ringStop rsW rsnE rsnI rsnOn rsnS rule rvd scope sdOn sdPause sents skip stopGate types updAuto warn wkAfter wkZq wkf
 - الشكل: items `{id,type:exam|hw,title,due,show,start,created,done:"YYYY-MM-DD"|null,m:missed,keep,subs:[{t,d,on,ad}],ses:{n,len,rest},est,ac,ts,sd,sb,sw}` · log[يوم] `{tot,dn,sc,st,ac,u,d,dl}` · sesLog `{id,t0,d,task,sj,par,part,k,n,what,ok}` · tlog `{id,d,title,sub,est,act,parts}` · brl `{id,t0,d,what,ms,task,part}` · miss `{id,t,ty,due,subs}` · pp `{d,t,r}` · trees/fst الشجر والغابة · tt الجدول `{n,times,c,names}`.
 - حالة جارية: `S.run` (عدّاد شغال) `S.brk` (استراحة/توقيف) `S.pz` (توقيف). ملاحظة: `S.accu` = المتراكم (راكمت) مش اللي اتعمل.
