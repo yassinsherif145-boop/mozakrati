@@ -1028,6 +1028,7 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   if(!PG.length)b+='<div class="sd">لسه مفيش مهام كفاية.</div>';
   PG.forEach(g=>{b+=`<details style="margin-top:8px"><summary>${g.ok?'🔁':'⏳'} ${g.type==='exam'?'امتحان':'واجب'} · ${esc(g.label)} — ${esc(g.status)}</summary><div class="sd" style="margin-top:4px">${g.n} مهمة (${g.done} خلصت) · وقت متسجّل لـ ${g.timed}</div>${g.timed?`<div class="sd">متوسط الوقت: <b>${ttFmt(g.avgMs)}</b>${g.ok?' · تذبذب '+Math.round(g.cv*100)+'%':''}</div>`:''}${g.avgParts?`<div class="sd">متوسط المهام الفرعية: ${g.avgParts.toFixed(1)}</div>`:''}${g.avgAppear?`<div class="sd">بتظهر قبل ميعادها بمتوسط ${Math.round(g.avgAppear)} يوم</div>`:''}${g.avgWorked?`<div class="sd">أيام الشغل عليها: ${g.avgWorked.toFixed(1)} يوم في المتوسط</div>`:''}<div class="sd">آخر مهام: ${g.recent.map(x=>esc(x)).join(' · ')}</div></details>`});
  }else if(stTab==='k'){
+  b+=sRow('المتراكم يظهر في التذكير','مقفول = المتراكم يتسجل هنا على طول، والتذكير للي ما اتعملش بس.',tgl('accRm',!!a.accRm));
   b+='<div class="sd" style="margin-bottom:8px;font-size:15px">📝 ابقى بص عليه لما تحب تبقى أدق في شغلك بعد كده.</div>';
   try{weeksAll().ks.slice(-6).reverse().forEach(k=>{b+=`<div class="sd" dir="ltr" style="margin-top:10px;text-align:right"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div><div class="tbw" style="min-width:0">${wkZq(k,weekData(k))}</div>`})}catch(e){b+='<div class="sd">خطأ في العرض</div>'}
  }else if(stTab==='u'){
@@ -1208,7 +1209,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=156;
+const APP_VER=157;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1402,7 +1403,10 @@ const rsOut=()=>nowMin()<parseClock(S.al.rsnS||'06:30')||nowMin()>parseClock(S.a
 const rsDayName=yd=>(yd===ymd(addD(mid(NOW()),-1))?'امبارح — ':'')+['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][prs(yd).getDay()]+' '+prs(yd).getDate()+'/'+(prs(yd).getMonth()+1);
 const rsGroups=L=>{const g={};L.forEach(x=>{const d=x.yd||ymd(addD(mid(NOW()),-1));(g[d]=g[d]||[]).push(x)});return Object.keys(g).sort().map(d=>({d,M:g[d].filter(x=>x.k!=='acc'),A:g[d].filter(x=>x.k==='acc')}))};
 setInterval(()=>{if($('rsOv')&&!$('hcOv')&&!RSG&&RS&&RS.pend&&!RS.test&&rsOut()){closeReason();if(location.hash==='#pend')location.hash='';nat('reasoned')}},15000);
-function pendList(){const L=[];rsDays().forEach(D=>{const yd=ymd(D);pendFor(D).forEach(x=>L.push(Object.assign({yd},x)))});return L}
+function rsRec(x,yd){S.pp=S.pp||[];S.accu=S.accu||[];const a=x.k==='acc';if(!S.pp.some(p=>p.d===yd&&p.id===x.id))S.pp.push({d:yd,id:x.id,t:x.t,r:'بدون سبب',k:a?'a':'n'});if(a&&!S.accu.some(q=>q.d===yd&&q.id===x.id))S.accu.push({d:yd,id:x.id,t:x.t})}
+function rsTidy(){if(TM||!S.rsFrom)return;const T=mid(NOW()),ws=ymd(wkStart(T));let n=0;for(let k=14;k>=1;k--){const D=addD(T,-k),yd=ymd(D);if(yd<S.rsFrom)continue;pendFor(D).forEach(x=>{if(yd<ws||(x.k==='acc'&&!S.al.accRm)){rsRec(x,yd);n++}})}if(n)save()}
+function rsNo(id,yd){const y=x=>x.yd||ymd(addD(mid(NOW()),-1)),V={};[].slice.call(document.querySelectorAll('.rsT')).forEach(t=>V[t.id]=t.value);if(!RS.test)RS.pend.filter(x=>x.id===id&&y(x)===yd).forEach(x=>(x.yds||[yd]).forEach(d=>rsRec(x,d)));const L=RS.pend.filter(x=>!(x.id===id&&y(x)===yd));save();if(!L.length){RSG=false;S.rsWait=false;S.rsWaitT=0;save();closeReason();if(location.hash==='#pend')location.hash='';nat('reasoned');draw();return}RS.pend=L;if(RSG){pendForm(L);Object.keys(V).forEach(k=>{if($(k))$(k).value=V[k]});rsChk2()}else pendAsk(L)}
+function pendList(){rsTidy();const L=[];rsDays().forEach(D=>{const yd=ymd(D);pendFor(D).forEach(x=>L.push(Object.assign({yd},x)))});return L}
 let RSG=false;
 
 /* ===== صفحة مادة اليوم (سحب من اليمين) ===== */
@@ -1536,7 +1540,7 @@ function purgeItem(id){trPush(id);const it=find(id);if(it){tmStopFor(id,null,nul
 function missPartDel(id,j){const r=(S.miss||[]).find(x=>x.id===id);if(!r||!r.subs||j>=r.subs.length)return;const t=r.subs[j];r.subs.splice(j,1);const it=find(id);if(it){const q=it.subs.findIndex(z=>z.t===t);if(q>=0)it.subs.splice(q,1)}save();draw()}
 function missDel(id){askDlg('تمسح المهمة دي نهائي؟ هتتشال من السجل ومن الأسباب.',()=>{purgeItem(id);draw()})}
 function rsDel(id){askDlg('تمسح المهمة دي نهائي؟',()=>{purgeItem(id);const L=pendList();closeReason();if(L.length)pendForm(L);else draw()})}
-const rsRow=x=>`<div style="background:rgba(255,255,255,.1);border-radius:10px;padding:8px 12px;margin:6px 0"><button class="ch" style="float:left;font-size:12px;padding:3px 8px;color:#fff;border-color:rgba(255,255,255,.4)" onclick="rsDel('${x.id}')">مسح</button><b>${esc(x.t)}</b>${(x.parts&&x.parts.length)?`<div style="font-size:14px;opacity:.9;margin-top:3px">${x.parts.map(esc).join('، ')}</div>`:''}</div>`;
+const rsRow=x=>`<div style="background:rgba(255,255,255,.1);border-radius:10px;padding:8px 12px;margin:6px 0"><button class="ch" style="float:left;font-size:12px;padding:3px 8px;color:#fff;border-color:rgba(255,255,255,.4)" onclick="rsDel('${x.id}')">مسح</button><button class="ch" style="float:left;font-size:12px;padding:3px 8px;margin-right:6px;color:#fff;border-color:rgba(255,255,255,.4)" onclick="rsNo('${x.id}','${x.yd||ymd(addD(mid(NOW()),-1))}')">من غير سبب</button><b>${esc(x.t)}</b>${(x.parts&&x.parts.length)?`<div style="font-size:14px;opacity:.9;margin-top:3px">${x.parts.map(esc).join('، ')}</div>`:''}</div>`;
 const rsStyle='position:fixed;top:0;right:0;bottom:0;left:0;z-index:95;background:#450a0a;color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;overflow:auto';
 function pendScreen(Lx){closeReason();if(!Lx&&rsOut()){if(location.hash==='#pend')location.hash='';nat('reasoned');return}const L=Lx||pendList();
  if(!L.length){nat('reasoned');return}
