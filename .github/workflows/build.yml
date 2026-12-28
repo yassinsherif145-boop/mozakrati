@@ -1121,1039 +1121,6 @@ jobs:
           EOF
           git add app/src/main
           git diff --cached --quiet || (git commit -m "strongest free model picker" && git push)
-      - name: Assistant update - automatic model and report questions (runs once, skipped safely if it differs)
-        continue-on-error: true
-        run: |
-          rm -f /tmp/assistant.applied
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          AIJ = 'app/src/main/assets/ai.js'
-
-          def node_ok(code, name):
-              open('/tmp/%s.js' % name, 'w', encoding='utf8').write(code)
-              return subprocess.run(['node', '--check', '/tmp/%s.js' % name], capture_output=True, text=True).returncode == 0
-
-          a = open(AIJ, encoding='utf8').read()
-          changed = False
-
-          def block(name, fn):
-              """run fn on a copy of the text; keep the result only if every anchor matched and the syntax is fine"""
-              global a, changed
-              old = a
-              try:
-                  fn()
-                  if not node_ok(a, 'ai_' + name):
-                      raise Exception('syntax check failed')
-                  changed = True
-                  print('applied:', name)
-              except Exception as e:
-                  a = old
-                  print('SKIP %s: %s' % (name, e))
-
-          def rep(old, new, n=1):
-              global a
-              if a.count(old) != n:
-                  raise Exception('anchor count %d (need %d): %s' % (a.count(old), n, old[:70]))
-              a = a.replace(old, new)
-
-          HELPERS = "  function selRaw() { try { return localStorage.getItem(MK) || 'auto'; } catch (e) { return 'auto'; } }\n  function realSel() { var s = selRaw(); return s === 'auto' ? 'gemini-2.5-flash' : s; }\n  function freeList() { var l = [], g = getModels(), i, id; for (i = 0; i < g.length; i++) { id = g[i].id; if (freeOk(id) && !/transcribe|tts|image|live|audio|embed|robot|pro/.test(id)) l.push(id); } return l; }\n  function strongModel() { var l = freeList().filter(function (x) { return !/lite/.test(x); }); l.sort(function (a, b) { return modelRank(b) - modelRank(a); }); return l[0] || 'gemini-2.5-flash'; }\n  function fastModel() { var l = freeList().filter(function (x) { return /lite/.test(x); }); l.sort(function (a, b) { return modelRank(b) - modelRank(a); }); return l[0] || 'gemini-2.5-flash-lite'; }\n  function needStrong(q) {\n    q = String(q || '');\n    if (q.length > 280) return true;\n    if (/(كود|أكواد|اكواد|برمج|جافا|java|خطأ|غلط|مشكل|عطل|بايظ|error|bug|crash|سجل|تقرير|نمط|أنماط|انماط|تحليل|حلل|احصائ|إحصائ|متوسط|اسبوع|أسبوع|شهر|سنة|سنوي|منبه|تنبيه|عداد|إشعار|اشعار|رنين|استخدام|بدقة|دقيق|اتأكد|تأكد|قارن)/i.test(q)) return true;\n    if (/(امتحان|واجب|تسليم|اختبار)/.test(q) && /(\\d{1,2}\\s*[\\/\\-]\\s*\\d{1,2}|يوم|بكرة|بكره|الأسبوع|الاسبوع|الجاي)/.test(q)) return true;\n    return /(ضيف|أضف|اضف|عدّل|عدل|امسح|احذف|حضّر|حضر|وزّع|وزع)/.test(q) && /(مهمة|مهام|امتحان|واجب|جدول|مادة|مواد|حصة|حصص)/.test(q);\n  }\n"
-
-          def routing():
-              global a
-              if 'function needStrong(' in a:
-                  print('routing already there'); return
-              m = re.search(r'<button id="gRp"[^\n]*?🛠</button>', a)
-              if not m:
-                  raise Exception('report button not found')
-              a = a.replace(m.group(0), '')
-              rep("    $('gRp').onclick = gReport;\n", "")
-              a = a.replace(", and tell him to press the 🛠 button to copy the report for the developer", "").replace(" and tell him to press the 🛠 button to copy the report for the developer", "")
-              rep("  function gem(parts, cb, o) {", "  var LASTS = false;\n" + HELPERS + "  function gem(parts, cb, o) {")
-              rep("""    var pick = (o && o.model) || localStorage.getItem(MK) || 'gemini-2.5-flash';
-              var models = [pick]; if (pick !== 'gemini-2.5-flash-lite') models.push('gemini-2.5-flash-lite');
-              var tk = (thinkMode() === 'on') || (thinkMode() === 'auto' && !!(o && o.think));""", """    var sel = (o && o.model) || selRaw();
-              var pick = sel === 'auto' ? ((o && o.strong) ? strongModel() : fastModel()) : sel;
-              var models = [pick], fbk = [fastModel(), 'gemini-2.5-flash-lite', 'gemini-2.5-flash'], fi;
-              for (fi = 0; fi < fbk.length; fi++) if (models.indexOf(fbk[fi]) < 0) models.push(fbk[fi]);
-              var tk = (thinkMode() === 'on') || (thinkMode() === 'auto' && !!(o && (o.think || (o.strong && !o.nothink))));""")
-              rep("var cur0 = localStorage.getItem(MK) || 'gemini-2.5-flash'; d = d.filter(", "var cur0 = realSel(); d = d.filter(")
-              rep("var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', f = false, i;", "var cur = realSel(), f = false, i;")
-              rep("var cur = localStorage.getItem(MK) || 'gemini-2.5-flash', l = getModels(), h = '', i;", "var cur = selRaw(), l = getModels(), h = '<option value=\"auto\"' + (cur === 'auto' ? ' selected' : '') + '>⚡ تلقائي</option>', i;")
-              rep("try { localStorage.setItem(MK, v); } catch (e) { } lg('ai', 'model ' + v); setSt('');", "try { localStorage.setItem(MK, v); } catch (e) { } lg('ai', 'model ' + v); setSt(v === 'auto' ? 'تلقائي: الأقوى للكود والسجل والدقة، والخفيف السريع لباقي الكلام.' : '');")
-              rep("var cur = CUR, pick = localStorage.getItem(MK) || 'gemini-2.5-flash';", "var cur = CUR, strongQ = needStrong(tx) || (LASTS && String(tx).length < 60), pick = selRaw() === 'auto' ? (strongQ ? strongModel() : fastModel()) : selRaw(); LASTS = strongQ;")
-              rep("}, { sys: chatSys(tx) + ACTS, json: false, contents: con });", "}, { sys: chatSys(tx) + ACTS, json: false, contents: con, strong: strongQ });")
-              rep("|سنة|سنه|", "|سنة|سنه|منبه|تنبيه|عداد|إشعار|اشعار|رنين|نمط|حلل|")
-              rep("}, { sys: sumSys(dg), json: false });", "}, { sys: sumSys(dg), json: false, strong: true });")
-              rep("{ json: false, sys: chatSys() + histTxt(), contents:", "{ json: false, strong: true, sys: chatSys() + histTxt(), contents:")
-              rep("{ json: false, sys: chatSys('ملخص الأسبوع'),", "{ json: false, strong: true, sys: chatSys('ملخص الأسبوع'),")
-              rep("{ json: false, temp: 0, sys: 'You are a speech-to-text", "{ json: false, temp: 0, strong: true, nothink: true, sys: 'You are a speech-to-text")
-              rep("gAct(); openPreview(js);\n    });", "gAct(); openPreview(js);\n    }, { strong: true, nothink: true });")
-              rep("{ sys: sys, think: true, timeout: 240000,", "{ sys: sys, think: true, strong: true, timeout: 240000,")
-              a = a.replace("تلقائي (فحص الكود بس)", "تلقائي (الكود والسجل والدقة)")
-
-          block('routing', routing)
-
-          def reports():
-              global a
-              if 'REPORT REQUESTS' in a:
-                  print('report rules already there'); return
-              rep("      'WRITING: correct, simple Egyptian Arabic", """      '5. REPORT REQUESTS (weekly, monthly, yearly, "how did I do", a summary of a period: any wording with that meaning, you decide by meaning and not by a keyword): do NOT write the report. Reply with a SHORT numbered list of 4 to 6 questions about what he can learn for that period, each one answerable from data you really have (done and not-done tasks and the percentage, time per task from TASK_TIMES, the patterns from TASK_PATTERNS - always include one question about them, accumulated reasons, sessions and breaks, app usage and the daily goal, alarms and timers), then ask which ones he wants. Never more than that, and do not ask about things you can already see. He picks, then you answer only those parts, with numbers taken from the data.\\n' +
-                '6. SPECIFIC QUESTIONS: when he asks about one thing, answer it directly from the data without needing the word report. If the data for it does not exist, say plainly "مفيش سجل لـ ... لحد دلوقتي" and say exactly which log would have to be added so he can add it; never guess. If a pattern status says there is not enough data, say that and how many more times are needed.\\n' +
-                'WRITING: correct, simple Egyptian Arabic""")
-
-          block('reports', reports)
-
-          if changed:
-              open(AIJ, 'w', encoding='utf8').write(a)
-              open('/tmp/assistant.applied', 'w').write('1')
-
-          EOF
-          if [ -f /tmp/assistant.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/ai.js
-            git diff --cached --quiet || git commit -m "assistant: automatic model, report questions"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Add deleted-items tab (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          P = 'app/src/main/assets/index.html'
-          s = open(P, encoding='utf8').read()
-          if 'function trPush(' in s:
-              print('deleted-items tab already in the page')
-              sys.exit(0)
-          orig = s
-
-          def rep(old, new):
-              global s
-              if s.count(old) != 1:
-                  raise Exception('anchor not found once: ' + old[:60])
-              s = s.replace(old, new)
-
-          try:
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-              rep("S.miss=S.miss||[];S.pp=S.pp||[];", "S.miss=S.miss||[];S.pp=S.pp||[];S.trash=S.trash||[];")
-              rep("const save=()=>{S.ts=Date.now();", "const save=()=>{trPurge();S.ts=Date.now();")
-              rep("function delItem(id){", """function trPurge(){try{if(S.trash&&S.trash.length){const c=Date.now()-3*864e5;S.trash=S.trash.filter(r=>r&&r.t>c)}}catch(e){}}
-          function trPush(id){try{const it=find(id);if(!it)return;const q=r=>JSON.parse(JSON.stringify(r));S.trash=(S.trash||[]).filter(r=>!(r.it&&r.it.id===id));S.trash.push({k:'item',t:Date.now(),it:q(it),miss:q((S.miss||[]).filter(r=>r.id===id)),pp:q((S.pp||[]).filter(r=>r.id===id)),accu:q((S.accu||[]).filter(r=>r.t===it.title||String(r.t).startsWith(it.title+' — ')))})}catch(e){}}
-          function trPushDy(x){try{S.trash=S.trash||[];S.trash.push({k:'dy',t:Date.now(),dy:JSON.parse(JSON.stringify(x))})}catch(e){}}
-          function trRestore(i){try{const r=(S.trash||[])[i];if(!r)return;if(r.k==='dy'){dyD().items.push(r.dy)}else if(!find(r.it.id)){S.items.push(r.it);S.miss=S.miss||[];S.pp=S.pp||[];S.accu=S.accu||[];(r.miss||[]).forEach(x=>S.miss.push(x));(r.pp||[]).forEach(x=>S.pp.push(x));(r.accu||[]).forEach(x=>S.accu.push(x))}S.trash.splice(i,1);save();try{tmSync()}catch(e){}try{nativeSync()}catch(e){}draw();try{stDraw()}catch(e){}}catch(e){}}
-          function delItem(id){trPush(id);""")
-              rep("function purgeItem(id){", "function purgeItem(id){trPush(id);")
-              rep("function dyDel(i){const a=dyD().items;if(i>=a.length)return;a.splice(i,1);", "function dyDel(i){const a=dyD().items;if(i>=a.length)return;trPushDy(a[i]);a.splice(i,1);")
-              rep("['u','🔄 التحديثات'],['d','💾 البيانات']];", "['u','🔄 التحديثات'],['x','🗑 المحذوف'],['d','💾 البيانات']];")
-              rep(" }else if(stTab==='u'){", """ }else if(stTab==='x'){
-            trPurge();const TL=S.trash||[];
-            b+='<div class="sd" style="margin-bottom:6px">اللي بتمسحه بيفضل هنا ٣ أيام وبعدها بيتمسح نهائي لوحده.</div>';
-            if(!TL.length)b+='<div class="sd">مفيش حاجة محذوفة.</div>';
-            TL.map((r,i)=>[r,i]).reverse().forEach(([r,i])=>{const n=Math.max(1,Math.min(3,Math.ceil((r.t+3*864e5-Date.now())/864e5))),left=['','باقي يوم','باقي يومين','باقي ٣ أيام'][n],ic=r.k==='dy'?'☑️':(r.it&&r.it.type==='exam'?'📝':'📚'),tt=r.k==='dy'?(r.dy&&r.dy.t||''):(r.it.title||''),sb=(r.k!=='dy'&&r.it&&r.it.sid)?sname(r.it.sid):'';
-             b+=`<div class="row" style="align-items:center;gap:8px;margin-top:8px"><span style="font-size:20px">${ic}</span><div style="flex:1;min-width:0"><div>${esc(tt)}</div><div class="sd">${esc(sb)}${sb?' · ':''}${left}</div></div><button class="ch" onclick="trRestore(${i})">استرجاع</button></div>`});
-           }else if(stTab==='u'){""")
-          except Exception as e:
-              print('SKIP deleted-items tab:', e)
-              sys.exit(0)
-
-          # syntax check of the page scripts before keeping the change
-          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
-          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
-          if r.returncode != 0:
-              print('SKIP deleted-items tab: syntax check failed', r.stderr[:300])
-              sys.exit(0)
-          open(P, 'w', encoding='utf8').write(s)
-          open('/tmp/trash.applied', 'w').write('1')
-          print('deleted-items tab added')
-
-          EOF
-          if [ -f /tmp/trash.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "deleted items tab"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Add task-times tab (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          rm -f /tmp/times.applied
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          IDX = 'app/src/main/assets/index.html'
-          AIJ = 'app/src/main/assets/ai.js'
-
-          def node_ok(code, name):
-              open('/tmp/%s.js' % name, 'w', encoding='utf8').write(code)
-              return subprocess.run(['node', '--check', '/tmp/%s.js' % name], capture_output=True, text=True).returncode == 0
-
-          # ---------- page: time per task tab + data for the assistant ----------
-          page_done = False
-          s = open(IDX, encoding='utf8').read()
-          if 'function taskTimes(' in s:
-              print('task-times tab already in the page')
-              page_done = True
-          else:
-              orig = s
-              try:
-                  def rep(old, new):
-                      global s
-                      if s.count(old) != 1:
-                          raise Exception('anchor not found once: ' + old[:60])
-                      s = s.replace(old, new)
-                  m = re.search(r'const APP_VER=(\d+);', s)
-                  if not m:
-                      raise Exception('APP_VER not found')
-                  rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-                  rep("['u','🔄 التحديثات'],", "['u','🔄 التحديثات'],['q','⏳ وقت المهام'],")
-                  rep("function delItem(id){", """function ttFmt(ms){const m=Math.round((ms||0)/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),n=m%60;return (d?d+' يوم ':'')+(h?h+' ساعة ':'')+n+' دقيقة'}
-          function ttItemMs(it){let t=0;try{t=tmAct(it)||0}catch(e){}(it.subs||[]).forEach(s=>{try{t+=tmPartMs(s)||0}catch(e){}});return t}
-          function taskTimes(){try{const ses=S.sesLog||[],out=[],seen=new Set();
-           (S.items||[]).forEach(it=>{seen.add(it.id);const ss=ses.filter(x=>x.task===it.title);
-            const parts=(it.subs||[]).filter(s=>s.t).map(s=>({t:s.t,ms:tmPartMs(s),kids:(s.c||[]).map(q=>({t:q.t,ms:tmAct(q)})).filter(k=>k.ms>0)})).filter(p=>p.ms>0);
-            out.push({id:it.id,title:it.title,sub:(it.sid&&sname(it.sid))||'',open:!it.done,ms:ttItemMs(it),sess:ss.length,days:new Set(ss.map(x=>x.d)).size,parts})});
-           (S.tlog||[]).forEach(r=>{if(seen.has(r.id))return;const ss=ses.filter(x=>x.task===r.title);
-            out.push({id:r.id,title:r.title,sub:r.sub||'',open:false,ms:(r.act||0)*60000,sess:ss.length,days:new Set(ss.map(x=>x.d)).size,parts:(r.parts||[]).filter(p=>p.act>0).map(p=>({t:p.t,ms:p.act*60000,kids:(p.kids||[]).filter(k=>k.act>0).map(k=>({t:k.t,ms:k.act*60000}))}))})});
-           return out.filter(x=>x.ms>0||x.sess>0).sort((a,b)=>b.ms-a.ms)}catch(e){return[]}}
-          function ttText(){const T=taskTimes().slice(0,40);if(!T.length)return'';return T.map(x=>'- «'+x.title+'»'+(x.sub?' ['+x.sub+']':'')+' '+(x.open?'open':'done')+': '+ttFmt(x.ms)+', '+x.sess+' timer sessions on '+x.days+' days'+(x.parts.length?'; parts: '+x.parts.slice(0,8).map(p=>p.t+' '+ttFmt(p.ms)+(p.kids.length?' ('+p.kids.slice(0,6).map(k=>k.t+' '+ttFmt(k.ms)).join(', ')+')':'')).join(' | '):'')).join('\\n')}
-          window.__taskTimes=ttText;
-          function delItem(id){""")
-                  rep(" }else if(stTab==='u'){", """ }else if(stTab==='q'){
-            const TT=taskTimes(),tot=TT.reduce((a,x)=>a+x.ms,0),tsn=TT.reduce((a,x)=>a+x.sess,0);
-            b+=`<div class="sd" style="margin-bottom:6px">إجمالي الوقت المسجّل: <b>${ttFmt(tot)}</b> · جلسات المؤقّت: <b>${tsn}</b></div>`;
-            if(!TT.length)b+='<div class="sd">لسه مفيش وقت متسجّل. الوقت بيتسجّل لما تشغّل العدّاد على مهمة.</div>';
-            TT.forEach(x=>{const ps=x.parts.map(p=>`<div class="sd" style="margin-top:4px">• ${esc(p.t)}: <b>${ttFmt(p.ms)}</b></div>`+p.kids.map(k=>`<div class="sd" style="margin:2px 14px 0 0">◦ ${esc(k.t)}: ${ttFmt(k.ms)}</div>`).join('')).join('');
-             b+=`<details style="margin-top:8px"><summary>${x.open?'📘':'✅'} ${esc(x.title)} — <b>${ttFmt(x.ms)}</b></summary><div class="sd" style="margin-top:4px">${esc(x.sub)}${x.sub?' · ':''}${x.sess} جلسة على ${x.days} يوم</div>${ps}</details>`});
-           }else if(stTab==='u'){""")
-                  scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-                  if not node_ok('\n'.join(scripts), 'page_times'):
-                      raise Exception('syntax check failed')
-                  open(IDX, 'w', encoding='utf8').write(s)
-                  page_done = True
-                  open('/tmp/times.applied', 'w').write('1')
-                  print('task-times tab added')
-              except Exception as e:
-                  print('SKIP task-times tab:', e)
-
-          # ---------- assistant: knows the time per task ----------
-          if page_done:
-              a = open(AIJ, encoding='utf8').read()
-              if 'function timesTxt(' in a:
-                  print('assistant already knows task times')
-              else:
-                  try:
-                      old_a = a
-                      def repa(old, new):
-                          global a
-                          if a.count(old) != 1:
-                              raise Exception('anchor not found once: ' + old[:60])
-                          a = a.replace(old, new)
-                      repa("  function nativeTxt() {", "  function timesTxt() { try { return window.__taskTimes ? String(window.__taskTimes() || '') : ''; } catch (e) { return ''; } }\n  function nativeTxt() {")
-                      repa("    o.push('NATIVE_EVENTS (", "    o.push('TASK_TIMES (time spent per task from the timer: total, timer sessions, days, parts; sessions that did not finish the task are counted too):\\n' + (timesTxt() || '(none yet)'));\n    o.push('NATIVE_EVENTS (")
-                      repa("|سنة|سنه|", "|سنة|سنه|ساعة|ساعات|دقايق|دقيقة|أخدت|اخدت|مدة|")
-                      if not node_ok(a, 'ai_times'):
-                          raise Exception('ai.js syntax check failed')
-                      open(AIJ, 'w', encoding='utf8').write(a)
-                      open('/tmp/times.applied', 'w').write('1')
-                      print('assistant knows task times')
-                  except Exception as e:
-                      print('SKIP assistant part:', e)
-
-          EOF
-          if [ -f /tmp/times.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html app/src/main/assets/ai.js
-            git diff --cached --quiet || git commit -m "task times tab"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Add task patterns (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          rm -f /tmp/patterns.applied
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          IDX = 'app/src/main/assets/index.html'
-          AIJ = 'app/src/main/assets/ai.js'
-
-          def node_ok(code, name):
-              open('/tmp/%s.js' % name, 'w', encoding='utf8').write(code)
-              return subprocess.run(['node', '--check', '/tmp/%s.js' % name], capture_output=True, text=True).returncode == 0
-
-          page_done = False
-          s = open(IDX, encoding='utf8').read()
-          if 'function pnGroups(' in s:
-              print('patterns tab already in the page')
-              page_done = True
-          elif 'function taskTimes(' not in s:
-              print('SKIP patterns: the task-times part is not in the page')
-          else:
-              try:
-                  def rep(old, new, n=1):
-                      global s
-                      if s.count(old) != n:
-                          raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:60]))
-                      s = s.replace(old, new)
-                  if s.count("stTab==='p'") != 0:
-                      raise Exception('settings tab key p already used')
-                  m = re.search(r'const APP_VER=(\d+);', s)
-                  if not m:
-                      raise Exception('APP_VER not found')
-                  rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-                  rep("['q','⏳ وقت المهام'],", "['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],")
-                  rep("${esc(it.title)}${st}", "${esc(it.title)}${pnIcon(it)}${st}", 2)
-                  rep("function delItem(id){", r"""var PNC={k:'',v:null};
-          function pnTok(s){const st={verifica:1,compito:1,compiti:1,esercizi:1,esercizio:1,esame:1,interrogazione:1,cap:1,capitolo:1,pagina:1,pag:1,unit:1,unita:1,'امتحان':1,'اختبار':1,'واجب':1,'تسليم':1,'درس':1,'دروس':1,'مراجعه':1,'تمارين':1,'تمرين':1};
-           return String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[0-9\u0660-\u0669]+/g,' ').replace(/[^a-z\u0621-\u064Aàèéìòù]+/g,' ').split(' ').map(w=>w.replace(/^ال/,'')).filter(w=>w.length>1&&!st[w])}
-          function pnLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[];for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
-          function pnSim(a,b){if(!a.length||!b.length)return 0;const A=a.join(' '),B=b.join(' ');if(A===B)return 1;const sa=new Set(a),sb=new Set(b);let it=0;sa.forEach(x=>{if(sb.has(x))it++});
-           const sm=sa.size<=sb.size?sa:sb,bg=sa.size<=sb.size?sb:sa;let cont=true;sm.forEach(x=>{if(!bg.has(x)||x.length<4)cont=false});
-           const jac=it/(sa.size+sb.size-it),lv=1-pnLev(A,B)/Math.max(A.length,B.length);return Math.max(jac,lv,cont?.9:0)}
-          function pnGroups(){try{const key=(S.ts||0)+'|'+(S.items||[]).length+'|'+(S.sesLog||[]).length+'|'+(S.subjects||[]).length;if(PNC.k===key&&PNC.v)return PNC.v;
-           const tt={};taskTimes().forEach(r=>{tt[r.id]=r});const cl=[];
-           (S.items||[]).forEach(it=>{const sj=(it.sid&&sname(it.sid))||'',tk=pnTok(sj||it.title);if(!tk.length)return;let best=null,bs=0;cl.forEach(c=>{const x=pnSim(tk,c.tk);if(x>bs){bs=x;best=c}});
-            if(best&&bs>=.7)best.items.push(it);else cl.push({tk,label:sj||it.title,items:[it]})});
-           const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,out=[];
-           cl.forEach(c=>{['exam','hw'].forEach(ty=>{const its=c.items.filter(i=>i.type===ty);if(!its.length)return;
-            const timed=its.map(i=>({i,r:tt[i.id]})).filter(x=>x.r&&x.r.ms>0),ms=timed.map(x=>x.r.ms),mean=avg(ms),sd=Math.sqrt(avg(ms.map(v=>(v-mean)*(v-mean)))),cv=mean?sd/mean:0;
-            const worked=its.map(i=>{const d=new Set((i.subs||[]).filter(s=>s.on).map(s=>s.on));(S.sesLog||[]).forEach(x=>{if(x.task===i.title)d.add(x.d)});return d.size}).filter(v=>v>0);
-            const app=its.map(i=>Math.round((prs(i.due)-prs(i.show))/864e5)).filter(v=>v>0),parts=its.map(i=>(i.subs||[]).length).filter(v=>v>0);
-            const ok=timed.length>=3,status=ok?(cv<=.35?'ثابت':(cv<=.7?'متذبذب':'مش منتظم')):(timed.length===0?'مفيش وقت متسجّل لسه':'محتاج '+(3-timed.length)+' مرات كمان عشان يتأكد');
-            out.push({label:c.label,type:ty,n:its.length,timed:timed.length,done:its.filter(i=>i.done).length,avgMs:mean,cv,avgParts:avg(parts),avgAppear:avg(app),avgWorked:avg(worked),ok,status,ids:its.map(i=>i.id),recent:its.slice(-4).map(i=>i.title)})})});
-           out.sort((a,b)=>b.n-a.n);PNC.k=key;PNC.v=out;return out}catch(e){return[]}}
-          function pnIcon(it){try{const g=pnGroups().find(x=>x.ok&&x.ids.indexOf(it.id)>=0);return g?' <span title="ليها نمط: متوسط '+ttFmt(g.avgMs)+'" style="font-size:12px">🔁</span>':''}catch(e){return''}}
-          function pnText(){const G=pnGroups();if(!G.length)return'';return G.slice(0,25).map(g=>'- '+(g.type==='exam'?'exams':'homework')+' · '+g.label+': '+g.n+' tasks ('+g.timed+' with recorded time, '+g.done+' done); '+(g.timed?'avg time '+ttFmt(g.avgMs)+', ':'')+(g.avgParts?'avg parts '+g.avgParts.toFixed(1)+', ':'')+(g.avgAppear?'appears '+Math.round(g.avgAppear)+' days before due, ':'')+(g.avgWorked?'worked on '+g.avgWorked.toFixed(1)+' days, ':'')+'status: '+g.status+(g.ok?' (variation '+Math.round(g.cv*100)+'%)':'')+'; recent: '+g.recent.join(' / ')).join('\n')}
-          window.__taskPatterns=pnText;
-          function delItem(id){""")
-                  rep(" }else if(stTab==='u'){", r""" }else if(stTab==='p'){
-            const PG=pnGroups();
-            b+='<div class="sd" style="margin-bottom:6px">بيتحسب تلقائي من مهامك ووقت العدّاد. المادة بتتحسب نفسها حتى لو الاسم اتغيّر شوية، والنمط بيتأكد بعد ٣ مرات فيها وقت متسجّل. المهام اللي ليها نمط عليها علامة 🔁.</div>';
-            if(!PG.length)b+='<div class="sd">لسه مفيش مهام كفاية.</div>';
-            PG.forEach(g=>{b+=`<details style="margin-top:8px"><summary>${g.ok?'🔁':'⏳'} ${g.type==='exam'?'امتحان':'واجب'} · ${esc(g.label)} — ${esc(g.status)}</summary><div class="sd" style="margin-top:4px">${g.n} مهمة (${g.done} خلصت) · وقت متسجّل لـ ${g.timed}</div>${g.timed?`<div class="sd">متوسط الوقت: <b>${ttFmt(g.avgMs)}</b>${g.ok?' · تذبذب '+Math.round(g.cv*100)+'%':''}</div>`:''}${g.avgParts?`<div class="sd">متوسط المهام الفرعية: ${g.avgParts.toFixed(1)}</div>`:''}${g.avgAppear?`<div class="sd">بتظهر قبل ميعادها بمتوسط ${Math.round(g.avgAppear)} يوم</div>`:''}${g.avgWorked?`<div class="sd">أيام الشغل عليها: ${g.avgWorked.toFixed(1)} يوم في المتوسط</div>`:''}<div class="sd">آخر مهام: ${g.recent.map(x=>esc(x)).join(' · ')}</div></details>`});
-           }else if(stTab==='u'){""")
-                  scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-                  if not node_ok('\n'.join(scripts), 'page_pat'):
-                      raise Exception('syntax check failed')
-                  open(IDX, 'w', encoding='utf8').write(s)
-                  page_done = True
-                  open('/tmp/patterns.applied', 'w').write('1')
-                  print('patterns tab added')
-              except Exception as e:
-                  print('SKIP patterns tab:', e)
-
-          if page_done:
-              a = open(AIJ, encoding='utf8').read()
-              if 'function patTxt(' in a:
-                  print('assistant already knows patterns')
-              else:
-                  try:
-                      def repa(old, new):
-                          global a
-                          if a.count(old) != 1:
-                              raise Exception('anchor not found once: ' + old[:60])
-                          a = a.replace(old, new)
-                      repa("  function nativeTxt() {", "  function patTxt() { try { return window.__taskPatterns ? String(window.__taskPatterns() || '') : ''; } catch (e) { return ''; } }\n  function nativeTxt() {")
-                      repa("    o.push('NATIVE_EVENTS (", "    o.push('TASK_PATTERNS (per subject and type, computed by the app from the recorded task times; the same subject is merged even when the name changed a little. status \"محتاج N مرات كمان\" or \"مفيش وقت متسجّل\" means there is NOT enough data yet: say so plainly and say what is missing instead of guessing a pattern):\\n' + (patTxt() || '(none yet)'));\n    o.push('NATIVE_EVENTS (")
-                      repa("|سنة|سنه|", "|سنة|سنه|نمط|أنماط|انماط|متوسط|بتاخد|بياخد|")
-                      if not node_ok(a, 'ai_pat'):
-                          raise Exception('ai.js syntax check failed')
-                      open(AIJ, 'w', encoding='utf8').write(a)
-                      open('/tmp/patterns.applied', 'w').write('1')
-                      print('assistant knows patterns')
-                  except Exception as e:
-                      print('SKIP assistant part:', e)
-
-          EOF
-          if [ -f /tmp/patterns.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html app/src/main/assets/ai.js
-            git diff --cached --quiet || git commit -m "task patterns"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Clean up the weekly log (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          rm -f /tmp/weekly.applied
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          IDX = 'app/src/main/assets/index.html'
-          s = open(IDX, encoding='utf8').read()
-          if 'function wkZq(' in s:
-              print('weekly log cleanup already in the page')
-              sys.exit(0)
-          try:
-              def rep(old, new, n=1):
-                  global s
-                  if s.count(old) != n:
-                      raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:70]))
-                  s = s.replace(old, new)
-              if s.count("stTab==='k'") != 0:
-                  raise Exception('settings tab key k already used')
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-
-              # 1) the "راكمت كم مرة" block becomes a reusable function
-              a = s.index("const nid=new Set(sw.never.map(o=>o.id))")
-              e = s.index("'tb o');", a) + len("'tb o');")
-              zq = s[a:e]
-              if 'const t2=' not in zq:
-                  raise Exception('t2 block not found')
-              rep("function wkDetail(k,sw){", "function wkZq(k,sw){const wend=ymd(addD(prs(k),6)),prt=S.pp.filter(p=>p.d>=k&&p.d<=wend);\n" + zq + "\n return t2}\nfunction wkDetail(k,sw){")
-
-              # 2) weekly log: only what was NOT done
-              rep(",dp+(nl||", ",(nl||")
-              rep("${t1}${t2}${sesWk(k,wend)}", "${t1}")
-              rep("${safeS(()=>wkAdd(k,wend))}${box('g'", "${box('g'")
-
-              # 3) percentage = done tasks / (done + not done), deleted tasks do not count
-              rep("const pct=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length*10):null;",
-                  "const wE_=ymd(addD(prs(k),6)),dn_=(S.items||[]).filter(i=>i.done&&i.done>=k&&i.done<=wE_).length,un_=(S.miss||[]).filter(r=>r.due>=k&&r.due<=wE_).length,pct=(dn_+un_)?Math.round(dn_/(dn_+un_)*100):null;")
-
-              # 4) settings: new tab for "راكمت كم مرة"
-              rep("['u','🔄 التحديثات'],", "['u','🔄 التحديثات'],['k','🧱 راكمت كم مرة'],")
-              rep(" }else if(stTab==='u'){", """ }else if(stTab==='k'){
-            b+='<div class="sd" style="margin-bottom:8px;font-size:15px">📝 ابقى بص عليه لما تحب تبقى أدق في شغلك بعد كده.</div>';
-            try{weeksAll().ks.slice(-6).reverse().forEach(k=>{b+=`<div class="sd" dir="ltr" style="margin-top:10px;text-align:right"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div><div class="tbw" style="min-width:0">${wkZq(k,weekData(k))}</div>`})}catch(e){b+='<div class="sd">خطأ في العرض</div>'}
-           }else if(stTab==='u'){""")
-
-              # 5) settings: apps tab also shows "ليه دخلت التطبيقات"
-              w = s.index("}else if(stTab==='w'){")
-              nx = s.index("}else if(stTab==='", w + 20)
-              s = s[:nx] + ";try{weeksAll().ks.slice(-4).reverse().forEach(k=>{const x=appsInline(k);if(x)b+=`<div class=\"sd\" dir=\"ltr\" style=\"margin-top:10px;text-align:right\"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div>`+x})}catch(e){}\n " + s[nx:]
-
-              scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-              open('/tmp/page_wk.js', 'w', encoding='utf8').write('\n'.join(scripts))
-              r = subprocess.run(['node', '--check', '/tmp/page_wk.js'], capture_output=True, text=True)
-              if r.returncode != 0:
-                  raise Exception('syntax check failed: ' + r.stderr[:200])
-              open(IDX, 'w', encoding='utf8').write(s)
-              open('/tmp/weekly.applied', 'w').write('1')
-              print('weekly log cleanup done')
-          except Exception as ex:
-              print('SKIP weekly log cleanup:', ex)
-
-          EOF
-          if [ -f /tmp/weekly.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "weekly log cleanup"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Add app usage goal tab (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          rm -f /tmp/goaljs.applied
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          IDX = 'app/src/main/assets/index.html'
-          AIJ = 'app/src/main/assets/ai.js'
-
-          def node_ok(code, name):
-              open('/tmp/%s.js' % name, 'w', encoding='utf8').write(code)
-              return subprocess.run(['node', '--check', '/tmp/%s.js' % name], capture_output=True, text=True).returncode == 0
-
-          page_done = False
-          s = open(IDX, encoding='utf8').read()
-          if 'function wGoalSet(' in s:
-              print('goal tab already in the page')
-              page_done = True
-          else:
-              try:
-                  def rep(old, new, n=1):
-                      global s
-                      if s.count(old) != n:
-                          raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:70]))
-                      s = s.replace(old, new)
-                  if s.count("stTab==='g'") != 0:
-                      raise Exception('settings tab key g already used')
-                  m = re.search(r'const APP_VER=(\d+);', s)
-                  if not m:
-                      raise Exception('APP_VER not found')
-                  rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-                  rep("a:w.on===false?[]:(w.apps||[]),w:w.wait||30,", "a:w.on===false?[]:(w.apps||[]),g:w.goal||0,w:w.wait||30,")
-                  rep("['w','📱 التطبيقات'],", "['w','📱 التطبيقات'],['g','🎯 هدف التطبيقات'],")
-                  rep("function delItem(id){", r"""function agFmt(ms){const m=Math.round((ms||0)/60000);return (m>=60?Math.floor(m/60)+' س ':'')+(m%60)+' د'}
-          function wGoalSet(v){const w=S.watch=S.watch||{apps:[],wait:30,on:true};v=Math.max(0,Math.min(1440,Math.round(+v||0)));w.goal=v;w.gh=w.gh||[];const T=ymd(mid(NOW())),l=w.gh[w.gh.length-1];if(!l||l.g!==v){if(l&&l.d===T)l.g=v;else w.gh.push({d:T,g:v})}save();wtSync();stDraw()}
-          function wGoalFor(dy){const gh=(S.watch&&S.watch.gh)||[];let g=0;gh.forEach(x=>{if(x.d<=dy)g=x.g});return g}
-          function agDay(dy){const d=usageData()||{},o=(d.u||{})[dy]||{};let t=0;Object.keys(o).forEach(p=>{t+=o[p]});const g=wGoalFor(dy)*60000;return{d:dy,ms:t,g,ok:g>0?t<=g:null,over:g>0&&t>g?t-g:0}}
-          function agWeeks(n){const T=mid(NOW()),out=[],ws=wkStart(T);for(let i=0;i<n;i++){const a=addD(ws,-7*i),days=[];for(let j=0;j<7;j++){const x=addD(a,j);if(x>T)break;days.push(agDay(ymd(x)))}const c=days.filter(x=>x.g>0);out.push({k:ymd(a),days,ok:c.filter(x=>x.ok).length,bad:c.filter(x=>!x.ok).length,ms:days.reduce((t,x)=>t+x.ms,0)})}return out}
-          function agText(){const w=S.watch||{};if(!(w.gh&&w.gh.length))return'';return 'current goal: '+(w.goal||0)+' min/day (0 = no goal)\nweeks (newest first):\n'+agWeeks(6).map(x=>'- week '+x.k+': '+x.ok+' days within the goal, '+x.bad+' days over, tracked total '+agFmt(x.ms)+'; '+x.days.filter(d=>d.g>0).map(d=>d.d.slice(5)+' '+(d.ok?'ok':'over by '+agFmt(d.over))+' (total '+agFmt(d.ms)+')').join(', ')).join('\n')}
-          window.__appGoal=agText;
-          function delItem(id){""")
-                  rep(" }else if(stTab==='u'){", r""" }else if(stTab==='g'){
-            const gw=S.watch||{},gg=gw.goal||0,opts=[[0,'من غير هدف'],[30,'٣٠ دقيقة'],[45,'٤٥ دقيقة'],[60,'ساعة'],[90,'ساعة ونص'],[120,'ساعتين'],[180,'٣ ساعات'],[240,'٤ ساعات']];
-            b+=sRow('هدف الاستخدام اليومي','على التطبيقات اللي بتتتبع. بيفضل زي ما هو لحد ما تغيّره. لو عدّيته وإنت بتحدد وقت في تطبيق بيحذّرك كل مرة، وتقدر تكمّل.',`<select class="ch" onchange="wGoalSet(+this.value)">${opts.map(x=>`<option value="${x[0]}" ${x[0]===gg?'selected':''}>${x[1]}</option>`).join('')}${opts.some(x=>x[0]===gg)?'':`<option value="${gg}" selected>${gg} دقيقة</option>`}</select>`);
-            b+=sRow('مدة تانية (بالدقايق)','',`<input type="number" min="0" max="1440" id="gCus" style="width:80px"> <button class="ch" onclick="wGoalSet(+document.getElementById('gCus').value)">حفظ</button>`);
-            if(!(gw.gh&&gw.gh.length))b+='<div class="sd" style="margin-top:8px">حدّد هدف الأول وبعدها السجل بيبدأ يتحسب.</div>';
-            else{const AW=agWeeks(8),tt=AW.reduce((a,x)=>({ok:a.ok+x.ok,bad:a.bad+x.bad}),{ok:0,bad:0});
-             b+=`<details style="margin-top:10px"><summary>📊 سجل الالتزام بالهدف</summary><div class="sd" style="margin-top:6px">مجمل آخر ٨ أسابيع: ✅ ${tt.ok} يوم ملتزم · ❌ ${tt.bad} يوم عدّيت فيه الهدف</div>`+AW.map(x=>`<details style="margin-top:8px"><summary>أسبوع ${ltr(fd(x.k))} — ✅ ${x.ok} · ❌ ${x.bad}</summary>${x.days.map(d=>`<div class="sd" style="margin:4px 0;padding:6px 8px;border-radius:8px;background:${d.g?(d.ok?'rgba(34,197,94,.16)':'rgba(239,68,68,.16)'):'transparent'}">${DN[prs(d.d).getDay()]} ${ltr(fd(d.d))} — ${d.g?(d.ok?'✅ ملتزم · قعدت '+agFmt(d.ms)+' من '+agFmt(d.g):'❌ عدّيت الهدف بـ '+agFmt(d.over)+' · قعدت '+agFmt(d.ms)+' (الهدف '+agFmt(d.g)+')'):'قعدت '+agFmt(d.ms)+' (من غير هدف)'}</div>`).join('')}</details>`).join('')+'</details>'}
-           }else if(stTab==='u'){""")
-                  scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-                  if not node_ok('\n'.join(scripts), 'page_goal'):
-                      raise Exception('syntax check failed')
-                  open(IDX, 'w', encoding='utf8').write(s)
-                  page_done = True
-                  open('/tmp/goaljs.applied', 'w').write('1')
-                  print('goal tab added')
-              except Exception as e:
-                  print('SKIP goal tab:', e)
-
-          if page_done:
-              a = open(AIJ, encoding='utf8').read()
-              if 'function goalTxt(' in a:
-                  print('assistant already knows the goal')
-              else:
-                  try:
-                      def repa(old, new):
-                          global a
-                          if a.count(old) != 1:
-                              raise Exception('anchor not found once: ' + old[:60])
-                          a = a.replace(old, new)
-                      repa("  function nativeTxt() {", "  function goalTxt() { try { return window.__appGoal ? String(window.__appGoal() || '') : ''; } catch (e) { return ''; } }\n  function nativeTxt() {")
-                      repa("    o.push('NATIVE_EVENTS (", "    o.push('APP_GOAL (his daily limit on tracked apps and how many days he kept it; when he is not asking about it you may suggest looking at the goal log, only when it is relevant):\\n' + (goalTxt() || '(no goal set)'));\n    o.push('NATIVE_EVENTS (")
-                      repa("|سنة|سنه|", "|سنة|سنه|هدف|التزم|التزمت|")
-                      if not node_ok(a, 'ai_goal'):
-                          raise Exception('ai.js syntax check failed')
-                      open(AIJ, 'w', encoding='utf8').write(a)
-                      open('/tmp/goaljs.applied', 'w').write('1')
-                      print('assistant knows the goal')
-                  except Exception as e:
-                      print('SKIP assistant part:', e)
-
-          EOF
-          if [ -f /tmp/goaljs.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html app/src/main/assets/ai.js
-            git diff --cached --quiet || git commit -m "app usage goal tab"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Add alarm check to settings (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          rm -f /tmp/alarmjs.applied
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          IDX = 'app/src/main/assets/index.html'
-          s = open(IDX, encoding='utf8').read()
-          if 'function alChk(' in s:
-              print('alarm check already in the page'); sys.exit(0)
-          try:
-              def rep(old, new, n=1):
-                  global s
-                  if s.count(old) != n:
-                      raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:70]))
-                  s = s.replace(old, new)
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-              rep("function delItem(id){", r"""function alChk(){const sl=scheduleList(),r=(sl.rings||[])[0],now=Date.now();let h='<div class="sd" style="margin-top:12px;padding:8px;border-radius:10px;background:rgba(127,127,127,.12)"><b>🔍 فحص المنبه</b>';
-           if(r){const m=Math.round((r-now)/60000),hh=Math.floor(m/60),mm=m%60,dd=new Date(r);h+='<div style="margin-top:4px">المنبه الجاي: '+DN[dd.getDay()]+' '+ymd(dd).slice(5)+' الساعة '+fmt12(dd.getHours()*60+dd.getMinutes())+' (بعد '+(hh?hh+' س ':'')+mm+' د)</div>'}else h+='<div style="margin-top:4px">⚠ مفيش منبه متجدول (يوم راحة أو المنبه مقفول)</div>';
-           let nl='';try{nl=(window.Android&&Android.nativeLog)?String(Android.nativeLog()||''):''}catch(e){}
-           if(nl){const ls=nl.split('\n'),arm=ls.filter(x=>/ ARM /.test(x)).pop(),fire=ls.filter(x=>/ FIRE RING/.test(x)).pop();
-            h+='<div style="margin-top:4px">'+(fire?'آخر مرة المنبه رنّ فيها: '+esc(fire.slice(0,11)):'المنبه لسه ما رنّش من ساعة ما اتفعّل السجل')+'</div>';
-            if(arm&&r){const t=/^(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)/.exec(arm),g=/ring=\+(\d+)m/.exec(arm);if(t&&g){const at=new Date(new Date().getFullYear(),+t[1]-1,+t[2],+t[3],+t[4],+t[5]).getTime()+(+g[1])*60000;if(Math.abs(at-r)>20*60000)h+='<div style="margin-top:4px;color:#dc2626">⚠ المنبه في الجافا متجدول على وقت مختلف عن اللي فوق. افتح التطبيق مرة تانية عشان يتزامن.</div>'}}}
-           try{if(window.Android&&Android.battOk){if(Android.battOk())h+='<div style="margin-top:4px">✅ التطبيق مستثنى من توفير البطارية</div>';else h+='<div style="margin-top:4px;color:#dc2626">⚠ التطبيق مش مستثنى من توفير البطارية: ممكن النظام يقفل المنبه</div><button class="ch" style="margin-top:6px" onclick="Android.askBatt()">استثناء من توفير البطارية</button>';
-            h+='<div><button class="ch" style="margin-top:6px" onclick="Android.openProtected()">إعدادات «التطبيقات المحمية» (هواوي / هونر)</button></div>'}}catch(e){}
-           return h+'</div>'}
-          function delItem(id){""")
-              w = s.index("}else if(stTab==='n'){")
-              nx = s.index("}else if(stTab==='", w + 20)
-              s = s[:nx] + ";try{b+=alChk()}catch(e){}\n " + s[nx:]
-              scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-              open('/tmp/page_alchk.js', 'w', encoding='utf8').write('\n'.join(scripts))
-              if subprocess.run(['node', '--check', '/tmp/page_alchk.js'], capture_output=True, text=True).returncode != 0:
-                  raise Exception('syntax check failed')
-              open(IDX, 'w', encoding='utf8').write(s)
-              open('/tmp/alarmjs.applied', 'w').write('1')
-              print('alarm check added to the page')
-          except Exception as e:
-              print('SKIP alarm check (page):', e)
-
-          EOF
-          if [ -f /tmp/alarmjs.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "alarm check"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Update subject-of-the-day page (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          rm -f /tmp/sd.applied
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          IDX = 'app/src/main/assets/index.html'
-          s = open(IDX, encoding='utf8').read()
-          if 'function sdAuto(' in s:
-              print('subject-of-the-day update already in the page'); sys.exit(0)
-          try:
-              def rep(old, new, n=1):
-                  global s
-                  if s.count(old) != n:
-                      raise Exception('anchor count %d (need %d): %s' % (s.count(old), n, old[:70]))
-                  s = s.replace(old, new)
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-              # the page waits while any exam OR homework is already visible
-              rep("S.items.some(i=>i.type==='exam'&&!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T)", "S.items.some(i=>(i.type==='exam'||i.type==='hw')&&!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T)")
-              # rotating pick: nearest first, never the same as the last one, a full round before repeating
-              a = s.index("function sdDay(){")
-              b = s.index("function sdOpen(){")
-              old_fn = s[a:b]
-              if 'return d}' not in old_fn:
-                  raise Exception('sdDay body not recognised')
-              new_fn = r"""function sdAuto(L,ty){if(!L.length)return'';const ks=L.map(x=>x.k),n=ks.length,hist=Object.keys(S.sd||{}).filter(k=>k<ty&&S.sd[k]&&S.sd[k].k&&ks.indexOf(S.sd[k].k)>=0).sort();let used=[],last=hist.length?S.sd[hist[hist.length-1]].k:'';
-           hist.forEach(k=>{const v=S.sd[k].k;if(used.length>=n)used=[];if(used.indexOf(v)<0)used.push(v)});
-           if(used.length>=n)used=[];
-           let c=L.filter(x=>used.indexOf(x.k)<0&&x.k!==last);if(!c.length)c=L.filter(x=>x.k!==last);if(!c.length)c=L;return c[0].k}
-          function sdDay(){const T=mid(NOW()),ty=ymd(T);S.sd=S.sd||{};const L=sdElig();let d=S.sd[ty];if(!d){d={k:'',t:{}};S.sd[ty]=d}
-           if(!d.t)d.t={};const el=L.some(x=>x.k===d.k),has=(d.t[d.k]||[]).some(r=>r.t);
-           if(!(el&&(d.m||has))){const a=sdAuto(L,ty);if(a&&a!==d.k)d.k=a;if(!L.length&&!has)d.k=''}return d}
-          function sdTasks(k){const T=mid(NOW()),its=S.items.filter(i=>i.type==='exam'&&!i.done&&!i.m&&!vis(i,T)&&sdKey(i)===k).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);if(!its.length)return'';
-           return its.map(it=>{const ps=(it.subs||[]).filter(s=>s.t).map(s=>`<div class="sd" style="margin-top:3px">${s.d?'✅':'▫️'} ${esc(s.t)}</div>`+(s.c||[]).filter(q=>q.t).map(q=>`<div class="sd" style="margin:1px 16px 0 0;opacity:.85">◦ ${q.d?'✅':'▫️'} ${esc(q.t)}</div>`).join('')).join('');
-            return `<div style="margin-top:10px;padding:8px 10px;border:1px solid rgba(127,127,127,.35);border-radius:12px"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(it.title)}${typeof pnIcon==='function'?pnIcon(it):''}</b><button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button></div><div class="tg">الامتحان ${DN[prs(it.due).getDay()]} ${fd(it.due)}</div>${ps||'<div class="sd">لسه مفيش مهام فرعية.</div>'}</div>`}).join('')}
-          """
-              s = s[:a] + new_fn + s[b:]
-              rep("function sdPick(k){const d=sdDay();d.k=k;save();sdDraw()}", "function sdPick(k){const d=sdDay();d.k=k;d.m=true;save();sdDraw()}")
-              rep("h+=`<div style=\"margin-top:8px\">${rows}</div>`;o.innerHTML=h}", "h+=sdTasks(cur.k)+'<div class=\"tg\" style=\"margin-top:12px\">✏️ مهام صغيرة لليوم ده</div>'+`<div style=\"margin-top:6px\">${rows}</div>`;o.innerHTML=h}")
-              scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-              open('/tmp/page_sd.js', 'w', encoding='utf8').write('\n'.join(scripts))
-              if subprocess.run(['node', '--check', '/tmp/page_sd.js'], capture_output=True, text=True).returncode != 0:
-                  raise Exception('syntax check failed')
-              open(IDX, 'w', encoding='utf8').write(s)
-              open('/tmp/sd.applied', 'w').write('1')
-              print('subject-of-the-day page updated')
-          except Exception as e:
-              print('SKIP subject-of-the-day update:', e)
-
-          EOF
-          if [ -f /tmp/sd.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "subject of the day page"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Fix daily score so prepared exams are not counted as done (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          P = 'app/src/main/assets/index.html'
-          s = open(P, encoding='utf8').read()
-          if '/*pct-fix*/' in s:
-              print('already in the page')
-              sys.exit(0)
-
-          def rep(old, new):
-              global s
-              if s.count(old) != 1:
-                  raise Exception('anchor not found once: ' + old[:60])
-              s = s.replace(old, new)
-
-          try:
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-              rep('dn=list.length-pend.length,', 'dn=list.filter(i=>i.done).length/*pct-fix*/,')
-              rep('tot=list.length+mt.length;', 'tot=pend.length+dn+mt.length;')
-          except Exception as e:
-              print('SKIP Fix daily score so prepared exams are not counted as done:', e)
-              sys.exit(0)
-
-          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
-          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
-          if r.returncode != 0:
-              print('SKIP Fix daily score so prepared exams are not counted as done: syntax check failed', r.stderr[:300])
-              sys.exit(0)
-          open(P, 'w', encoding='utf8').write(s)
-          open('/tmp/pctfix.applied', 'w').write('1')
-          print('Fix daily score so prepared exams are not counted as done applied')
-
-          EOF
-          if [ -f /tmp/pctfix.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "daily score counts only done and not-done tasks"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Start the break after the last session too (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          P = 'app/src/main/assets/index.html'
-          s = open(P, encoding='utf8').read()
-          if '/*brk-last*/' in s:
-              print('already in the page')
-              sys.exit(0)
-
-          def rep(old, new):
-              global s
-              if s.count(old) != 1:
-                  raise Exception('anchor not found once: ' + old[:60])
-              s = s.replace(old, new)
-
-          try:
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-              rep("if(k<o.ses.n)S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};", "if(k<o.ses.n||o.ses.rest>0/*brk-last*/)S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};")
-          except Exception as e:
-              print('SKIP Start the break after the last session too:', e)
-              sys.exit(0)
-
-          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
-          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
-          if r.returncode != 0:
-              print('SKIP Start the break after the last session too: syntax check failed', r.stderr[:300])
-              sys.exit(0)
-          open(P, 'w', encoding='utf8').write(s)
-          open('/tmp/brklast.applied', 'w').write('1')
-          print('Start the break after the last session too applied')
-
-          EOF
-          if [ -f /tmp/brklast.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "break also starts after the last session"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-      - name: Realistic tree and small page fixes (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          P = 'app/src/main/assets/index.html'
-          s = open(P, encoding='utf8').read()
-          if '/*ui85*/' in s:
-              print('already in the page')
-              sys.exit(0)
-
-          def rep(old, new):
-              global s
-              if s.count(old) != 1:
-                  raise Exception('anchor not found once: ' + old[:60])
-              s = s.replace(old, new)
-
-          TREE = r"""function trSvg(sp,p,h,dead,gold,w){
-           try{
-           p=Math.max(.06,Math.min(1,+p||.06));h=Math.max(0,Math.min(1,h==null?1:+h));sp=((sp|0)%8+8)%8;
-           const SPC=[
-            {k:'b',L:[[104,46,20],[98,50,32],[90,58,46]],bk:[26,32,22],cw:1,ch:.9,cs:1,tk:1,tw:1,br:.34},
-            {k:'c',L:[[138,44,13],[133,42,21],[126,46,31]],bk:[24,34,20],cw:1,tk:1},
-            {k:'b',L:[[10,78,30],[24,86,43],[40,92,57]],bk:[24,30,22],cw:1.05,ch:.88,cs:1,tk:1,tw:1.05,br:.36},
-            {k:'b',L:[[334,46,50],[340,62,68],[346,78,85]],bk:[18,22,20],cw:1.1,ch:.82,cs:.95,tk:.95,tw:.9,br:.4},
-            {k:'r',L:[[88,44,30],[94,54,43],[80,62,58]],bk:[40,6,86],cw:.78,ch:1,cs:.78,tk:1.15,tw:.7,br:.22},
-            {k:'c',L:[[172,38,15],[166,36,25],[158,40,37]],bk:[24,30,18],cw:.7,tk:1.15},
-            {k:'u',L:[[78,40,26],[70,46,37],[62,56,50]],bk:[30,30,24],cw:1.25,ch:.5,cs:1.1,tk:.8,tw:1,br:.5},
-            {k:'b',L:[[352,64,28],[2,72,41],[14,80,54]],bk:[22,26,21],cw:1,ch:.88,cs:1,tk:1,tw:1,br:.36}][sp];
-           let sd=(sp*7919+13)>>>0;const rnd=()=>{sd+=0x6D2B79F5;let t=sd;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
-           const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),f=x=>(Math.round(x*10)/10);
-           const id='tg'+(trSvg._n=((trSvg._n||0)+1)%1000000);
-           const tone=(k,dl)=>{const c=SPC.L[k];dl=dl||0;if(gold)return 'hsl('+(44+k*3)+',90%,'+(30+k*17+dl)+'%)';const hu=Math.round(c[0]*h+36*(1-h));return 'hsl('+hu+','+Math.round(c[1]*(.3+.7*h))+'%,'+Math.round(cl(c[2]*(.85+.15*h)+dl,6,92))+'%)'};
-           const bark=(l)=>{const b=SPC.bk;return dead?'hsl(30,8%,'+(30+l)+'%)':'hsl('+b[0]+','+b[1]+'%,'+(b[2]+l)+'%)'};
-           let defs='',back='',trunk='',lim='',fol='',front='';
-           /* ===== ground ===== */
-           const gr=10+18*p;
-           defs+='<radialGradient id="'+id+'s"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>';
-           back+='<ellipse cx="50" cy="92.5" rx="'+f(gr*1.25)+'" ry="4.2" fill="url(#'+id+'s)"/>';
-           back+='<ellipse cx="50" cy="92.8" rx="'+f(gr)+'" ry="2.6" fill="'+(dead?'#8a7a5c':'#5e8f45')+'" opacity=".55"/>';
-           for(let i=0;i<9;i++){const gx=50+(rnd()-.5)*gr*2.1,gy=92+rnd()*1.8,gh=1.8+rnd()*2.6,lean=(rnd()-.5)*2.2;back+='<path d="M'+f(gx)+' '+f(gy)+'q'+f(lean*.5)+' '+f(-gh*.6)+' '+f(lean)+' '+f(-gh)+'" stroke="'+(dead?'#8b8456':'hsl('+(96+Math.round(rnd()*24))+',44%,'+(34+Math.round(rnd()*14))+'%)')+'" stroke-width=".7" fill="none" stroke-linecap="round"/>'}
-           /* ===== trunk gradient ===== */
-           const tg1=bark(-9),tg2=bark(9),tg3=bark(-2),tg4=bark(-13);
-           defs+='<linearGradient id="'+id+'t" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="'+tg3+'"/><stop offset=".3" stop-color="'+tg2+'"/><stop offset=".62" stop-color="'+tg1+'"/><stop offset="1" stop-color="'+tg4+'"/></linearGradient>';
-           const limb=(x1,y1,x2,y2,w1,w2)=>{const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,b=(rnd()-.5)*L*.12,mx=(x1+x2)/2+nx*b,my=(y1+y2)/2+ny*b;
-            return '<path d="M'+f(x1+nx*w1/2)+' '+f(y1+ny*w1/2)+'Q'+f(mx+nx*(w1+w2)/4)+' '+f(my+ny*(w1+w2)/4)+' '+f(x2+nx*w2/2)+' '+f(y2+ny*w2/2)+'L'+f(x2-nx*w2/2)+' '+f(y2-ny*w2/2)+'Q'+f(mx-nx*(w1+w2)/4)+' '+f(my-ny*(w1+w2)/4)+' '+f(x1-nx*w1/2)+' '+f(y1-ny*w1/2)+'Z" fill="'+bark(2+Math.round(rnd()*6))+'"/>'};
-           const mkTrunk=(Ht,bw,lean,fork)=>{const tw0=bw*(fork?.6:.5),tx=50+lean,ty=92-Ht,fl=bw*.55;
-            let s='<path d="M'+f(50-bw/2-fl)+' 93.2Q'+f(50-bw/2-fl*.15)+' 90.5 '+f(50-bw/2)+' 86Q'+f(50-bw*.42+lean*.4)+' '+f(92-Ht*.5)+' '+f(tx-tw0/2)+' '+f(ty)+'L'+f(tx+tw0/2)+' '+f(ty)+'Q'+f(50+bw*.42+lean*.4)+' '+f(92-Ht*.5)+' '+f(50+bw/2)+' 86Q'+f(50+bw/2+fl*.15)+' 90.5 '+f(50+bw/2+fl)+' 93.2Z" fill="url(#'+id+'t)"/>';
-            /* bark texture */
-            const tx0=SPC.k==='r'?0:1;
-            if(SPC.k==='r'){for(let i=0;i<Math.round(3+7*p);i++){const yy=92-Ht*(.08+.85*rnd()),xx=50+lean*(1-(yy-ty)/Ht)*.0+(rnd()-.5)*bw*.5,ww=bw*(.18+.3*rnd());s+='<path d="M'+f(xx-ww)+' '+f(yy)+'q'+f(ww)+' -.9 '+f(ww*2)+' 0" stroke="#1d1d1d" stroke-width="'+f(.45+rnd()*.5)+'" fill="none" stroke-linecap="round" opacity=".75"/>'}}
-            else{for(let i=0;i<4;i++){const o=(i-1.5)*bw*.22;s+='<path d="M'+f(50+o*1.2)+' 91.5Q'+f(50+o+(rnd()-.5)*1.4)+' '+f(92-Ht*.5)+' '+f(tx+o*.45)+' '+f(ty+Ht*.08)+'" stroke="'+bark(-14)+'" stroke-width=".42" fill="none" opacity=".55"/>'}}
-            return s};
-           /* ===== foliage ball (radial shaded) ===== */
-           const rgrad=(sfx,dl)=>'<radialGradient id="'+id+sfx+'" cx=".4" cy=".34" r=".72"><stop offset="0" stop-color="'+tone(2,dl)+'"/><stop offset=".45" stop-color="'+tone(1,dl)+'"/><stop offset="1" stop-color="'+tone(0,dl+7)+'"/></radialGradient>';
-           if(SPC.k!=='c'){defs+=rgrad('a',0)+rgrad('b',5)+rgrad('c',-4)}
-           const clump=(x,y,r,flat,k)=>{const rx=r,ry=r*(flat||1);let s='<ellipse cx="'+f(x)+'" cy="'+f(y)+'" rx="'+f(rx)+'" ry="'+f(ry)+'" fill="url(#'+id+'abc'[k%3+0===0?0:k%3]+')"/>';return s};
-           const gid=k=>id+['a','b','c'][k%3];
-           const ball=(x,y,r,flat,k)=>{const ry=r*(flat||1);let s='<ellipse cx="'+f(x)+'" cy="'+f(y)+'" rx="'+f(r)+'" ry="'+f(ry)+'" fill="url(#'+gid(k)+')"/>';
-            if(dead)return s;
-            const n=r>3?7:4;
-            for(let i=0;i<n;i++){const a=rnd()*6.283,d=.78+rnd()*.3,lx=x+Math.cos(a)*r*d,ly=y+Math.sin(a)*ry*d,lr=Math.max(.55,r*.2*(.7+rnd()*.6)),up=Math.sin(a)<0&&Math.cos(a)<.3;
-             s+='<ellipse cx="'+f(lx)+'" cy="'+f(ly)+'" rx="'+f(lr*.62)+'" ry="'+f(lr)+'" transform="rotate('+Math.round(a*57.3+90)+' '+f(lx)+' '+f(ly)+')" fill="'+tone(up?2:(rnd()<.5?1:0),up?4:0)+'"/>'}
-            if(r>2.6){for(let i=0;i<3;i++){const hx=x-r*(.15+.3*rnd()),hy=y-ry*(.2+.3*rnd());s+='<circle cx="'+f(hx)+'" cy="'+f(hy)+'" r="'+f(r*.12)+'" fill="'+tone(2,8)+'" opacity=".55"/>'}
-             for(let i=0;i<3;i++){const hx=x+r*(.1+.35*rnd()),hy=y+ry*(.1+.4*rnd());s+='<circle cx="'+f(hx)+'" cy="'+f(hy)+'" r="'+f(r*.14)+'" fill="'+tone(0,-4)+'" opacity=".4"/>'}}
-            return s};
-           if(SPC.k==='c'){
-            /* ===== conifer ===== */
-            const T=Math.max(3,Math.round(3+6*p)),Hc=(24+56*p)*SPC.tk,bw=1.8+3*p;
-            trunk+=mkTrunk(Hc*.35+5,bw,0,false);
-            const bt=90-Hc*.12;
-            for(let t=0;t<T;t++){const u=t/(T-1),g=cl(p*T*1.15-t*.9,0,1);if(g<=0.02)continue;
-             const wd=((5+15*p)*(1-u*.8)+1.6)*SPC.cw*g,yb=bt-Hc*.8*u*.92,hh=((Hc*.5)/T+5+5*p)*(1-u*.25)*g,yt=yb-hh*1.9;
-             const nT=Math.max(4,Math.round(wd/1.8)),pts=[];
-             for(let i=0;i<=nT;i++){const x=50-wd+(2*wd)*i/nT,dn=(i%2?1:-.9)*(1.4+rnd()*1.0)*g;pts.push([x,yb+dn+(Math.abs(i/nT-.5)<.5?Math.pow(Math.abs(i/nT-.5)*2,2)*-.6:0)])}
-             const side=pts.map(q=>f(q[0])+' '+f(q[1])).join('L');
-             defs+='<linearGradient id="'+id+'g'+t+'" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="'+tone(2,-1)+'"/><stop offset=".45" stop-color="'+tone(1,0)+'"/><stop offset="1" stop-color="'+tone(0,-3)+'"/></linearGradient>';
-             fol+='<path d="M50 '+f(yt)+'L'+f(50+wd*.96)+' '+f(yb-hh*.25)+'L'+side+'L'+f(50-wd*.96)+' '+f(yb-hh*.25)+'Z" fill="url(#'+id+'g'+t+')"/>';
-             if(!dead){fol+='<path d="M50 '+f(yt)+'L'+f(50+wd*.96)+' '+f(yb-hh*.25)+'L50 '+f(yb-hh*.15)+'Z" fill="#000" opacity=".16"/>';
-              for(let i=0;i<Math.round(3+wd*.5);i++){const fx=50-wd*.8+rnd()*wd*1.2,fy=yt+(yb-yt)*(.35+rnd()*.55);fol+='<path d="M'+f(fx)+' '+f(fy)+'l'+f(-1.3-rnd())+' '+f(1.6+rnd()*1.2)+'" stroke="'+tone(2,6)+'" stroke-width=".45" fill="none" opacity=".7" stroke-linecap="round"/>'}}
-            }
-            if(dead){/* bare snags */for(let i=0;i<5;i++){const yy=88-i*Hc*.15,d=i%2?1:-1,L=(6+9*p)*(1-i*.14);lim+=limb(50,yy,50+d*L,yy-L*.55,1.1,.35)}}
-           }else{
-            /* ===== broadleaf / birch / umbrella ===== */
-            const Ht=(14+21*p)*SPC.tk,bw=(2.2+6.2*p)*SPC.tw,lean=(rnd()-.5)*3.2*p,fork=SPC.k==='u';
-            const tips=[];const MD=SPC.k==='u'?3:4,G=p*(MD+1.2);
-            const tx=50+lean,ty=92-Ht;
-            const gen=(x,y,a,len,d,wd)=>{const g=cl(G-d,0,1);if(g<=0)return;const l=len*g,x2=x+Math.sin(a)*l,y2=y-Math.cos(a)*l,w2=Math.max(.3,wd*.68);
-             lim+=limb(x,y,x2,y2,Math.max(.5,wd*(.6+.4*g)),Math.max(.3,w2*(.6+.4*g)));
-             if(d>=MD||g<.2){tips.push([x2,y2,g]);return}
-             const sp1=SPC.br*(.8+rnd()*.4),n=(d>=1&&d<MD-1&&rnd()<.3)?3:2;
-             for(let k=0;k<n;k++){const off=n===2?(k?1:-1):(k-1);gen(x2,y2,a+off*sp1+(rnd()-.5)*.25+(fork?off*.15:0),len*(.72+(rnd()-.5)*.1),d+1,w2)}};
-            trunk+=mkTrunk(Ht,bw,lean,fork);
-            /* side limbs off the trunk */
-            gen(tx,ty+2,(rnd()-.5)*.1,(6+3.5*p)*(fork?1.5:1),0,Math.max(.8,bw*.5));
-            if(p>.3){gen(50+lean*.6,92-Ht*.62,-(.7+rnd()*.3),(6+6*p),1,Math.max(.6,bw*.34));gen(50+lean*.6,92-Ht*.55,(.7+rnd()*.3),(6+6*p),1,Math.max(.6,bw*.34))}
-            if(dead){gen(tx,ty+3,-.5,(8+6*p),1,bw*.4);gen(tx,ty+3,.5,(8+6*p),1,bw*.4)}
-            else{
-             /* canopy */
-             const cx=tx,cy=ty-(3+9*p)*SPC.ch*(fork?.15:1)-(fork?2:0),rx=(7+23*p)*SPC.cw,ry=(5+16*p)*SPC.ch;
-             const N=Math.round(9+28*p),items=[];
-             tips.forEach((t,i)=>items.push([t[0],t[1]-1.5,(3.5+4*p)*SPC.cs*cl(t[2]*1.3,.3,1),i*3+1]));
-             for(let k=0;k<N;k++){const a=k*2.399+rnd()*.5,rr=Math.sqrt((k+.6)/N),g=cl(p*1.35-k/N*.7,0,1);if(g<=.03)continue;
-              items.push([cx+Math.cos(a)*rx*rr*(fork?1:.95),cy+Math.sin(a)*ry*rr*(.9+.1*Math.sin(a)),(3.1+4*p)*SPC.cs*(.75+rnd()*.5)*g,k])}
-             items.sort((a,b)=>b[1]-a[1]);
-             items.forEach(q=>{fol+=ball(q[0],q[1],q[2],fork?.55:(SPC.k==='r'?.95:.92),q[3])});
-             if(sp===3&&p>.35){for(let i=0;i<Math.round(10+10*p);i++){const a=rnd()*6.28,rr=Math.sqrt(rnd());front+='<circle cx="'+f(cx+Math.cos(a)*rx*rr)+'" cy="'+f(cy+Math.sin(a)*ry*rr)+'" r=".75" fill="#fff" opacity=".85"/>'}}
-             /* falling leaves */
-             if(p>.5){for(let i=0;i<4;i++){const lx=50+(rnd()-.5)*gr*1.6;front+='<ellipse cx="'+f(lx)+'" cy="'+f(92.3+rnd()*1.2)+'" rx=".9" ry=".45" fill="'+tone(rnd()<.5?1:2,0)+'" opacity=".9" transform="rotate('+Math.round(rnd()*180)+' '+f(lx)+' 93)"/>'}}
-            }
-           }
-           if(dead){for(let i=0;i<5;i++){const lx=50+(rnd()-.5)*gr*1.6;front+='<ellipse cx="'+f(lx)+'" cy="'+f(92.4+rnd()*1.2)+'" rx="1" ry=".5" fill="#8a6a3c" opacity=".8" transform="rotate('+Math.round(rnd()*180)+' '+f(lx)+' 93)"/>'}}
-           const sz=w||60;
-           return '<svg viewBox="0 0 100 100" width="'+sz+'" height="'+sz+'" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs><g transform="translate(6 11) scale(.88)">'+back+(SPC.k==='c'?trunk+lim+fol:lim+trunk+fol)+front+'</g></svg>'
-           }catch(e){return '<span style="font-size:'+Math.round((w||60)*.8)+'px">🌳</span>'}}
-          """
-
-          try:
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-              # 1) no per-card hours share, only the single bar "hours left until bed"
-              i0 = s.index('function rmCalc(L){')
-              i1 = s.index('\n', i0)
-              s = s[:i0] + 'function rmCalc(L){RMS={};if(S.rmEx&&Object.keys(S.rmEx).length)S.rmEx={}}' + s[i1:]
-              rep("function rmTag(it){const v=RMS[it.id];", "function rmTag(it){return'';const v=RMS[it.id];")
-              # 2) an exam is not a task on its own day
-              rep("function todayTasks(){const T=mid(NOW());\n return S.items.filter(i=>!i.m&&!i.done&&(vis(i,T)", "const exD=(i,T)=>i.type==='exam'&&!i.done&&diff(prs(i.due),T)<=0;\nfunction todayTasks(){const T=mid(NOW());\n return S.items.filter(i=>!i.m&&!i.done&&!exD(i,T)&&(vis(i,T)")
-              rep("const list=S.items.filter(i=>!i.m&&vis(i,T)&&(!i.done||i.done===ty)", "const list=S.items.filter(i=>!i.m&&vis(i,T)&&!exD(i,T)&&(!i.done||i.done===ty)")
-              # 3) date can be edited for homework too
-              rep("if(ex)h+=`<div class=\"row\" style=\"margin-top:8px\"><button class=\"pk\" onclick=\"eiDate('${id}')\">${ICO_CAL}${DN[prs(it.due).getDay()]} ${fd(it.due)}</button></div>`+eiDays(it);", "h+=`<div class=\"row\" style=\"margin-top:8px\"><button class=\"pk\" onclick=\"eiDate('${id}')\">${ICO_CAL}${DN[prs(it.due).getDay()]} ${fd(it.due)}</button></div>`;if(ex)h+=eiDays(it);")
-              rep("function exSetDue(id,k){const it=find(id);if(!it)return;", "function hwSetDue(id,k){const it=find(id);if(!it)return;const due=prs(k),T=mid(NOW());if(due<T){toast('التاريخ فات');return}const hwd=S.al.hwd||1,mx=Math.max(1,diff(due,T)-hwd+1);\n if(it.big){const sb=it.subs.slice();while(sb.length>mx){const l=sb[sb.length-1];if(l.d||l.t){toast('فيه أجزاء مكتوبة أكتر من الأيام. قلّل الأجزاء الأول');return}sb.pop()}it.subs=sb}\n it.due=k;it.show=ymd(addD(due,-hwd));actMark();save();tmSync();draw();eiDraw(id)}\nfunction exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return hwSetDue(id,k);")
-              # 4) first sub-task block same size as the others
-              rep(".tgrp .sb{border:0!important;background:none!important;padding:0!important;border-radius:0}", ".tgrp .sb{border:0!important;background:none!important;padding:0!important;border-radius:0}\n.tgrp{gap:2px;padding:2px 6px}.tgrp>.tg{font-size:11px;line-height:1.1}.tgrp .stx{flex:1;min-width:0}/*ui85*/")
-              # 5) realistic tree
-              a = s.index('function trSvg(sp,p,h,dead,gold,w){')
-              b = s.index('const trD=(it,s)=>', a)
-              s = s[:a] + TREE.strip() + '\n' + s[b:]
-          except Exception as e:
-              print('SKIP Realistic tree and small fixes:', e)
-              sys.exit(0)
-
-          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
-          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
-          if r.returncode != 0:
-              print('SKIP Realistic tree and small fixes: syntax check failed', r.stderr[:300])
-              sys.exit(0)
-          open(P, 'w', encoding='utf8').write(s)
-          open('/tmp/ui85.applied', 'w').write('1')
-          print('Realistic tree and small fixes applied')
-          EOF
-          if [ -f /tmp/ui85.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "realistic tree, exam day hidden, bed hours only, hw date edit"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-
-      - name: Fix bedtime hours after midnight (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          P = 'app/src/main/assets/index.html'
-          s = open(P, encoding='utf8').read()
-          if '/*bedfix*/' in s:
-              print('already in the page')
-              sys.exit(0)
-
-          def rep(old, new):
-              global s
-              if s.count(old) != 1:
-                  raise Exception('anchor not found once: ' + old[:60])
-              s = s.replace(old, new)
-
-          try:
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-              rep("const from=nm;if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}", "const from=nm;if(nm<300&&bed>720/*bedfix*/)return{rem:0,bed};if(bed<=from)return{rem:0,bed};return{rem:bed-from,bed}}")
-          except Exception as e:
-              print('SKIP Bedtime after midnight:', e)
-              sys.exit(0)
-
-          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
-          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
-          if r.returncode != 0:
-              print('SKIP Bedtime after midnight: syntax check failed', r.stderr[:300])
-              sys.exit(0)
-          open(P, 'w', encoding='utf8').write(s)
-          open('/tmp/bedfix.applied', 'w').write('1')
-          print('Bedtime after midnight applied')
-          EOF
-          if [ -f /tmp/bedfix.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "no bedtime countdown after midnight"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-
-      - name: Weekly done button needs all tabs opened (runs once, skipped safely if the page differs)
-        continue-on-error: true
-        run: |
-          python3 - <<'EOF'
-          import re, subprocess, sys
-          P = 'app/src/main/assets/index.html'
-          s = open(P, encoding='utf8').read()
-          if '/*wk-tabs*/' in s:
-              print('already in the page')
-              sys.exit(0)
-
-          def rep(old, new):
-              global s
-              if s.count(old) != 1:
-                  raise Exception('anchor not found once: ' + old[:60])
-              s = s.replace(old, new)
-
-          try:
-              m = re.search(r'const APP_VER=(\d+);', s)
-              if not m:
-                  raise Exception('APP_VER not found')
-              rep(m.group(0), 'const APP_VER=%d;' % (int(m.group(1)) + 1))
-              rep("const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim()))};o.addEventListener('input',wo);", "const wo=()=>{const t=[...o.querySelectorAll('.nb textarea')];$('wkOk').disabled=!(t.length>=3&&t.every(x=>x.value.trim())&&wkAllOk(o))/*wk-tabs*/};o.addEventListener('input',wo);o.addEventListener('toggle',()=>setTimeout(wo,0),true);")
-          except Exception as e:
-              print('SKIP Weekly done button needs the tabs:', e)
-              sys.exit(0)
-
-          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', s, re.S)
-          open('/tmp/page_check.js', 'w', encoding='utf8').write('\n'.join(scripts))
-          r = subprocess.run(['node', '--check', '/tmp/page_check.js'], capture_output=True, text=True)
-          if r.returncode != 0:
-              print('SKIP Weekly done button needs the tabs: syntax check failed', r.stderr[:300])
-              sys.exit(0)
-          open(P, 'w', encoding='utf8').write(s)
-          open('/tmp/wktabs.applied', 'w').write('1')
-          print('Weekly done button needs the tabs applied')
-          EOF
-          if [ -f /tmp/wktabs.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/assets/index.html
-            git diff --cached --quiet || git commit -m "weekly done button needs all tabs"
-            for i in 1 2 3; do
-              if git push; then break; fi
-              echo "push failed (attempt $i), retrying in 10s"
-              sleep 10
-              git pull --rebase -q || true
-            done
-          fi
-
       - name: Add device event log (runs once, reverted automatically if it does not compile)
         run: |
           if [ -f app/src/main/java/com/mzk/app/EvLog.java ]; then echo "event log already in repo"; exit 0; fi
@@ -2334,249 +1301,280 @@ jobs:
 
           EOF
           touch /tmp/evlog.applied
+      - name: Apply step 1 - weekly percent, last-session break, alarm banner, AI logs tab, faster review (runs once)
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import re
+          H='app/src/main/assets/index.html'; A='app/src/main/assets/ai.js'
+          s=open(H,encoding='utf8').read(); bad=False
+          def sub(a,b,marker):
+              global s,bad
+              if marker in s: return
+              if s.count(a)!=1: print('SKIP',a[:60],s.count(a)); bad=True; return
+              s=s.replace(a,b)
+          def rsub(p,b,marker):
+              global s,bad
+              if marker in s: return
+              s2,n=re.subn(p,lambda m:b,s,count=1,flags=re.S)
+              if n!=1: print('SKIP regex',p[:60]); bad=True; return
+              s=s2
+          sub("return{days,pct,never:","return{days,pct:/*wkPct*/(()=>{const dn=days.reduce((a,x)=>a+(x.e&&x.e.dn||0),0),tot=days.reduce((a,x)=>a+(x.e&&x.e.tot||0),0);return tot?Math.round(dn/tot*100):null})(),never:","/*wkPct*/")
+          sub("function sesEnd(r,o,k){tmPauseSilent();o.sd=k;if(k<o.ses.n)S.brk={","function sesEnd(r,o,k){tmPauseSilent();o.sd=k;S.brk={","function sesEnd(r,o,k){tmPauseSilent();o.sd=k;S.brk={")
+          rsub(r"o\.style\.cssText='position:fixed;inset:0;z-index:90;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;overflow:auto';\s*document\.body\.appendChild\(o\);alDraw\(\)\}",
+           "o.style.cssText='position:fixed;top:0;left:0;right:0;z-index:91;background:rgba(30,27,75,.97);color:#fff;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 12px 14px;max-height:58vh;overflow:auto;border-radius:0 0 18px 18px;box-shadow:0 10px 30px rgba(0,0,0,.5)';const bk=document.createElement('div');bk.id='alBk';bk.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)';document.body.appendChild(bk);document.body.appendChild(o);alDraw()}","id='alBk'")
+          sub("function closeAlarm(){const o=$('alOv');if(o)o.remove()}","function closeAlarm(){const o=$('alOv');if(o)o.remove();const k=$('alBk');if(k)k.remove()}","const k=$('alBk')")
+          sub("['j','⏱ سجل الجلسات']","['ai','🤖 سجلات الـAI']","['ai','🤖 سجلات الـAI']")
+          sub("}else if(stTab==='u'){","}else if(stTab==='ai'){ b+=aiLogsTab(); }else if(stTab==='u'){","aiLogsTab(); }else")
+          FN=r"""let AILG='time';
+          function aiLgSel(v){AILG=v;stDraw()}
+          const aiT=m=>{m=Math.round(+m||0);const h=Math.floor(m/60),r=m%60;return h?h+'س '+r+'د':r+'د'};
+          const aiCol=['#2563eb','#16a34a','#d97706','#9333ea','#dc2626','#0891b2'];
+          const aiNorm=t=>String(t||'').toLowerCase().replace(/[0-9\u0660-\u0669]+/g,'').replace(/(واجب|امتحان|verifica|compito)/g,'').replace(/[\s\-—_.:()]+/g,'');
+          const aiBox=(c,h)=>`<div style="border-right:6px solid ${c};background:rgba(128,128,128,.08);border-radius:10px;padding:10px;margin:10px 0">${h}</div>`;
+          function aiLgTime(){const g={};
+           (S.sesLog||[]).forEach(x=>{const k=x.task||'؟';(g[k]=g[k]||{ses:[],fin:[],sj:x.sj||''}).ses.push(x)});
+           (S.tlog||[]).forEach(x=>{const k=x.title||'؟';(g[k]=g[k]||{ses:[],fin:[],sj:x.sub||''}).fin.push(x)});
+           const ks=Object.keys(g);if(!ks.length)return '<div class="tg">مفيش بيانات لسه. بتتسجل بعد أول جلسة.</div>';
+           return ks.map((k,i)=>{const o=g[k],c=aiCol[i%aiCol.length],mins=o.fin.reduce((a,x)=>a+(+x.act||0),0),plan=o.fin.reduce((a,x)=>a+(+x.est||0),0),days={};
+            o.ses.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});
+            let h=`<div style="font-weight:800;font-size:16px">${esc(k)}${o.sj?` <span class="tg">· ${esc(o.sj)}</span>`:''}</div><div style="margin:6px 0;font-size:14px">🧮 ${o.ses.length} جلسة${o.fin.length?` · ⏱ ${aiT(mins)} فعلي${plan?` من ${aiT(plan)} مخطط`:''}`:''}</div>`;
+            o.fin.forEach(f=>{(f.parts||[]).forEach(p=>{h+=`<div style="font-size:13px;padding:2px 8px;border-radius:6px;background:${c}22;margin:2px 0">🧩 ${esc(p.t)} · ${aiT(p.act)}${p.est?` من ${aiT(p.est)}`:''}</div>`})});
+            h+=Object.keys(days).sort().reverse().map(d=>`<div style="margin:8px 0 2px;font-weight:700;font-size:13px;color:${c}">${DN[prs(d).getDay()]} ${fd(d)}</div>`+days[d].sort((a,b)=>(a.t0||0)-(b.t0||0)).map(x=>`<div style="padding:2px 8px;font-size:13px">${x.ok?'🟢':'🟠'} جلسة ${x.k}/${x.n}${x.part||x.par?` · ${esc(x.part||x.par)}`:''}${x.what?` · ${esc(x.what)}`:''}${x.t0?` · ${new Date(x.t0).toTimeString().slice(0,5)}`:''}</div>`).join('')).join('');
+            return aiBox(c,h)}).join('')}
+          function aiLgAccu(){const g={};(S.accu||[]).forEach(x=>{const k=aiNorm(x.t)||x.t;(g[k]=g[k]||{t:x.t,n:0,ds:[]});g[k].n++;g[k].ds.push(x.d)});
+           const L=Object.values(g).sort((a,b)=>b.n-a.n);if(!L.length)return '<div class="tg">مفيش مهام اتراكمت لسه.</div>';
+           return L.map((o,i)=>aiBox(o.n>=3?'#dc2626':o.n==2?'#d97706':'#16a34a',`<div style="font-weight:800">${esc(o.t)}</div><div style="margin-top:4px;font-size:14px">اتراكمت <b>${o.n}</b> ${o.n>2?'مرات':'مرة'}</div><div class="tg" style="margin-top:4px">${o.ds.filter(Boolean).sort().map(fd).join(' · ')}</div>`)).join('')}
+          function aiLgBrk(){const L=(S.brl||[]).slice().sort((a,b)=>(b.t0||0)-(a.t0||0));if(!L.length)return '<div class="tg">مفيش استراحات متسجلة.</div>';
+           const days={};L.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});
+           return Object.keys(days).sort().reverse().map((d,i)=>aiBox(aiCol[i%aiCol.length],`<div style="font-weight:800">${DN[prs(d).getDay()]} ${fd(d)}</div>`+days[d].map(x=>`<div style="font-size:13px;padding:2px 8px">☕ ${Math.max(1,Math.round((x.ms||0)/60000))}د${x.task?` · ${esc(x.task)}`:''}${x.part?` ‹ ${esc(x.part)}`:''}${x.what?` · ${esc(x.what)}`:''}</div>`).join(''))).join('')}
+          function aiLgMiss(){const L=(S.miss||[]).slice().sort((a,b)=>String(b.due).localeCompare(String(a.due)));if(!L.length)return '<div class="tg">مفيش مهام اتأخرت.</div>';
+           return L.map(r=>aiBox('#d97706',`<div style="font-weight:800">${esc(r.t)} <span class="tg">· ${r.ty==='exam'?'امتحان':'واجب'} · ${fd(r.due)}</span></div>`+(r.subs||[]).map(x=>`<div style="font-size:13px;padding:2px 8px">• ${esc(typeof x==='string'?x:(x.t||''))}</div>`).join(''))).join('')}
+          function aiLgPp(){const L=(S.pp||[]).slice().sort((a,b)=>String(b.d).localeCompare(String(a.d)));if(!L.length)return '<div class="tg">مفيش تأجيلات.</div>';
+           return L.map(x=>aiBox('#9333ea',`<div style="font-weight:800">${esc(x.t||'')}</div><div class="tg">${x.d?fd(x.d):''}</div><div style="font-size:14px;margin-top:4px">${x.r?esc(x.r):'<span class="tg">من غير سبب</span>'}</div>`)).join('')}
+          function aiLgPat(){const g={};(S.tlog||[]).forEach(x=>{const k=aiNorm(x.title);if(!k)return;(g[k]=g[k]||{names:[],act:[],est:[],subs:[]});g[k].names.push(x.title);g[k].act.push(+x.act||0);g[k].est.push(+x.est||0);g[k].subs.push((x.parts||[]).length)});
+           const L=Object.values(g).filter(o=>o.act.length>=2);if(!L.length)return '<div class="tg">لسه مفيش بيانات كفاية لنمط (محتاج مهمتين متشابهتين اتعملوا على الأقل).</div>';
+           const av=a=>a.reduce((x,y)=>x+y,0)/a.length;
+           return L.map((o,i)=>aiBox(aiCol[i%aiCol.length],`<div style="font-weight:800">${esc(o.names[o.names.length-1])}</div><div style="font-size:14px;margin:4px 0">📈 اتعملت <b>${o.act.length}</b> مرات · متوسط الوقت <b>${aiT(av(o.act))}</b>${av(o.est)?` · المخطط ${aiT(av(o.est))}`:''}</div><div class="tg">متوسط عدد الأجزاء: ${Math.round(av(o.subs)*10)/10}</div><div class="tg">الأسماء: ${[...new Set(o.names)].map(esc).join(' ، ')}</div>`)).join('')}
+          function aiLgWatch(){let t='';try{t=(window.Android&&Android.watchLog&&Android.watchLog())||''}catch(e){}return t?`<pre dir="ltr" style="white-space:pre-wrap;font-size:11px;line-height:1.5">${esc(t.split('\n').slice(-120).join('\n'))}</pre>`:'<div class="tg">سجل العدّاد فاضي.</div>'}
+          function aiLogsTab(){const opts=[['time','⏱ وقت المهام (الجلسات + الوقت)'],['accu','🔁 راكمت كام مرة'],['pat','📈 أنماط المهام'],['miss','🕓 اللي ما اتعملش'],['pp','📌 التأجيلات وأسبابها'],['brk','☕ الاستراحات والتوقيف'],['watch','📱 سجل عدّاد التطبيقات']],f={time:aiLgTime,accu:aiLgAccu,pat:aiLgPat,miss:aiLgMiss,pp:aiLgPp,brk:aiLgBrk,watch:aiLgWatch};
+           return '<div class="sd">كل السجلات اللي الـAI بيقراها، في مكان واحد. اختار السجل اللي عايزه وهيتفتح تحت.</div><select onchange="aiLgSel(this.value)" style="width:100%;font-size:16px;margin:8px 0">'+opts.map(o=>`<option value="${o[0]}"${AILG===o[0]?' selected':''}>${o[1]}</option>`).join('')+'</select>'+(f[AILG]||aiLgTime)()}
+          """
+          sub("function stTabSet(k){stTab=k;stDraw()}",FN+"function stTabSet(k){stTab=k;stDraw()}","function aiLogsTab(")
+          if bad: raise SystemExit(1)
+          s=re.sub(r'APP_VER=(\d+)',lambda m:'APP_VER=%d'%(int(m[1])+1),s,count=1) if open(H,encoding='utf8').read()!=s else s
+          if open(H,encoding='utf8').read()!=s: open(H,'w',encoding='utf8').write(s)
+          t=open(A,encoding='utf8').read()
+          if 'pump()' not in t:
+              pat=re.compile(r"var c = chunks\(files\), i = 0, ok = 0, bad = 0;\s*\(function next\(\) \{.*?\}\)\(\);\s*\}\)\.catch\(function \(e\) \{ lg\('ERR', 'review: '",re.S)
+              new="""var c = chunks(files), nextI = 0, ok = 0, bad = 0, active = 0, finished = 0, stopped = false, ended = false;
+                function fin() { if (ended) return; ended = true; if (stopped && finished < c.length) fails.push('وقفت بعد ' + bad + ' فشل، فاضل ' + (c.length - finished) + ' أجزاء'); end(report(files, c.length, ok)); }
+                function pump() {
+                  while (!stopped && active < 3 && nextI < c.length) {
+                    (function (k) {
+                      active++; var tries = 0;
+                      show('⏳ بفحص ' + c.length + ' أجزاء بالتوازي (خلص ' + finished + '، لقيت ' + found.length + '). سيب التطبيق مفتوح.');
+                      (function run() {
+                        twoPass(c[k], '', '', function (e, js, m) {
+                          if (e && tries < 1 && /الكوتة|429/.test(String(e))) { tries++; return setTimeout(run, 15000); }
+                          if (e) { bad++; fails.push('جزء ' + (k + 1) + ': ' + e + ' [' + (c[k].match(/FILE: \\S+/g) || []).join(', ').replace(/FILE: app\\/src\\/main\\//g, '') + ']'); if (bad >= 3) stopped = true; }
+                          else { ok++; add(files, js, m); }
+                          active--; finished++;
+                          if (finished >= c.length || (stopped && active === 0)) return fin();
+                          pump();
+                        });
+                      })();
+                    })(nextI++);
+                  }
+                }
+                pump();
+              }).catch(function (e) { lg('ERR', 'review: '"""
+              t2,n=pat.subn(lambda m:new,t,count=1)
+              if n==1: open(A,'w',encoding='utf8').write(t2)
+              else: print('SKIP review loop'); raise SystemExit(1)
+          EOF
+          node --check app/src/main/assets/ai.js || { git checkout -- app/src/main/assets/ai.js; echo 'ai.js was broken by this step, reverted'; exit 1; }
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add app/src/main/java
-          git commit -q -m "device event log"
-      - name: Add usage goal warning in Java (runs once, reverted automatically if it does not compile)
-        run: |
-          rm -f /tmp/goal.applied
-          python3 - <<'EOF'
-          import os, sys
-          J = 'app/src/main/java/com/mzk/app/'
-          files = {}
-          def get(fn):
-              if fn not in files:
-                  files[fn] = open(J + fn, encoding='utf8').read()
-              return files[fn]
-
-          def rep(fn, old, new):
-              s = get(fn)
-              if s.count(old) != 1:
-                  raise Exception('%s: anchor count %d: %s' % (fn, s.count(old), old[:60].strip()))
-              files[fn] = s.replace(old, new)
-
-          try:
-              if 'todayUsedMs' in get('AppWatch.java'):
-                  print('goal warning already in the Java code')
-                  sys.exit(0)
-              rep('AppWatch.java', '    static String dayKey(long t) {', '''    static long todayUsedMs(Context c) {
-                  long sum = 0L;
-                  try {
-                      UsageCalc.refresh(c);
-                      JSONObject u = new JSONObject(c.getSharedPreferences("watch", Context.MODE_PRIVATE).getString("usage", "{}"));
-                      JSONObject o = u.optJSONObject(dayKey(System.currentTimeMillis()));
-                      if (o != null) {
-                          java.util.Iterator<String> it = o.keys();
-                          while (it.hasNext()) sum += o.optLong(it.next());
-                      }
-                  } catch (Exception e) {
-                  }
-                  return sum;
-              }
-
-              static String dayKey(long t) {''')
-              rep('Bridge.java', 's.edit().putString("tracked", sb.toString())', 's.edit().putInt("goal_min", o.optInt("g", 0)).putString("tracked", sb.toString())')
-              rep('OverlayUi.java', '''                    if (dur <= 0) {
-                                  Toast.makeText(ctx, "اكتب المدة بالدقايق", Toast.LENGTH_SHORT).show();
-                                  return;
-                              }
-          ''', '''                    if (dur <= 0) {
-                                  Toast.makeText(ctx, "اكتب المدة بالدقايق", Toast.LENGTH_SHORT).show();
-                                  return;
-                              }
-                              try {
-                                  int goalMin = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE).getInt("goal_min", 0);
-                                  if (goalMin > 0 && !"w".equals(ok.getTag()) && !"__test".equals(pkg)) {
-                                      long usedMin = AppWatch.todayUsedMs(ctx) / 60000L;
-                                      if (usedMin + dur > goalMin) {
-                                          ok.setTag("w");
-                                          Toast.makeText(ctx, "هتعدّي هدفك اليومي (" + goalMin + " د): استخدمت " + usedMin + " د وهتزوّد " + dur + " د", Toast.LENGTH_LONG).show();
-                                          ok.setText("أكمّل رغم كده");
-                                          return;
-                                      }
-                                  }
-                              } catch (Exception eg) {
-                              }
-          ''')
-              for fn, s in files.items():
-                  if s.count('{') != s.count('}'):
-                      raise Exception('%s: braces not balanced after the change' % fn)
-              for fn, s in files.items():
-                  open(J + fn, 'w', encoding='utf8').write(s)
-              open('/tmp/goal.applied', 'w').write('1')
-              print('goal warning added to the Java code')
-          except SystemExit:
-              raise
-          except Exception as e:
-              print('SKIP goal warning (Java):', e)
-
-          EOF
-          if [ -f /tmp/goal.applied ]; then
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add app/src/main/java
-            git commit -q -m "app usage goal warning"
-          fi
-      - name: Add alarm check helpers in Java (runs once, reverted automatically if it does not compile)
-        run: |
-          rm -f /tmp/alarm.applied
-          python3 - <<'EOF'
-          import sys
-          P = 'app/src/main/java/com/mzk/app/Bridge.java'
-          try:
-              s = open(P, encoding='utf8').read()
-              if 'battOk' in s:
-                  print('alarm check helpers already in Java')
-                  sys.exit(0)
-              anchor = '    Bridge(Context c) {\n'
-              if s.count(anchor) != 1:
-                  raise Exception('Bridge constructor anchor count %d' % s.count(anchor))
-              add = '''    @android.webkit.JavascriptInterface
-              public boolean battOk() {
-                  try {
-                      return ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName());
-                  } catch (Throwable e) {
-                      return true;
-                  }
-              }
-
-              @android.webkit.JavascriptInterface
-              public void askBatt() {
-                  try {
-                      android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-                      i.setData(android.net.Uri.parse("package:" + c.getPackageName()));
-                      i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                      c.startActivity(i);
-                  } catch (Throwable e) {
-                  }
-              }
-
-              @android.webkit.JavascriptInterface
-              public void openProtected() {
-                  String[][] t = {
-                          {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"},
-                          {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}
-                  };
-                  for (int k = 0; k < t.length; k++) {
-                      try {
-                          android.content.Intent i = new android.content.Intent();
-                          i.setClassName(t[k][0], t[k][1]);
-                          i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                          c.startActivity(i);
-                          return;
-                      } catch (Throwable e) {
-                      }
-                  }
-                  try {
-                      android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                      i.setData(android.net.Uri.parse("package:" + c.getPackageName()));
-                      i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                      c.startActivity(i);
-                  } catch (Throwable e) {
-                  }
-              }
-
-          '''
-              s = s.replace(anchor, add + anchor)
-              if s.count('{') != s.count('}'):
-                  raise Exception('braces not balanced')
-              open(P, 'w', encoding='utf8').write(s)
-              open('/tmp/alarm.applied', 'w').write('1')
-              print('alarm check helpers added to Java')
-          except SystemExit:
-              raise
-          except Exception as e:
-              print('SKIP alarm check helpers (Java):', e)
-
-          EOF
-      - name: Ring only once when the timer ends (Java, runs once, reverted automatically if it does not compile)
+          git add app/src/main
+          git diff --cached --quiet || (git commit -m "step 1: weekly percent, break after last session, alarm banner, AI logs tab, faster review" && git push)
+      - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
-          python3 - <<'EOF'
-          import sys
-          D = 'app/src/main/java/com/mzk/app/'
-          try:
-              o = open(D + 'OverlayUi.java', encoding='utf8').read()
-              a = open(D + 'AlarmService.java', encoding='utf8').read()
-              if '/*one-ring*/' in o:
-                  print('one-ring already in Java')
-                  sys.exit(0)
-              A1 = "static void startRing(final Context c) {\n        try {\n            stopRingNow();"
-              A2 = "        running = true;\n        quietUntil = 0;\n        grace = 0;"
-              if o.count(A1) != 1 or a.count(A2) != 1:
-                  raise Exception('anchors %d %d' % (o.count(A1), a.count(A2)))
-              o = o.replace(A1, "static void startRing(final Context c) {\n        try {\n            if (AlarmService.running) return; /*one-ring*/\n            stopRingNow();")
-              a = a.replace(A2, "        running = true;\n        try {\n            OverlayUi.stopRing();\n        } catch (Exception e0) {\n        }\n        quietUntil = 0;\n        grace = 0;")
-              if o.count('{') != o.count('}') or a.count('{') != a.count('}'):
-                  raise Exception('braces not balanced')
-              open(D + 'OverlayUi.java', 'w', encoding='utf8').write(o)
-              open(D + 'AlarmService.java', 'w', encoding='utf8').write(a)
-              open('/tmp/alarm.applied', 'w').write('1')
-              print('one-ring applied to Java')
-          except SystemExit:
-              raise
-          except Exception as e:
-              print('SKIP one-ring (Java):', e)
-          EOF
-
-      - name: Close the app question when you leave the app (Java, runs once, reverted automatically if it does not compile)
-        continue-on-error: true
-        run: |
-          python3 - <<'EOF'
-          import sys
-          P = 'app/src/main/java/com/mzk/app/AppWatch.java'
-          try:
-              s = open(P, encoding='utf8').read()
-              if '/*away-fix*/' in s:
-                  print('away-fix already in Java')
-                  sys.exit(0)
-              A1 = "if (!on || (cur.length() > 0 && !cp.equals(cur))) {\n                away++;\n                if (away >= 6) {"
-              A2 = "    String nameOf(String p) {\n"
-              if s.count(A1) != 1 or s.count(A2) != 1:
-                  raise Exception('anchors %d %d' % (s.count(A1), s.count(A2)))
-              N1 = ("boolean imeNow = on && cur.length() > 0 && isIme(cur); /*away-fix*/\n"
-                    "            boolean awayNow = !on || cur.length() == 0 || (!cp.equals(cur) && !imeNow);\n"
-                    "            int needAway = !on ? 1 : (cur.length() == 0 ? 10 : (cur.equals(homePkg()) ? 1 : 3));\n"
-                    "            if (imeNow) {\n"
-                    "            } else if (awayNow) {\n"
-                    "                away++;\n"
-                    "                if (away >= needAway) {")
-              H = """    String homePkg() {
-                  try {
-                      Intent hi = new Intent(Intent.ACTION_MAIN);
-                      hi.addCategory(Intent.CATEGORY_HOME);
-                      android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(hi, PackageManager.MATCH_DEFAULT_ONLY);
-                      return (ri != null && ri.activityInfo != null) ? ri.activityInfo.packageName : "x";
-                  } catch (Exception e) {
-                      return "x";
-                  }
-              }
-
-              boolean isIme(String p) {
-                  try {
-                      android.view.inputmethod.InputMethodManager m = (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                      for (android.view.inputmethod.InputMethodInfo i : m.getEnabledInputMethodList()) {
-                          if (i.getPackageName().equals(p)) return true;
-                      }
-                  } catch (Exception e) {
-                  }
-                  return false;
-              }
-
-          """
-              s = s.replace(A1, N1).replace(A2, H + A2)
-              if s.count('{') != s.count('}'):
-                  raise Exception('braces not balanced')
-              open(P, 'w', encoding='utf8').write(s)
-              open('/tmp/alarm.applied', 'w').write('1')
-              print('away-fix applied to Java')
-          except SystemExit:
-              raise
-          except Exception as e:
-              print('SKIP away-fix (Java):', e)
-          EOF
-
+          mkdir -p tools
+          cat > tools/make_context.py <<'PYX'
+          #!/usr/bin/env python3
+          # بيولّد AI_CONTEXT.md (خفيف) و AI_CODE.md (الكود المهم) من الريبو نفسه. بيتشغّل مع كل بناء. متعدّلش الملفين بإيدك.
+          import re,os,glob,hashlib
+          def rd(p):
+              try: return open(p,encoding='utf8').read()
+              except Exception: return ''
+          IDX=rd('app/src/main/assets/index.html'); AI=rd('app/src/main/assets/ai.js')
+          JAVA={os.path.basename(p):rd(p) for p in sorted(glob.glob('app/src/main/java/com/mzk/app/*.java'))}
+          MAN=rd('app/src/main/AndroidManifest.xml'); GRA=rd('app/build.gradle'); YML=rd('.github/workflows/build.yml')
+          H=hashlib.sha1((IDX+AI+''.join(JAVA.values())+MAN).encode('utf8')).hexdigest()[:8]
+          def g1(p,s,d='?'):
+              m=re.search(p,s); return m.group(1) if m else d
+          def skip_str(s,i,q):
+              i+=1
+              while i<len(s):
+                  if s[i]=='\\': i+=2; continue
+                  if s[i]==q: return i+1
+                  if q=='`' and s[i]=='$' and s[i+1:i+2]=='{':
+                      d=1;i+=2
+                      while i<len(s) and d:
+                          c=s[i]
+                          if c in '\'"`': i=skip_str(s,i,c); continue
+                          if c=='{': d+=1
+                          elif c=='}': d-=1
+                          i+=1
+                      continue
+                  i+=1
+              return i
+          def block(s,start):
+              i=s.index('{',start);d=0;n=len(s)
+              while i<n:
+                  c=s[i]
+                  if c in '\'"`': i=skip_str(s,i,c); continue
+                  if c=='/' and s[i+1:i+2]=='/' : i=s.find('\n',i); i=n if i<0 else i; continue
+                  if c=='/' and s[i+1:i+2]=='*': i=s.find('*/',i)+2; continue
+                  if c=='{': d+=1
+                  elif c=='}':
+                      d-=1
+                      if d==0: return s[start:i+1]
+                  i+=1
+              return s[start:start+1800]
+          def js_fn(src,name):
+              m=re.search(r'(?:^|\n)[ \t]*(?:async\s+)?function\s+'+re.escape(name)+r'\s*\(',src)
+              if m:
+                  st=m.start()+(1 if src[m.start()]=='\n' else 0)
+                  try: return block(src,st),st
+                  except Exception: return src[st:st+1800],st
+              m=re.search(r'(?:^|\n)[ \t]*(?:const|let|var)\s+'+re.escape(name)+r'\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>',src)
+              if m:
+                  st=m.start()+(1 if src[m.start()]=='\n' else 0)
+                  e=src.find('\n',st); seg=src[st:e if e>0 else st+600]
+                  if '{' in seg:
+                      try: return block(src,st),st
+                      except Exception: pass
+                  return seg[:900],st
+              return None
+          def java_m(src,name):
+              m=re.search(r'\n\s*(?:public |private |protected |static |final |synchronized )*[\w<>\[\], ]+\s+'+re.escape(name)+r'\s*\([^)]*\)\s*(?:throws [\w, ]+)?\s*\{',src)
+              if not m: return None
+              return block(src,m.start()+1)
+          def squeeze(t,cap):
+              t=re.sub(r'[ \t]+\n','\n',t); t=re.sub(r'\n{2,}','\n',t); t=re.sub(r'\n[ \t]{2,}','\n ',t)
+              return t if len(t)<=cap else t[:cap]+'\n…(مقطوع، اقرا الباقي من الملف)'
+          def lineno(src,pos): return src.count('\n',0,pos)+1
+          def fn_index(src):
+              return [(m.group(1),lineno(src,m.start())) for m in re.finditer(r'(?:^|\n)\s*(?:async\s+)?function\s+(\w+)\s*\(',src)]
+          L=[]
+          A=L.append
+          av=g1(r'APP_VER=(\d+)',IDX); aiv=g1(r'AI_VER = (\d+)',AI)
+          A('# AI_CONTEXT — مذاكرتي (اتولّد تلقائي مع كل بناء، متعدّلوش بإيدك)')
+          A(f'نسخة الواجهة {av} · نسخة المساعد {aiv} · APK {g1(r"versionName ['\"]([^'\"]+)",GRA)} (code {g1(r"versionCode (\d+)",GRA)}) · بصمة الكود {H}')
+          A('اقرا الملف ده الأول بس. لو محتاج كود، افتح `AI_CODE.md` على القسم اللي يخصّك. وماتطلبش من صاحب التطبيق حاجة غير ZIP جديد من الريبو.\n')
+          A('## التطبيق في سطرين')
+          A('- تطبيق أندرويد (Java + WebView). الواجهة كلها `app/src/main/assets/index.html` (HTML+JS في ملف واحد، عربي RTL). المساعد الذكي `assets/ai.js` بيتحقن من MainActivity بـevaluateJavascript، فأخطاءه بتظهر "Script error." من غير تفاصيل.')
+          A('- البيانات في الكائن `S` ومتخزنة في localStorage (المفتاح `K`) + `Android.saveState`. المنبهات والإشعارات والعدّاد في الجافا (Bridge/Sched/Notifs/AlarmService/AppWatch). Gemini API بمفتاح صاحب التطبيق.')
+          A('- صاحب التطبيق طالب، عنده ADD، على خطة مجانية: ردود قصيرة بالمصري، تنظيم وألوان واضحة، خطوات صغيرة، ومن غير ما يبوّظ حاجة.\n')
+          A('## قواعد ما تتكسرش')
+          for r in ['اطلب Download ZIP جديد قبل أي تعديل. ماتعتمدش على نسخة قديمة (تعديلات اتعملت من أكتر من مساعد).',
+           'التسليم: ملف `build.yml` واحد بيترفع على `.github/workflows/` (بيحتوي كل الخطوات الحالية + خطوتك). أو ملفات معدّلة تترفع على مكانها. ماتمسحش خطوات موجودة.',
+           'كل خطوة "runs once" = سكريبت python ذرّي: بيتحقق من علامة (marker)، يعدّل بـ anchors مضبوطة، ما يكتبش الملف لو anchor ناقص، وبعدها `node --check` لـai.js مع رجوع تلقائي لو باظ، وبعدين commit/push. continue-on-error عشان البناء يكمل.',
+           'ماتفترضش إن حاجة على `window`: `save` و`S` و`K` معرّفين بـconst/let في سكريبت الصفحة (ai.js يشوفهم بالاسم بس، مايقدرش يعيد تعريفهم).',
+           'قبل التسليم: `node --check` للـJS، واختبار بـplaywright على نسخة من الريبو، وجرّب الخطوة مرتين (لازم تتخطى لوحدها في المرة التانية).',
+           'الصفحة بتتفحص في البناء بـ`tools/check.py` (سينتاكس + تشغيل في متصفح). `EvLog.java` بيتضاف تلقائي وبيتشال لو ما اتجمّعش. ماتلمسهم من غير فهم.',
+           'أي ملف زيادة في الفولدر الرئيسي (ai.js, build (6).yml…) لازم يتمسح. روابط الرفع: `…/upload/main/.github/workflows` و`…/upload/main/app/src/main/assets`.',
+           'ماتغيّرش شكل بيانات S بما يكسر القديم: ضيف حقول، وما تمسحش. النسبة المئوية والأرقام لازم تتحسب من بيانات حقيقية، مفيش أرقام وهمية.',
+           'ماتبعتش مفاتيح أو بيانات خاصة. ماتحطش localStorage في الأرتيفاكت. اللغة: مصري مختصر.']: A('- '+r)
+          A('\n## الملفات')
+          A('| ملف | حجم | سطور |\n|---|---|---|')
+          for p,s in [('app/src/main/assets/index.html',IDX),('app/src/main/assets/ai.js',AI)]+[('java/'+k,v) for k,v in JAVA.items()]+[('AndroidManifest.xml',MAN),('.github/workflows/build.yml',YML)]:
+              A(f'| {p} | {len(s)//1024}KB | {s.count(chr(10))+1} |')
+          A('')
+          A('## أجزاء الواجهة (دوال في index.html، الرقم = رقم السطر، التفاصيل في AI_CODE.md)')
+          fi=fn_index(IDX); groups={'المؤقت والجلسات':r'^(tm|ses|tr|pz|brk|run)','المنبه والإشعارات':r'^(al|notif|sched|native|ring|nat|spread|setAl)','المهام والتنقية':r'^(sweep|pre|today|vis|add|edit|del|rest|miss|keep|hard)','السجلات والأسبوعي':r'^(wk|week|day|log|ai(Lg|Log)|yr|stat)','الإعدادات':r'^(st|set|tgl|sRow|upd|feat)','الحاجات اليومية':r'^dy'}
+          used=set()
+          for g,pat in groups.items():
+              ns=[f'{n}@{l}' for n,l in fi if re.match(pat,n) and n not in used]; used.update(n for n,_ in fi if re.match(pat,n))
+              if ns: A(f'- **{g}** ({len(ns)}): '+' '.join(ns[:30])+(' …' if len(ns)>30 else ''))
+          A(f'- باقي الدوال: {len(fi)-len(used)} (الفهرس الكامل في AI_CODE.md)')
+          A('')
+          A('## بيانات S (حقول فعلية مستخرجة من الكود)')
+          tops=sorted({k for k in re.findall(r'\bS\.(\w+)',IDX)},key=lambda k:-len(re.findall(r'\bS\.'+k+r'\b',IDX)))
+          A('- حقول S: '+' '.join(tops[:60]))
+          A('- إعدادات `S.al.*`: '+' '.join(sorted(set(re.findall(r'\bS\.al\.(\w+)',IDX)+re.findall(r"setAl\('(\w+)'",IDX)))))
+          A('- الشكل: items `{id,type:exam|hw,title,due,show,start,created,done:"YYYY-MM-DD"|null,m:missed,keep,subs:[{t,d,on,ad}],ses:{n,len,rest},est,ac,ts,sd,sb,sw}` · log[يوم] `{tot,dn,sc,st,ac,u,d,dl}` · sesLog `{id,t0,d,task,sj,par,part,k,n,what,ok}` · tlog `{id,d,title,sub,est,act,parts}` · brl `{id,t0,d,what,ms,task,part}` · miss `{id,t,ty,due,subs}` · pp `{d,t,r}` · trees/fst الشجر والغابة · tt الجدول `{n,times,c,names}`.')
+          A('- حالة جارية: `S.run` (عدّاد شغال) `S.brk` (استراحة/توقيف) `S.pz` (توقيف). ملاحظة: `S.accu` = المتراكم (راكمت) مش اللي اتعمل.\n')
+          A('## تبويبات الإعدادات')
+          m=re.search(r'const tabs=\[(.*?)\];',IDX,re.S)
+          if m: A(' · '.join(re.findall(r"\['(\w+)','([^']+)'\]",m.group(1)) and [f'{k}={v}' for k,v in re.findall(r"\['(\w+)','([^']+)'\]",m.group(1))]))
+          A('')
+          A('## واجهة الجافا (Bridge) المتاحة للـJS')
+          B=JAVA.get('Bridge.java','')
+          sig=re.findall(r'@JavascriptInterface\s+public\s+([\w<>\[\]]+)\s+(\w+)\(([^)]*)\)',B)
+          A(' · '.join(f'{n}({re.sub(r"\\s+"," ",a)})' for r,n,a in sig))
+          A('')
+          A('## المانيفست')
+          A('- صلاحيات: '+' '.join(sorted(set(re.findall(r'uses-permission android:name="android\.permission\.(\w+)"',MAN)))))
+          A('- مكوّنات: '+' '.join(re.findall(r'<(?:activity|service|receiver)[^>]*android:name="\.?(\w+)"',MAN)))
+          A('')
+          A('## خطوات البناء (build.yml)')
+          names=re.findall(r'\n      - (?:name|uses): ([^\n]+)',YML)
+          A(' › '.join(n.strip()[:48] for n in names))
+          A('\n## المطلوب بعد كده')
+          A('اقرا `NEXT_STEPS.md` (أولويات صاحب التطبيق وإيه اتعمل وإيه لسه). حدّثه بعد كل تسليم، وكل رد ينتهي بقايمة الناقص.')
+          open('AI_CONTEXT.md','w',encoding='utf8').write('\n'.join(L)+'\n')
+          # ---------------- AI_CODE.md ----------------
+          C=['# AI_CODE — الكود المهم (اتولّد تلقائي). افتح القسم اللي تحتاجه بس.',f'بصمة الكود {H}. الدوال مضغوطة (مسافات)، والكود الأصلي في الملفات.\n']
+          hot_js=[('index.html',IDX,['sweep','preSchool','todayTasks','tmStart','tmRem','tmTxt','tmElapsed','tmPause','tmStop','tmEndBreak','sesNext','sesCheck','sesEnd','trLoop','notifPayload','scheduleList','nativeSync','showAlarm','alBanner','alStart','route','weekData','restoreMiss0','dyDraw','stDraw','aiLogsTab','save']),
+           ('ai.js',AI,['gem','gSend','chatSys','appCtx','review','twoPass','autoModels','gemMic','aiOpen','histTxt'])]
+          hot_java=[('Notifs.java',['timer','show']),('Bridge.java',['onAlarm','setSchedule','setTimer','setTasks','usageData','saveState']),('AlarmService.java',['onStartCommand']),('Sched.java',['arm','rearm']),('AppWatch.java',['onStartCommand','load','step'])]
+          tot=0;CAP=30000;PER=1500
+          for fname,src,names in hot_js:
+              C.append(f'## {fname}')
+              for n in names:
+                  r=js_fn(src,n)
+                  if not r: continue
+                  t,pos=r; t=squeeze(t,PER)
+                  if tot+len(t)>CAP: C.append(f'(وقفت هنا: الحجم الأقصى. باقي {n}… اقراها من الملف)'); break
+                  tot+=len(t); C.append(f'### {n} (سطر {lineno(src,pos)})\n```js\n{t}\n```')
+          for fname,names in hot_java:
+              src=JAVA.get(fname,'')
+              if not src: continue
+              C.append(f'## {fname}')
+              for n in names:
+                  t=java_m(src,n)
+                  if not t: continue
+                  t=squeeze(t,PER)
+                  if tot+len(t)>CAP+9000: break
+                  tot+=len(t); C.append(f'### {fname}:{n}\n```java\n{t}\n```')
+          C.append('## فهرس كل الدوال')
+          C.append('index.html: '+' '.join(f'{n}@{l}' for n,l in fi))
+          C.append('ai.js: '+' '.join(f'{n}@{l}' for n,l in fn_index(AI)))
+          C.append('java: '+' '.join(f'{k}[{len(v)//1024}KB]' for k,v in JAVA.items()))
+          open('AI_CODE.md','w',encoding='utf8').write('\n'.join(C)+'\n')
+          # مؤشر في START_HERE
+          sh=rd('START_HERE.md')
+          if sh and 'AI_CONTEXT.md' not in sh[:400]:
+              open('START_HERE.md','w',encoding='utf8').write('> **للـAI: اقرا `AI_CONTEXT.md` الأول (خفيف ومتحدّث تلقائي مع كل بناء). مش محتاج تقرا باقي الملف ده.**\n\n'+sh)
+          print('context',len(rd('AI_CONTEXT.md')),'code',len(rd('AI_CODE.md')))
+          PYX
+          python3 - <<'PYP'
+          import re
+          p='app/src/main/assets/index.html'; s=open(p,encoding='utf8').read()
+          old="Read ONLY this short guide (about 4KB): https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/START_HERE.md"
+          new="Read ONLY this light, auto-updated context file first (about 10KB, it has everything you need to know): https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/AI_CONTEXT.md - and only if you need code, read the relevant section of https://raw.githubusercontent.com/yassinsherif145-boop/mozakrati/main/AI_CODE.md ."
+          if s.count(old)==1:
+              open(p,'w',encoding='utf8').write(s.replace(old,new))
+          PYP
+          python3 tools/make_context.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add AI_CONTEXT.md AI_CODE.md START_HERE.md tools/make_context.py app/src/main/assets/index.html
+          git diff --cached --quiet || (git commit -m "refresh AI context files" && git push)
       - name: Check pages (syntax + browser run)
         continue-on-error: true
         run: |
@@ -2604,46 +1602,34 @@ jobs:
             done
             [ "$ok" = 1 ]
           }
-          built=0
-          if try_build; then built=1; fi
-          if [ "$built" != 1 ] && [ -f /tmp/alarm.applied ]; then
-            echo "ALARM-REVERT: build failed with the alarm check helpers, reverting them and building again"
-            git checkout -- app/src/main/java
-            rm -f /tmp/alarm.applied
-            touch /tmp/alarm.reverted
-            if try_build; then built=1; fi
+          if ! try_build; then
+            if [ -f /tmp/evlog.applied ]; then
+              echo "EVLOG-REVERT: build failed with the event log patch, reverting it and building again"
+              git checkout -- app/src/main/java
+              rm -f app/src/main/java/com/mzk/app/EvLog.java
+              rm -f /tmp/evlog.applied
+              touch /tmp/evlog.reverted
+              try_build
+            else
+              exit 1
+            fi
           fi
-          if [ "$built" != 1 ] && [ -f /tmp/goal.applied ] && git log -1 --pretty=%s | grep -q "app usage goal warning"; then
-            echo "GOAL-REVERT: build failed with the usage goal warning, reverting it and building again"
-            git reset -q --hard HEAD~1
-            rm -f /tmp/goal.applied
-            touch /tmp/goal.reverted
-            if try_build; then built=1; fi
-          fi
-          if [ "$built" != 1 ] && [ -f /tmp/evlog.applied ] && git log -1 --pretty=%s | grep -q "device event log"; then
-            echo "EVLOG-REVERT: build failed with the event log, reverting it and building again"
-            git reset -q --hard HEAD~1
-            rm -f /tmp/evlog.applied
-            touch /tmp/evlog.reverted
-            if try_build; then built=1; fi
-          fi
-          [ "$built" = 1 ]
-      - name: Save Java changes in repo
+      - name: Save event log in repo
         if: success()
         continue-on-error: true
         run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          if [ -f /tmp/alarm.applied ] && [ ! -f /tmp/alarm.reverted ]; then
+          if [ -f /tmp/evlog.applied ] && [ ! -f /tmp/evlog.reverted ]; then
+            git config user.name github-actions
+            git config user.email github-actions@github.com
             git add app/src/main/java
-            git diff --cached --quiet || git commit -m "alarm check helpers"
+            git diff --cached --quiet || git commit -m "device event log"
+            for i in 1 2 3; do
+              if git push; then break; fi
+              echo "push failed (attempt $i), retrying in 10s"
+              sleep 10
+              git pull --rebase -q || true
+            done
           fi
-          for i in 1 2 3; do
-            if git push; then break; fi
-            echo "push failed (attempt $i), retrying in 10s"
-            sleep 10
-            git pull --rebase -q || true
-          done
       - uses: actions/upload-artifact@v4
         with:
           name: mozakrati-apk
