@@ -720,7 +720,7 @@ function wkDetail(k,sw){
  const dp=`<details class="sb2" data-k="dn${k}" ${OP['dn'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>الحاجات اللي عملتها <small class="tg">${dr.length}</small></summary>${dr.length?dr.map(i=>{const tl=(S.tlog||[]).find(x=>x.id===i.id),np=i.subs.filter(s=>s.t).length,nd=i.subs.filter(s=>s.t&&s.d).length;return li(esc(i.title)+(i.sid&&sname(i.sid)?' ('+esc(sname(i.sid))+')':''),TL(i.type)+' · '+DN[prs(i.done).getDay()]+' · '+fd(i.done)+(np?' · الأجزاء '+nd+'/'+np:'')+(tl?' · متوقع '+(tl.est?hm(tl.est):'—'):''),(tl?tlBars(tl)+`<button class="ch" style="margin-top:4px;color:var(--rd)" onclick="delTl('${i.id}')">امسح الوقت</button>`:'')+`<button class="ch" style="margin-top:4px" onclick="redoDone('${i.id}')">إعادة</button>`)}).join(''):'<div class="tg">لا يوجد</div>'}</details>`;
  const t1=dt('nv'+k,`❌ ما اتعملش <b class="cnt">${sw.never.length}</b>`,(nl||'<div class="tg">لا يوجد</div>'),'tb r');
  const nid=new Set(sw.never.map(o=>o.id)),nta=new Set(sw.acl.map(o=>baseT(o.t))),nnt=new Set(sw.never.map(o=>baseT(o.t))),orph=prt.filter(p=>!nid.has(p.id)&&!nta.has(baseT(p.t))&&!nnt.has(baseT(p.t)));
- const t2=dt('zq'+k,`📚 راكمت كم مرة <b class="cnt">${sw.acl.length}</b>`,(sw.acl.length||orph.length?sw.acl.map(o=>rrow(k,'a',o.t,esc(o.t),o.n+' · '+fd(o.dt),prt.filter(p=>baseT(p.t)===baseT(o.t)),'',o.n)).join('')+orph.map(p=>rrow(k,'a',p.t,esc(p.t),fd(p.d),[p],'',DN[prs(p.d).getDay()])).join(''):'<div class="tg">لا يوجد</div>'),'tb o');
+ const t2=S.al.wkZq===false?'':dt('zq'+k,`📚 راكمت كم مرة <b class="cnt">${sw.acl.length}</b>`,(sw.acl.length||orph.length?sw.acl.map(o=>rrow(k,'a',o.t,esc(o.t),o.n+' · '+fd(o.dt),prt.filter(p=>baseT(p.t)===baseT(o.t)),'',o.n)).join('')+orph.map(p=>rrow(k,'a',p.t,esc(p.t),fd(p.d),[p],'',DN[prs(p.d).getDay()])).join(''):'<div class="tg">لا يوجد</div>'),'tb o');
  const pk0=ymd(addD(prs(k),-7)),pn0=((S.notes[pk0]||{}).l||'').trim(),plb=pn0?`<details class="pl" data-k="pl${k}" ${OP['pl'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>دروس الأسبوع السابق</summary><div class="lst">${esc(pn0)}</div></details>`:'';
  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b dir="ltr" style="font-size:14px">${fd(clp(k))} – ${fd(wend)}</b><button class="ch" onclick="dV='${k}';draw()">الأيام</button></div>
  <div class="wcm">✅ ملتزم ${cs.c} يوم · <span style="color:#f87171">■</span> غايب ${cs.a} يوم</div>
@@ -729,11 +729,13 @@ function wkDetail(k,sw){
  ${box('g','✨ The Good','#22c55e')}${box('b','⚠️ The Bad','#ef4444')}${box('l','💡 Lessons','#8b5cf6')}${plb}`;
 }
 let WKD=false;
+function accDiff(k,sw){if(sw.pct==null||!sw.acl.length)return null;const e=ymd(addD(prs(k),6)),dn=(S.items||[]).filter(i=>i.done&&i.done>=k&&i.done<=e).length,un=(S.miss||[]).filter(r=>r.due>=k&&r.due<=e).length,base=s=>String(s).replace(/ \([^)]*\)$/,'');let ad=0;sw.acl.forEach(a=>{const p=String(a.t).split(' — '),it=(S.items||[]).find(i=>i.title===base(p[0]));if(!it)return;if(p.length>1){const x=it.subs.find(q=>q.t===p.slice(1).join(' — '));if(x?x.d:it.done)ad++}else if(it.done)ad++});return Math.round((dn+ad)/(dn+un+sw.acl.length)*100)-sw.pct}
+function accTag(k,sw){if(!S.al.accPct)return'';const n=accDiff(k,sw);return n==null?'':`<small dir="ltr" style="font-weight:700;margin-inline-start:4px">${n<0?'−':'+'}${Math.abs(n)}</small>`}
 function wkRender(){
  const th=wkTopOn();if(!th&&!$('wkBot').open){WKD=true;return}WKD=false;const{cur,ks,data}=weeksAll(),A=activeSet();
  const rows=ks.slice().reverse().map(k=>{const d=data[k],c=d.pct==null?'#94a3b8':scCol(d.pct/10),key='w'+k,we=ymd(addD(prs(k),6)),cs=commitStats(k,we,A);
   if(OP[key]===undefined&&th&&k===rvWeek())OP[key]=true;
-  return `<details class="wr" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary class="ws" style="border-right:5px solid ${c};${k===cur?'background:'+c+'22;':''}"><div class="wsr"><span class="ar"></span><b>أسبوع ${wn(k)}</b><small dir="ltr" style="text-align:right">${fd(clp(k))} – ${fd(we)}</small><span class="wpc" style="background:${c}">${d.pct==null?'—':d.pct+'%'}</span></div></summary><div class="wb">${safeS(()=>wkDetail(k,d),'<div class="tg">خطأ في عرض الأسبوع</div>')}</div></details>`}).join('');
+  return `<details class="wr" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary class="ws" style="border-right:5px solid ${c};${k===cur?'background:'+c+'22;':''}"><div class="wsr"><span class="ar"></span><b>أسبوع ${wn(k)}</b><small dir="ltr" style="text-align:right">${fd(clp(k))} – ${fd(we)}</small><span class="wpc" style="background:${c}">${d.pct==null?'—':d.pct+'%'}</span>${accTag(k,d)}</div></summary><div class="wb">${safeS(()=>wkDetail(k,d),'<div class="tg">خطأ في عرض الأسبوع</div>')}</div></details>`}).join('');
  WB.innerHTML=`${th?'<div class="wkt">السجل الأسبوعي</div>':''}${rows}`;
 }
 function moDetail(m,si,data){
@@ -1028,6 +1030,8 @@ function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW()
   if(!PG.length)b+='<div class="sd">لسه مفيش مهام كفاية.</div>';
   PG.forEach(g=>{b+=`<details style="margin-top:8px"><summary>${g.ok?'🔁':'⏳'} ${g.type==='exam'?'امتحان':'واجب'} · ${esc(g.label)} — ${esc(g.status)}</summary><div class="sd" style="margin-top:4px">${g.n} مهمة (${g.done} خلصت) · وقت متسجّل لـ ${g.timed}</div>${g.timed?`<div class="sd">متوسط الوقت: <b>${ttFmt(g.avgMs)}</b>${g.ok?' · تذبذب '+Math.round(g.cv*100)+'%':''}</div>`:''}${g.avgParts?`<div class="sd">متوسط المهام الفرعية: ${g.avgParts.toFixed(1)}</div>`:''}${g.avgAppear?`<div class="sd">بتظهر قبل ميعادها بمتوسط ${Math.round(g.avgAppear)} يوم</div>`:''}${g.avgWorked?`<div class="sd">أيام الشغل عليها: ${g.avgWorked.toFixed(1)} يوم في المتوسط</div>`:''}<div class="sd">آخر مهام: ${g.recent.map(x=>esc(x)).join(' · ')}</div></details>`});
  }else if(stTab==='k'){
+  b+=sRow('تبويبة المتراكم في السجل الأسبوعي','',tgl('wkZq',a.wkZq!==false));
+  b+=sRow('نسبة المتراكم جنب الأسبوعي','الرقم اللي جنب النسبة = الفرق لو المتراكم اتحسب معاها: (اللي اتعمل + المتراكم اللي اتعمل) ÷ (كل المهام + المتراكم).',tgl('accPct',!!a.accPct));
   b+=sRow('المتراكم يظهر في التذكير','مقفول = المتراكم يتسجل هنا على طول، والتذكير للي ما اتعملش بس.',tgl('accRm',!!a.accRm));
   b+='<div class="sd" style="margin-bottom:8px;font-size:15px">📝 ابقى بص عليه لما تحب تبقى أدق في شغلك بعد كده.</div>';
   try{weeksAll().ks.slice(-6).reverse().forEach(k=>{b+=`<div class="sd" dir="ltr" style="margin-top:10px;text-align:right"><b>${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))}</b></div><div class="tbw" style="min-width:0">${wkZq(k,weekData(k))}</div>`})}catch(e){b+='<div class="sd">خطأ في العرض</div>'}
@@ -1209,7 +1213,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=157;
+const APP_VER=158;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
