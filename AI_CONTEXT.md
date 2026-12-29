@@ -54,7 +54,7 @@
 - باقي الدوال: 364 (الفهرس الكامل في AI_CODE.md)
 
 ## بيانات S (حقول فعلية مستخرجة من الكود)
-- حقول S: al items run brk subjects miss tt pp pz trees accu watch log notes pat trash tms kw apx rmEx ll brl tlog sd sesLog wkd dy rsd wrs exLead start fst patQ qpool wkT updUrl avgSeen seen rsWaitT yend lt ch rsFrom acc rvh urg fun rsWait as act stopPend ls ts dr lsRead trId qfAt wkm ttv wkl
+- حقول S: al items run brk subjects miss tt pp pz accu trees watch log pat notes tms trash kw tlog apx rmEx brl ll sesLog sd dy wkd rsd wrs exLead start fst patQ qpool wkT avgSeen updUrl rsWaitT seen lt yend acc ch rsFrom ts rvh stopPend ls urg as rsWait fun dr act lsRead qfAt trId wkm ttw ttv
 - إعدادات `S.al.*`: accPct accRm after bed brkLen bubRp bubSz chOn cut dyCh dyName dyOn dyRing dyT exd freeMode gap hol hwd learn max nq ntMode ntOff on patThr pick qo rest restSet ringStop rsW rsnE rsnI rsnOn rsnS rule rvd scope sdOn sdPause sents skip stopGate types updAuto v167 warn wkAfter wkZq wkf
 - الشكل: items `{id,type:exam|hw,title,due,show,start,created,done:"YYYY-MM-DD"|null,m:missed,keep,subs:[{t,d,on,ad}],ses:{n,len,rest},est,ac,ts,sd,sb,sw}` · log[يوم] `{tot,dn,sc,st,ac,u,d,dl}` · sesLog `{id,t0,d,task,sj,par,part,k,n,what,ok}` · tlog `{id,d,title,sub,est,act,parts}` · brl `{id,t0,d,what,ms,task,part}` · miss `{id,t,ty,due,subs}` · pp `{d,t,r}` · trees/fst الشجر والغابة · tt الجدول `{n,times,c,names}`.
 - حالة جارية: `S.run` (عدّاد شغال) `S.brk` (استراحة/توقيف) `S.pz` (توقيف). ملاحظة: `S.accu` = المتراكم (راكمت) مش اللي اتعمل.
