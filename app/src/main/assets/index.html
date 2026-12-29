@@ -721,7 +721,7 @@ function wkDetail(k,sw){
  const nl=sw.never.map(o=>({dt:o.dt,r:rrow(k,'n',o.id,esc(o.t),TL(o.ty)+' · '+o.n+' · '+fd(o.dt)+spanTxt(o.id),prt.filter(p=>p.id===o.id||baseT(p.t)===baseT(o.t)),`${find(o.id)?`<button class="ch" style="margin-top:6px" onclick="restoreMiss('${o.id}')">استرجاع</button> `:''}<button class="ch" style="margin-top:6px;color:var(--rd)" onclick="missDel('${o.id}')">مسح</button>`,o.n)})).concat(sw.nsubs.map(o=>({dt:o.dt,r:rrow(k,'s',o.p+'←'+o.t,esc(o.p)+' ← '+esc(o.t),'جزء · '+TL(o.ty)+' · '+o.n+' · '+fd(o.dt),[],`<button class="ch" style="margin-top:6px;color:var(--rd)" onclick="missPartDel('${o.id}',${o.j})">مسح</button>`,o.n)}))).sort((p,q)=>p.dt<q.dt?-1:1).map(x=>x.r).join('');
  const dr=S.items.filter(i=>i.done&&i.done>=k&&i.done<=wend).sort((a,b)=>a.done<b.done?-1:1);
  const dp=`<details class="sb2" data-k="dn${k}" ${OP['dn'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>الحاجات اللي عملتها <small class="tg">${dr.length}</small></summary>${dr.length?dr.map(i=>{const tl=(S.tlog||[]).find(x=>x.id===i.id),np=i.subs.filter(s=>s.t).length,nd=i.subs.filter(s=>s.t&&s.d).length;return li(esc(i.title)+(i.sid&&sname(i.sid)?' ('+esc(sname(i.sid))+')':''),TL(i.type)+' · '+DN[prs(i.done).getDay()]+' · '+fd(i.done)+(np?' · الأجزاء '+nd+'/'+np:'')+(tl?' · متوقع '+(tl.est?hm(tl.est):'—'):''),(tl?tlBars(tl)+`<button class="ch" style="margin-top:4px;color:var(--rd)" onclick="delTl('${i.id}')">امسح الوقت</button>`:'')+`<button class="ch" style="margin-top:4px" onclick="redoDone('${i.id}')">إعادة</button>`)}).join(''):'<div class="tg">لا يوجد</div>'}</details>`;
- const t1=dt('nv'+k,`❌ ما اتعملش <b class="cnt">${sw.never.length}</b>`,(nl||'<div class="tg">لا يوجد</div>'),'tb r');
+ const t1=dt('nv'+k,`❌ ما اتعملش <b class="cnt">${sw.never.length}</b>`,(nl||'<div class="tg">لا يوجد</div>'),'tb r')+aiQs();
  const nid=new Set(sw.never.map(o=>o.id)),nta=new Set(sw.acl.map(o=>baseT(o.t))),nnt=new Set(sw.never.map(o=>baseT(o.t))),orph=prt.filter(p=>!nid.has(p.id)&&!nta.has(baseT(p.t))&&!nnt.has(baseT(p.t)));
  const t2=S.al.wkZq===false?'':dt('zq'+k,`🧱 راكمت كم مرة <b class="cnt">${sw.acl.length}</b>`,(sw.acl.length||orph.length?sw.acl.map(o=>rrow(k,'a',o.t,esc(o.t),o.n+' · '+fd(o.dt),prt.filter(p=>baseT(p.t)===baseT(o.t)),'',o.n)).join('')+orph.map(p=>rrow(k,'a',p.t,esc(p.t),fd(p.d),[p],'',DN[prs(p.d).getDay()])).join(''):'<div class="tg">لا يوجد</div>'),'tb o');
  const pk0=ymd(addD(prs(k),-7)),pn0=((S.notes[pk0]||{}).l||'').trim(),plb=pn0?`<details class="pl" data-k="pl${k}" ${OP['pl'+k]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary>دروس الأسبوع السابق</summary><div class="lst">${esc(pn0)}</div></details>`:'';
@@ -981,7 +981,7 @@ function aiMore(){const A=window.Android||{},get=f=>{try{return A[f]?String(A[f]
  return box('⏱ المتوقع مقابل الفعلي','var(--ac)',tl)+box('📝 ملاحظات الأسابيع','var(--yl)',nt)+box('📱 استخدام الموبايل (خام)','var(--ac)',raw(get('usageData')))+box('🔔 سجل المنبه والجهاز','var(--yl)',raw(get('nativeLog')))+box('👁 سجل عداد التطبيقات','var(--ac)',raw(get('watchLog')))}
 function stTabSet(k){stTab=k;stDraw()}
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
- const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','📝 الحاجات اليومية'],['u','🔄 التحديثات'],['k','🧱 راكمت كم مرة'],['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],['x','🗑 المحذوف'],['l','🗒 باقي اللي الـ AI شايفه'],['d','💾 البيانات']];
+ const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','🗂 سجل Admin'],['u','🔄 التحديثات'],['k','🧱 راكمت كم مرة'],['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],['x','🗑 المحذوف'],['l','🗒 باقي اللي الـ AI شايفه'],['d','💾 البيانات']];
  let b='';
  if(stTab==='l'){b+=aiMore()}else if(stTab==='t'){b+=ltPzSettings();
   b+='<div class="sd" style="margin-bottom:4px">المنبه بيرن مرة واحدة في اليوم، والشاشة بتعرض كل مهام النهاردة اللي ينطبق عليها نطاق المنبه.</div>';b+=sRow('⏰ منبه الأسباب (راكمت وما اتعملش)','',tgl('rsnOn',a.rsnOn!==false));b+=sRow('بيرن من الساعة','',`<input type="time" value="${esc(a.rsnS||'06:30')}" onchange="setAl('rsnS',this.value)">`);b+=sRow('لحد الساعة','',`<input type="time" value="${esc(a.rsnE||'07:10')}" onchange="setAl('rsnE',this.value)">`);b+=sRow('كل قد إيه','',selH('rsnI',[[5,'5 دقايق'],[10,'10 دقايق'],[15,'15 دقيقة'],[20,'20 دقيقة']].concat([5,10,15,20].includes(+a.rsnI||10)?[]:[[+a.rsnI,a.rsnI+' دقيقة']]),a.rsnI||10));
@@ -1225,7 +1225,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=172;
+const APP_VER=173;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1524,11 +1524,7 @@ function dyChk(i,c){const a=dyD().items,it=a[i];if(!it||!it.t){dyDraw();return}i
  if(c)setTimeout(()=>{const d=dyD(),k=d.items.findIndex(x=>x.id===it.id);if(k<0||!d.items[k].d)return;d.items.splice(k,1);d.hist.push({id:it.id,t:it.t,at:ymd(mid(NOW()))});save();nativeSync();dyDraw()},900)}
 function dyBack(id){const d=dyD(),k=d.hist.findIndex(x=>x.id===id);if(k<0)return;const h=d.hist.splice(k,1)[0];d.items.push({id:h.id,t:h.t,d:false});save();nativeSync();stDraw()}
 function dyHDel(id){const d=dyD();d.hist=d.hist.filter(x=>x.id!==id);save();stDraw()}
-function dySettings(a){let b='';
- b+=sRow('الحاجات اليومية','قايمة مهام يومية مالهاش علاقة بالمذاكرة. بتفتحها بسحب صباعك لفوق من تحت الشاشة خالص، أو من الزرار تحت. الحاجة اللي تعملها بتتشطب وتختفي وتروح للسجل تحت.',tgl('dyOn',a.dyOn!==false));
- b+=sRow('وقت التنبيه','بيرن كل يوم في الوقت ده لو لسه فيه حاجات في القايمة.',`<input type="time" value="${esc(a.dyT||'19:00')}" onchange="setAl('dyT',this.value||'19:00')">`);
- b+='<div class="row" style="margin:10px 0"><button class="go" onclick="setClose();dyOpen()">افتح القايمة</button></div>';
- const h=dyD().hist.slice().reverse();b+=`<details ${window.__dyLo?'open':''} ontoggle="window.__dyLo=this.open"><summary style="margin:14px 0 4px;font-weight:700">السجل (${h.length})</summary><div class="sd">لو علّمت حاجة بالغلط رجّعها من هنا.</div>`;
+function dySettings(a){let b='';const h=dyD().hist.slice().reverse();b+=`<details ${window.__dyLo?'open':''} ontoggle="window.__dyLo=this.open"><summary style="margin:14px 0 4px;font-weight:700">السجل (${h.length})</summary><div class="sd">لو علّمت حاجة بالغلط رجّعها من هنا.</div>`;
  b+=h.length?h.map(x=>`<div class="sr"><div class="srt"><span>${esc(x.t)} <span class="tg">${fd(x.at)}</span></span><span class="row" style="margin:0;flex-wrap:nowrap"><button class="ch" onclick="dyBack('${x.id}')">رجّعها</button><button class="del" onclick="dyHDel('${x.id}')" aria-label="مسح">✕</button></span></div></div>`).join(''):'<div class="tg">فاضي</div>';
  b+='</details>';
  return b}
@@ -2185,6 +2181,14 @@ function tdBadge(it){const d=ymd(NOW()),n=(it.subs||[]).reduce((a,s)=>a+(s.td===
   Object.assign(g,{plan:1,tot:P.length,dn:n,sc:Math.round(n/P.length*100)/10,u:P.filter(p=>!p.done).map(p=>({id:p.id,t:p.t,ty:p.ty})),dl:P.filter(p=>p.done).map(p=>p.t)});S.log[ty]=g;save();return g};
  const dc=dyChk;dyChk=function(i,v){const r=dyD().items[i],d=ymd(NOW());if(r&&r.td===d){S.tdX=S.tdX||{};const a=(S.tdX[d]||[]).filter(t=>t!==r.t);if(v)a.push(r.t);S.tdX={[d]:a}}return dc.apply(this,arguments)};
  const c=document.createElement('style');c.textContent='.tdM{position:absolute;z-index:2;top:-7px;left:-4px;background:var(--sf);border:1px solid currentColor;border-radius:10px;padding:0 5px;font-size:15px;color:#b7860b;font-weight:700;pointer-events:none}.tdM i{font-style:normal;font-size:12px;margin-right:3px}.cmx{opacity:.6;font-size:12px;margin-top:6px}';document.head.appendChild(c)})();
+/* v173: أسئلة الـ AI تحت «ما اتعملش»، نسبة الأسبوع على علامة النهارده، سجل الحاجات اليومية بقى Admin */
+var AIQ=['ليه المهام ما اتعملتش الأسبوع ده؟','إيه أكتر سبب خلاني أأجل أو ما أعملش؟','كل مهمة خدت وقت تقديري قد إيه ووقت فعلي قد إيه؟','كل مهمة خدت كام جلسة وساوت وقت قد إيه؟','وقفت وقت القوايم كام مرة وليه؟','إيه المادة اللي بتأخر فيها أكتر؟','إيه أحسن يوم وأوحش يوم عندي؟','اديني ٣ حاجات أغيرها الأسبوع الجاي'];
+function aiQs(){return `<details class="wc" style="margin-top:8px" ${window.__aiqShut?'':'open'} ontoggle="window.__aiqShut=!this.open"><summary>✨ اسأل الـ AI</summary><div>${AIQ.map((q,i)=>`<button class="hbT" style="font-weight:400" onclick="aiQ(${i})">${q}</button>`).join('')}<button class="go" onclick="aiQ(-1)">اكتب سؤالك</button></div></details>`}
+function aiQ(i){if(!window.__mzkAIopen){toast('المساعد مش متاح دلوقتي');return}window.__mzkAIopen();const t=$('gTx');if(!t||i<0)return;t.value=AIQ[i];if(t.oninput)t.oninput();const s=$('gAct');if(s)s.click()}
+function aiFabVis(){const f=$('aiFab');if(!f)return;f.style.display=['wkBot','wkTop'].some(i=>{const e=$(i);return e&&(e.tagName==='DETAILS'?e.open:!!e.querySelector('details[open]'))&&!e.hidden})?'none':''}
+(function(){const w0=weekData;weekData=function(k){const r=w0.apply(this,arguments);let n=0,t=0;for(let i=0;i<7;i++){const g=S.log[ymd(addD(prs(k),i))];if(g&&g.plan){n+=g.dn;t+=g.tot}}if(t)r.pct=Math.round(n/t*100);return r};
+ document.addEventListener('toggle',function(){setTimeout(aiFabVis,0)},true);const d0=draw;draw=function(){d0();aiFabVis()};setTimeout(aiFabVis,2500)})();
+if(S.al&&!S.al.v173){S.al.v173=1;S.al.wkZq=false;save()}
 if(S.al&&!S.al.v167){S.al.v167=1;S.al.dyRing=false;save()}
 setTimeout(function(){try{draw()}catch(e){}},0);
 /* v160: مسافات flex على WebView القديم (مفيش gap) */
