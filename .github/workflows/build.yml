@@ -1622,6 +1622,51 @@ jobs:
           git add app/src/main/assets/index.html START_HERE.md
           git commit -m "v167: lists page as full-width tabs with original cards and lock cycle"
           git push
+      - name: Apply v168 - lists on front page (runs once)
+        continue-on-error: true
+        run: |
+          if grep -Eq "const APP_VER=(16[89]|1[7-9][0-9])" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix168.py <<'ENDFIX'
+          P='app/src/main/assets/index.html'
+          h=open(P,encoding='utf8').read()
+          def one(o,n):
+              global h
+              assert h.count(o)==1,(o,h.count(o)); h=h.replace(o,n)
+          def between(a,b,n):
+              global h
+              s=h.index(a,h.index('/* v167')); e=h.index(b,s); assert e-s<4000; h=h[:s]+n+h[e:]
+          # missed items (m) belong to the logs, not to the lists
+          one("if(i.dropped||(i.done&&i.done!==ty))return;","if(i.m||i.dropped||(i.done&&i.done!==ty))return;")
+          # free tasks: same tile as other tasks, move/delete inside the opened page
+          between("if(!it){return `","\n const dated=", """if(!it){const key='h'+e.k+e.i;return `<details class="tk tkH${e.done?' dn':''}" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="hbChk('${e.k}',${e.i},this.checked)"><div class="bn">${esc(e.r.t)}</div></div></summary><div class="tkb"><div style="display:flex;justify-content:space-between">${hbSel([['u','Urgent'],['a','Admin'],['f','Fun']],e.k,`OP['${key}']=false;hbMove('${e.k}',${e.i},this.value)`)}<button class="ch" style="color:var(--rd)" onclick="OP['${key}']=false;hbDel('${e.k}',${e.i})">حذف</button></div></div></details>`}""")
+          one("""return `<div style="margin-bottom:8px;border-radius:14px;${col?'border:3px solid '+col:''}">${h}</div>`}""","""return `<div style="min-width:0;border-radius:13px;${col?'border:3px solid '+col:''}">${h}</div>`}""")
+          # tabs live on the front page
+          one("""let h='';try{const i=rmInfo();if(i&&i.rem>0)h+=`<div style="font-size:13px;margin-bottom:8px">⏳ لحد النوم <b>${fmtRm(i.rem)}</b></div>`}catch(e){}""","let h='';")
+          one("""h+=`<button class="ch${op?' on':''}" style="display:flex;width:100%;justify-content:space-between;margin:0 0 8px;font-weight:700;""","""h+=`<button class="hbT${op?' on':''}" style=\"""")
+          one("h+=L[k].map(e=>hbCard(e,k)).join('');","h+='<div class=\"hbG\">'+L[k].map(e=>hbCard(e,k)).join('')+'</div>';")
+          one("""o.innerHTML=h+`<button class="ch" style="margin-top:8px" onclick="hbClose()">الرئيسية</button>`;
+           o.scrollTop=y;""","o.innerHTML=h;\n ")
+          between("function hbOpen(){","(function(){const st=","function hbOpen(){draw();window.scrollTo(0,0)}\nfunction hbMount(){const d=$('today');if(!d)return;[].slice.call(d.querySelectorAll('.cgrid,:scope>.ok')).forEach(x=>x.parentNode.removeChild(x));const o=document.createElement('div');o.id='hbOv';d.appendChild(o);$('exl').innerHTML='';const u=$('up').parentNode;u.style.display='none';hbDraw()}\n")
+          between("(function(){const st=document.createElement('style')","if(S.al&&!S.al.v167)", """(function(){const st=document.createElement('style'),F='#hbOv details.tk[open]';st.textContent=
+          '.hbT{display:flex;width:100%;justify-content:space-between;align-items:center;margin:0 0 8px;padding:13px 14px;border:1.5px solid var(--mu);border-radius:12px;background:var(--sf);color:var(--tx);font:inherit;font-weight:700}.hbT.on{background:#1b4f72;border-color:#1b4f72;color:#fff}'+
+          '.hbG{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px;align-items:start;margin-bottom:10px}.hbG .bn{word-break:break-word}'+
+          '#hbOv input[type=number],#hbOv input:not([type]),#hbOv select{border:1.5px solid var(--mu);border-radius:10px;padding:9px;background:var(--sf);color:var(--tx);font:inherit;box-sizing:border-box}'+
+          F+'{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;overflow:auto;margin:0;border:0;border-radius:0;background:var(--sf)}'+F+'>summary{position:relative;padding-top:58px}'+F+'>summary::before{content:"✕ إغلاق";position:absolute;top:12px;right:12px;border:1.5px solid var(--mu);border-radius:20px;padding:5px 14px;font-size:14px}';
+           document.head.appendChild(st);
+           const d0=draw;draw=function(){d0();hbMount()};
+           setInterval(function(){const t=ltS();if(t.cur){if(ltLeft()<=0)ltEnd();else if($('hbOv')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))hbDraw()}},15000)})();
+          """)
+          one("setTimeout(function(){try{hbOpen()}catch(e){}},0);","setTimeout(function(){try{draw()}catch(e){}},0);")
+          one('const APP_VER=167','const APP_VER=168')
+          open(P,'w',encoding='utf8').write(h)
+          open('START_HERE.md','a',encoding='utf8').write("- v168: تبويبات القوايم جوه الصفحة الرئيسية (مفيش صفحة منفصلة)، كروت صغيرة عمودين، المهمة المفتوحة صفحة كاملة بزرار إغلاق، المتفوتة (m) برا القوايم، «القادم» مستخبي لأنه هو Deadline.\n")
+          ENDFIX
+          python3 /tmp/fix168.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html START_HERE.md
+          git commit -m "v168: list tabs on the front page with compact cards"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
