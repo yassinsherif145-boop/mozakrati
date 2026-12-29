@@ -1225,7 +1225,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=169;
+const APP_VER=170;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -2064,7 +2064,7 @@ function ltLeft(){const t=ltS();return t.cur?(S.ll[t.cur]||0)-(Date.now()-t.sinc
 function ltLock(k){const t=ltS();return k!=='u'&&(!!t.done[k]||(!!t.cur&&t.cur!==k))}
 function ltSnap(){const t=ltS();return JSON.stringify({cur:t.cur,since:t.since,done:t.done})}
 function ltSet(k,v){ltS();S.ll[k]=Math.max(0,parseInt(v,10)||0);save()}
-function ltStart(k){const t=ltS();if(ltLock(k))return;if(!S.ll[k]){toast('اختار الوقت');return}const nt=$('ltNote');if(nt)nt.parentNode.removeChild(nt);t.prev=ltSnap();t.cur=k;t.since=Date.now();save();hbDraw()}
+function ltStart(k){const t=ltS();if(ltLock(k))return;if(!S.ll[k]){toast('اختار عدد الجلسات');return}const nt=$('ltNote');if(nt)nt.parentNode.removeChild(nt);t.prev=ltSnap();t.cur=k;t.since=Date.now();save();hbDraw()}
 function ltUndo(){const t=ltS();if(!t.prev)return;Object.assign(t,JSON.parse(t.prev));t.prev=null;save();hbDraw()}
 function ltEnd(){const t=ltS(),k=t.cur;if(!k)return;const old=Object.assign({},t.done);t.cur='';
  if(k!=='u'){t.done[k]=1;const L=hbLists();if(CY.every(x=>t.done[x]||(x!==k&&!L[x].some(e=>!e.done))))t.done={}}
@@ -2095,7 +2095,7 @@ function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists(),t=ltS(),y=o.s
  [['u','🔥'],['d','📅'],['a','🗂'],['f','🎉']].forEach(([k,ic])=>{const lock=ltLock(k),op=HBO===k&&!lock,run=t.cur===k,n=L[k].filter(e=>!e.done).length;
   h+=`<button class="hbT${op?' on':''}" style="${lock?'opacity:.45':''}" onclick="hbTab('${k}')"><span>${lock?'🔒':ic} ${LN[k]}</span><span>${run?`<bdi id="ltCd" dir="ltr">${hbHM(ltLeft())}</bdi>`:n}</span></button>`;
   if(!op)return;
-  h+=`<div style="display:flex;align-items:center;margin-bottom:8px">${run?'':hbWheel(k)+`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}${k==='u'?'<button class="ch" style="margin-right:auto;background:transparent" onclick="hbNow()">مهمة الآن</button>':''}</div>`;
+  h+=`<div style="display:flex;flex-wrap:wrap;align-items:center;margin-bottom:8px">${run?'':hbWheel(k)+`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}${k==='u'?'<button class="ch" style="margin-right:auto;background:transparent" onclick="hbNow()">مهمة الآن</button>':''}</div>`;
   if(k==='u'&&HBNOW)h+=`<div style="display:flex;margin-bottom:8px"><input id="hbInu" style="flex:1;min-width:0;margin-left:8px" onkeydown="if(event.key==='Enter')hbAdd('u')"><button class="ch" onclick="hbAdd('u')">＋</button></div>`;
   h+='<div class="hbG">'+L[k].map(e=>hbCard(e,k)).join('')+'</div>';
 });
@@ -2136,6 +2136,15 @@ function hbMenu(key){const p=key.split(':'),free=p[0]==='f',o=document.createEle
  let st=0;const n0=nativeSync;nativeSync=function(){clearTimeout(st);st=setTimeout(n0,700)};
  const c=document.createElement('style');c.textContent='.tmwh{display:flex;align-items:center;height:90px;padding:0 6px;margin-left:8px;border:1.5px solid var(--mu);border-radius:12px;background:var(--sf)}.twc{height:90px;width:42px;overflow-y:scroll;-webkit-overflow-scrolling:touch;text-align:center}.twc::-webkit-scrollbar{display:none}.twc{border:0;margin:0;padding:0;background:none}.twc i{display:block;height:30px;line-height:30px;font-style:normal;font-size:18px;font-weight:700}'+
  '#ltNote{position:fixed;left:12px;right:12px;bottom:14px;z-index:85;background:#1b4f72;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px}';document.head.appendChild(c)})();
+/* v170: وقت القايمة بعدد الجلسات بالبريك، ومهام القايمة متعديش وقتها */
+function hbKey(id){const L=hbLists();return Object.keys(L).find(k=>L[k].some(e=>e.it&&e.it.id===id))}
+function hbUsed(k){const leaf=o=>o.ses&&!o.d&&!o.done?o.ses.n*(o.ses.len+o.ses.rest):0;return hbLists()[k].reduce((a,e)=>{const it=e.it;if(!it||e.done)return a;return a+leaf(it)+(it.subs||[]).reduce((b,s)=>b+(s.d?0:(s.c&&s.c.length?s.c.reduce((z,q)=>z+leaf(q),0):leaf(s))),0)},0)}
+function hbSes(k,len,n){ltS();S.ls=S.ls||{};n=Math.max(0,Math.min(16,n));S.ls[k]={len,n};S.ll[k]=n*(len+sesRest(len));save();hbDraw();ltNote()}
+hbWheel=function(k){const c=(S.ls||{})[k]||{len:25,n:0},T=S.ll[k]||0,u=hbUsed(k),b=(len,t)=>`<button class="ch ${c.len===len?'on':''}" onclick="hbSes('${k}',${len},${c.n})">${t}</button>`;
+ return `<div style="width:100%;margin-bottom:8px">${b(25,'25+5')} ${b(45,'45+10')} <span dir="ltr" style="display:inline-block;margin:0 6px"><button class="ch" onclick="hbSes('${k}',${c.len},${c.n-1})">−</button> <b style="display:inline-block;min-width:24px;text-align:center">${c.n}</b> <button class="ch" onclick="hbSes('${k}',${c.len},${c.n+1})">＋</button></span><div class="tg" style="margin-top:4px">جلسات = <b>${fmtRm(T)}</b>${u?' · متوزع على المهام <b>'+fmtRm(u)+'</b>':''}</div></div>`};
+(function(){const s0=sesSet;sesSet=function(id,i,j,len,n,box){const o=tmGet(id,i,j);if(!o)return;const p={ses:o.ses,est:o.est,sd:o.sd,sw:o.sw};s0(id,i,j,len,n,box);const k=hbKey(id);if(k&&S.ll[k]>0&&hbUsed(k)>S.ll[k]){Object.assign(o,p);save();toast('أكتر من وقت القايمة');draw()}};
+ const t0=tmStart;tmStart=function(id,i,j,sk){const k=hbKey(id);if(k&&ltLock(k)){toast('القايمة مقفولة');return}return t0(id,i,j,sk)};
+ const e0=ltEnd;ltEnd=function(){const k=ltS().cur,r=tmCur();if(k&&r&&hbKey(r.id)===k)tmPauseSilent();e0()}})();
 if(S.al&&!S.al.v167){S.al.v167=1;S.al.dyRing=false;save()}
 setTimeout(function(){try{draw()}catch(e){}},0);
 /* v160: مسافات flex على WebView القديم (مفيش gap) */
