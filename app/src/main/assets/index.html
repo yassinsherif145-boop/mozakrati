@@ -520,7 +520,7 @@ function expo(){S.lastBackup=ymd(NOW());save();if(window.Android&&Android.saveTe
 function impo(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(o.subjects&&o.items){S=o;norm();save();draw();msg('')}}catch(e){msg('الملف مش صالح')}};r.readAsText(f)}
 function delSubj(id){S.subjects=S.subjects.filter(x=>x.id!==id);Object.keys(S.tt.c).forEach(k=>{if(S.tt.c[k]===id)delete S.tt.c[k]});if(subj===id)subj=null;save();draw()}
 
-const planned=(it,i)=>{const sx=it.subs[i];if(sx&&sx.ad){const q=prs(sx.ad),m0=addD(prs(it.due),-1);return q>m0?m0:q}const R=RD(),m=addD(prs(it.due),-1),xd=it.xd||[],rs=q=>(q.getDay()===R&&xd.indexOf(ymd(q))<0)||(it.type==='exam'&&(it.xk||[]).indexOf(ymd(q))>=0);let p=prs(it.type==='hw'&&it.big?it.created:(it.start||it.show));if(it.type==='exam'){while(p<m&&rs(p))p=addD(p,1);for(let k=0;k<i&&p<m;k++){p=addD(p,1);while(p<m&&rs(p))p=addD(p,1)}}else p=addD(p,i);return p>m?m:p};
+const planned=(it,i)=>{if(it.due){const xd=it.xd||[],R=RD();let p=addD(prs(it.due),-1),k=0;for(let g=0;g<400;g++){if((p.getDay()!==R||xd.indexOf(ymd(p))>=0)&&(it.xk||[]).indexOf(ymd(p))<0){if(k===i)break;k++}p=addD(p,-1)}return p}const sx=it.subs[i];if(sx&&sx.ad){const q=prs(sx.ad),m0=addD(prs(it.due),-1);return q>m0?m0:q}const R=RD(),m=addD(prs(it.due),-1),xd=it.xd||[],rs=q=>(q.getDay()===R&&xd.indexOf(ymd(q))<0)||(it.type==='exam'&&(it.xk||[]).indexOf(ymd(q))>=0);let p=prs(it.type==='hw'&&it.big?it.created:(it.start||it.show));if(it.type==='exam'){while(p<m&&rs(p))p=addD(p,1);for(let k=0;k<i&&p<m;k++){p=addD(p,1);while(p<m&&rs(p))p=addD(p,1)}}else p=addD(p,i);return p>m?m:p};
 function wdays(a,b,inc){const R=RD();let n=0;for(let d=mid(a);d<mid(b);d=addD(d,1))if(inc||d.getDay()!==R)n++;return n}
 function restDates(a,b){const R=RD(),o=[];for(let d=mid(a);d<mid(b);d=addD(d,1))if(d.getDay()===R)o.push(ymd(d));return o}
 const rdOff=D=>D.getDay()===RD()&&!S.items.some(i=>(i.xd||[]).indexOf(ymd(D))>=0);
@@ -533,17 +533,17 @@ function xdChip(it){if(it.type!=='exam'||it.done||it.m)return'';const o=xdOpts(i
 function xdBtns(it){if(it.type!=='exam')return'';let h='';const o=xdOpts(it);if(o.length&&!it.done&&!it.m)h+=`<button class="ch" onclick="xdAdd('${it.id}','${o[0]}')">＋ ${DN[prs(o[0]).getDay()]}</button>`;(it.xd||[]).filter(d=>prs(d)>=mid(NOW())).forEach(d=>{h+=`<button class="ch" onclick="xdDel('${it.id}','${d}')">− شيل ${DN[prs(d).getDay()]} ${fd(d)}</button>`});return h}
 function backWd(due,k,inc){const R=RD();let d=addD(due,-1),c=0;while(true){if(inc||d.getDay()!==R){c++;if(c>=k)return d}d=addD(d,-1)}}
 const acc=it=>{const T=mid(NOW()),cut=(S.al&&S.al.cut)||20;if(it.done||it.m)return 0;if(it.subs.some(s=>s.t))return it.subs.filter((s,i)=>!s.d&&s.t&&isLate(it,i,T)).length;return vis(it,T)&&(prs(it.show)<T||(prs(it.due)>T&&hr()>=cut))?1:0};
-const sr=(it,s,i,tg,nodel)=>`<div class="sb ${s.d?'d':''}${!nodel&&s.c&&s.c.length?' hk':''}"><input type="checkbox" ${s.d?'checked':''} onchange="togSub('${it.id}',${i})" aria-label="خلصت"><span class="stx" onclick="editSub('${it.id}',${i})">${esc(s.t)}</span>${tg||''}${nodel?'':`${tdB(it.id,i,null,s)}<button class="del" onclick="tmTogP('${it.id}',${i},null)" aria-label="الوقت">⏱</button><button class="del" onclick="togK('${it.id}',${i})" aria-label="قسّم">＋</button><button class="del" onclick="delSub('${it.id}',${i})" aria-label="احذف">×</button>`}</div>${nodel?'':tmPanel(it,s,i,null)+kidsHtml(it,s,i)}`;
+const sr=(it,s,i,tg,nodel)=>DLT&&it.due&&planned(it,i)>mid(NOW())?'':`<div class="sb ${s.d?'d':''}${!nodel&&s.c&&s.c.length?' hk':''}"><input type="checkbox" ${s.d?'checked':''} onchange="togSub('${it.id}',${i})" aria-label="خلصت"><span class="stx" onclick="editSub('${it.id}',${i})">${esc(s.t)}</span>${!nodel&&it.due?`<span class="tg">${DN[planned(it,i).getDay()]}</span>`:''}${tg||''}${nodel?'':`${tdB(it.id,i,null,s)}<button class="del" onclick="tmTogP('${it.id}',${i},null)" aria-label="الوقت">⏱</button><button class="del" onclick="togK('${it.id}',${i})" aria-label="قسّم">＋</button><button class="del" onclick="delSub('${it.id}',${i})" aria-label="احذف">×</button>`}</div>${nodel?'':tmPanel(it,s,i,null)+kidsHtml(it,s,i)}`;
 
-const pin=(it,i,ph)=>`<div class="sb"><input type="checkbox" onchange="partDone('${it.id}',${i},this)" aria-label="خلصت"><input type="text" data-dr="${it.id}:${i}" placeholder="${ph}" oninput="partIn('${it.id}',${i},this)" onblur="partBlur(event,'${it.id}',${i},this)" onkeydown="if(event.key==='Enter')setSub('${it.id}',${i},this)"><button class="del" onclick="pinOpen('${it.id}',${i},'t')" aria-label="الوقت">⏱</button><button class="del" onclick="pinOpen('${it.id}',${i},'k')" aria-label="قسّم">＋</button></div>`;
+const pin=(it,i,ph)=>DLT&&it.due&&planned(it,i)>mid(NOW())?'':`<div class="sb"><input type="checkbox" onchange="partDone('${it.id}',${i},this)" aria-label="خلصت"><input type="text" data-dr="${it.id}:${i}" placeholder="${ph}" oninput="partIn('${it.id}',${i},this)" onblur="partBlur(event,'${it.id}',${i},this)" onkeydown="if(event.key==='Enter')setSub('${it.id}',${i},this)"><button class="del" onclick="pinOpen('${it.id}',${i},'t')" aria-label="الوقت">⏱</button><button class="del" onclick="pinOpen('${it.id}',${i},'k')" aria-label="قسّم">＋</button></div>`;
 function pinOpen(id,i,w){const it=find(id),s=it&&it.subs[i];if(!s)return;const el=document.querySelector('input[data-dr="'+id+':'+i+'"]'),v=el?el.value.trim():'';if(!s.t)s.t=v||('جزء '+(i+1));delete DR[id+':'+i];actMark();save();draw();setTimeout(()=>{if(w==='t')tmTogP(id,i,null);else togK(id,i)},60)}
 function bigDay(it,s,i){return mid(s.ad?prs(s.ad):addD(prs(it.created),i))}
-function bigSubs(it){const T=mid(NOW()),now=[],fut=[];it.subs.forEach((s,i)=>{const d=bigDay(it,s,i),n=DN[d.getDay()];if(d>T){fut.push(s.t?sr(it,s,i,`<span class="tg">${n}</span>`):pin(it,i,`جزء ${i+1} (${n})`));return}if(!s.t){if(+d===+T)now.push(pin(it,i,`جزء ${i+1}`));return}if(d<T&&s.d&&s.on!==ymd(T))return;now.push(sr(it,s,i,''))});return (now.length?`<div class="tgrp"><span class="tg">${DN[T.getDay()]}</span>${now.join('')}</div>`:'')+fut.join('')}
+function bigSubs(it){const T=mid(NOW()),now=[],fut=[];it.subs.forEach((s,i)=>{const d=bigDay(it,s,i),n=DN[d.getDay()];if(d>T){fut.push(s.t?sr(it,s,i,`<span class="tg">${n}</span>`):pin(it,i,`جزء ${i+1} (${n})`));return}if(!s.t){if(+d===+T)now.push(pin(it,i,`جزء ${i+1}${it.type==='hw'?' ('+DN[planned(it,i).getDay()]+')':''}`));return}if(d<T&&s.d&&s.on!==ymd(T))return;now.push(sr(it,s,i,''))});return (now.length?`<div class="tgrp"><span class="tg">${DN[T.getDay()]}</span>${now.join('')}</div>`:'')+fut.join('')}
 function freeMark(){try{const e=document.querySelector('#addTab>summary');if(e)e.textContent=S.al.freeMode?'＋ مهمة جديدة (مستثناة)':'＋ مهمة جديدة'}catch(x){}}
 function freeTog(id){const it=find(id);if(!it)return;it.free=!it.free;save();setOpen();draw()}
 function freeNew(){S.al.freeMode=!S.al.freeMode;save();freeMark();if(S.al.freeMode){setClose();const at=$('addTab');if(at){at.open=true;try{at.scrollIntoView()}catch(e){}}toast('وضع المهام المستثناة شغال')}else{setOpen();toast('وضع المهام المستثناة اتقفل')}}
 function nearOn(it){if(it.done||it.m)return false;const T=mid(NOW()),L=S.items.filter(i=>!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T).map(i=>({id:i.id,d:diff(prs(i.due),T)})).sort((a,b)=>a.d-b.d);return L.length>=2&&L[0].d<L[1].d&&L[0].id===it.id}
-function subMax(it){if(it.free||!it.due)return 999;return Math.max(1,diff(prs(it.due),NOW()),(it.subs||[]).length)}
+function subMax(it){if(it.free||!it.due)return 999;if(it.due){const R=RD();let n=0;for(let d=mid(NOW());d<prs(it.due);d=addD(d,1))if((d.getDay()!==R||(it.xd||[]).indexOf(ymd(d))>=0)&&(it.xk||[]).indexOf(ymd(d))<0)n++;return Math.max(1,n,(it.subs||[]).length)}return Math.max(1,diff(prs(it.due),NOW()),(it.subs||[]).length)}
 function adderHtml(it){if((it.subs||[]).length>=subMax(it))return `<div class="tg" style="margin:6px 0">وصلت أقصى عدد أجزاء (${subMax(it)}) — زوّد في المهام الصغيرة تحت أي جزء</div>`;return `<div class="sb"><input type="text" data-i="${it.id}" data-dr="a${it.id}" placeholder="+ جزء إضافي" oninput="drIn(this)" onblur="adderBlur(event,'${it.id}',this)" onkeydown="if(event.key==='Enter')addSub('${it.id}',this)"><button class="del" onclick="addSub('${it.id}',this.previousElementSibling)" aria-label="أضف">＋</button></div>`}
 const UGL=['على المسار','من الأفضل أن تبدأ دلوقتي','لا يوجد وقت آخر'];
 const UGI=['<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.6v.4"/></svg>'];
@@ -561,15 +561,16 @@ function urg(it){
 function ugHtml(it){const u=urg(it);return u?`<div class="ug u${u.lv}">${UGI[u.lv]}<span>${UGL[u.lv]}</span>${rmTag(it)}</div>`:(RMS[it.id]!=null?`<div class="ug">${rmTag(it)}</div>`:'')}
 function dyHtml(it){const n=diff(prs(it.due),mid(NOW())),ex=it.type==='exam';
  return n<0?'<span class="dy">فات</span>':n===0?'<span class="dy">النهاردة</span>':(ex&&n===1)?'<span class="dy">آخر يوم</span>':n===1?'<span class="dy">بكرة</span>':`<span class="dy"><b>${n}</b> أيام</span>`}
+function pcB(it){const a=(it.subs||[]).filter(s=>s.t);if(!a.length)return'';const v=Math.round(a.reduce((n,s)=>{const c=(s.c||[]).filter(q=>q.t);return n+(s.d?1:c.length?c.filter(q=>q.d).length/c.length:0)},0)/a.length*100);return `<b style="color:${v>=75?'#16a34a':v>=40?'#d97706':'#dc2626'};margin:0 6px">${v}%</b>`}
 function boxHtml(it,key,tag,subs,tot,dn,st){
- return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${nearOn(it)?' near':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${pnIcon(it)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}</div>${ugHtml(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${xdChip(it)}${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
+ return `<details class="tk ${it.type==='exam'?'tkE':'tkH'}${it.done?' dn':''}${nearOn(it)?' near':''}${RMS[it.id]<0?' rmx':''}" data-k="${key}" ${OP[key]&&!(RMS[it.id]<0)?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${it.done?'checked':''} onchange="toggle('${it.id}')" aria-label="خلصت المهمة"><div class="bn">${esc(it.title)}${pnIcon(it)}${st}</div></div><div class="bm">${dyHtml(it)}<span class="bg">${tag}</span>${tot?`<span class="pg">${dn}/${tot}</span>`:''}${pcB(it)}</div>${ugHtml(it)}</summary><div class="tkb"><div class="subs">${subs}${adderHtml(it)}</div>${xdChip(it)}${tmHtml(it)}<div class="row tkx">${xdBtns(it)}<button class="ch" onclick="editItem('${it.id}')">✎ تعديل</button><button class="ch" style="color:var(--rd)" onclick="delItem('${it.id}')">حذف</button></div></div></details>`}
 function card(it,far){
  const T=mid(NOW()),n=diff(prs(it.due),T),l=lbl(n),ex=it.type==='exam',st=it.big?' ++':'';
  const a=ex?acc(it):0;
  const tag=(ex?(it.kw||'امتحان (verifica)'):'واجب (compito)')+(it.sid?' · '+esc(sname(it.sid)):'')+'';
  if(far)return `<div class="it"><div class="bd" onclick="editItem('${it.id}')" style="cursor:pointer"><div class="t">${esc(it.title)}${pnIcon(it)}${st} <span class="tg">✎ اضغط للتعديل</span></div><div class="tg">${tag}${ex?' · '+dayW(Math.max(1,it.subs.length||diff(prs(it.due),shw(it))))+' مذاكرة':''} · هيظهر يوم ${DN[shw(it).getDay()]} ${fd(ymd(shw(it)))} · الموعد ${fd(it.due)}</div></div><button class="del" onclick="delItem('${it.id}')" aria-label="احذف">×</button></div>`;
  let subs='';
- if(ex||it.big){it.subs.forEach((s,i)=>{subs+=s.t?sr(it,s,i,''):pin(it,i,`جزء ${i+1}`)})}
+ if(ex||it.big){it.subs.forEach((s,i)=>{subs+=s.t?sr(it,s,i,''):pin(it,i,`جزء ${i+1}${it.type==='hw'?' ('+DN[planned(it,i).getDay()]+')':''}`)})}
  else it.subs.forEach((s,i)=>subs+=sr(it,s,i));
  const key='t'+it.id;if(OP[key]===undefined)OP[key]=false;
  const tot=it.subs.filter(s=>s.t).length,dn=it.subs.filter(s=>s.t&&s.d).length;
@@ -634,10 +635,34 @@ function logToday(act,dn,T,ty,xr){
  save();return S.log[ty];
 }
 function clp(k){const st=[S.start].concat(Object.keys(S.log)).sort()[0];return ymd(prs(k)<prs(st)?prs(st):prs(k))}
+/* v175: الكاسات */
+const CUPV={g:100,s:85,b:70,'':0},CUPI={g:'🏆',s:'🥈',b:'🥉'};
+function dlog(t){const d=ymd(NOW());S.dlog=S.dlog||{};(S.dlog[d]=S.dlog[d]||[]).push(t)}
+function cupKey(e){return e.it?e.it.id:e.k+':'+e.r.t}
+function cupNow(){return S.cup&&S.cup.d===ymd(NOW())?S.cup:null}
+function cupSet(key,t){S.cup=cupNow()&&S.cup.key===key?null:{d:ymd(NOW()),key,t};save();hbDraw()}
+function cupMark(e,k,h){const key=cupKey(e),c=cupNow(),on=c&&c.key===key,q=x=>esc(JSON.stringify(x));const t=e.it?e.it.title:e.r.t;
+ return `<div style="position:relative">${h}<button class="ch" style="font-size:12px;padding:2px 8px;margin-top:2px;${on?'border-color:#ca8a04;font-weight:800':'opacity:.6'}" onclick="cupSet(${q(key)},${q(t)})">${on?'🏆 مهمة الكاس':'🏆'}</button>${e.r&&k!=='u'?`<button class="ch" style="font-size:12px;padding:2px 8px;margin:2px 4px" onclick="const r=hbArr('${k}')[${e.i}];r.imp=!r.imp;save();hbDraw()">${e.r.imp?'★':'☆'}</button>`:''}</div>`}
+function cupEval(){const T=mid(NOW()),d=ymd(T),c=cupNow(),its=(S.items||[]).filter(i=>!i.dropped&&i.due);
+ let left=(S.urg||[]).filter(r=>!r.d).length,has=left>0||!!c;
+ its.forEach(i=>{if(i.done)return;const n=(i.subs||[]).filter((x,j)=>x.t&&planned(i,j)<=T);if(n.length){has=true;left+=n.filter(x=>!x.d).length}else if(!(i.subs||[]).some(x=>x.t)&&vis(i,T)){has=true;left++}});
+ const doneT=(S.items||[]).filter(i=>i.done===d).map(i=>i.id),lg=(S.dlog||{})[d]||[];
+ let parts=0;its.forEach(i=>(i.subs||[]).forEach((x,j)=>{if(x.t&&x.d&&!i.done&&ymd(planned(i,j))===d)parts++}));
+ const n=doneT.length+lg.length+parts;if(n)has=true;
+ const cupDone=c&&(doneT.indexOf(c.key)>=0||lg.indexOf(c.t)>=0);
+ S.cups=S.cups||{};if(has)S.cups[d]=!cupDone?'':!left?'g':n>1?'s':'b';else delete S.cups[d];
+ const wk_=ymd(wkStart(T)),af=dyD().items.filter(r=>r&&r.t).concat(S.fun||[]);S.wkAF=S.wkAF||{};
+ if(af.length)S.wkAF[wk_]=af.filter(r=>r.d).length/af.length;else delete S.wkAF[wk_]}
+function gamePct(k){const v=[];for(let i=0;i<7;i++){const x=(S.cups||{})[ymd(addD(prs(k),i))];if(x!=null)v.push(CUPV[x])}if(!v.length)return null;const a=v.reduce((p,q)=>p+q,0)/v.length,f=(S.wkAF||{})[k];return Math.round(f==null?a:a*.9+f*10)}
+function cupTop(){cupEval();const k=ymd(wkStart(NOW())),t=(S.cups||{})[ymd(NOW())],n={g:0,s:0,b:0};for(let i=0;i<7;i++){const x=(S.cups||{})[ymd(addD(prs(k),i))];if(x)n[x]++}
+ save();
+ return S.last?`<div style="text-align:center;margin-bottom:8px"><button class="ch" style="font-size:12px" onclick="cupUndo()">↩ رجّع «${esc(S.last.t)}»</button></div>`:''}
+function cupUndo(){const u=S.last;if(!u)return;const r=hbArr(u.k).find(x=>x.t===u.t&&x.d);if(r)r.d=false;const l=(S.dlog||{})[ymd(NOW())],j=l?l.lastIndexOf(u.t):-1;if(j>=0)l.splice(j,1);S.last=null;save();hbDraw()}
+(function(){const sd=stDraw;stDraw=function(){const r=sd.apply(this,arguments),p=$('stPanel');if(p){const e=document.createElement('details');e.innerHTML=`<summary style="font-weight:700;padding:10px 0">🏆 قواعد اللعبة</summary><div style="line-height:1.9">اختار كل يوم «مهمة كاس» واحدة. من غير ما تخلصها مفيش كاس.<br>🥉 مهمة الكاس بس = 70<br>🥈 مهمة الكاس + حاجة كمان = 85<br>🏆 مهمة الكاس + كل Urgent وDeadline بتوع اليوم = 100<br>الأسبوع = متوسط أيامك اللي فيها مهام (90%) + Admin وFun (10%).<br>${Object.keys(S.dlog||{}).sort().reverse().slice(0,14).map(d=>`<b>${fd(d)}</b>: ${S.dlog[d].map(esc).join('، ')}`).join('<br>')}</div>`;p.appendChild(e)}return r}})();
 function weekData(k){
  const days=FD.map((n,i)=>{const d=ymd(addD(prs(k),i));return{n,dt:d,e:S.log[d]||null}});
  const sc=days.filter(x=>x.e).map(x=>x.e.sc);
- const wE_=ymd(addD(prs(k),6)),dn_=(S.items||[]).filter(i=>i.done&&i.done>=k&&i.done<=wE_).length,un_=(S.miss||[]).filter(r=>r.due>=k&&r.due<=wE_).length,pct=(dn_+un_)?Math.round(dn_/(dn_+un_)*100):null;
+ const wE_=ymd(addD(prs(k),6)),dn_=(S.items||[]).filter(i=>i.done&&i.done>=k&&i.done<=wE_).length,un_=(S.miss||[]).filter(r=>r.due>=k&&r.due<=wE_).length,old_=(dn_+un_)?Math.round(dn_/(dn_+un_)*100):null,gp_=gamePct(k),pct=gp_==null?old_:gp_;
  const acm={};
  days.forEach(x=>{if(!x.e)return;x.e.ac.forEach(t=>{if(!acm[t])acm[t]={t,n:x.n,dt:x.dt}})});
  (S.accu||[]).forEach(a=>{if(a.d>=k&&a.d<=ymd(addD(prs(k),6))&&!Object.keys(acm).some(q=>q===a.t||q.startsWith(a.t+' — ')))acm[a.t]={t:a.t,n:DN[prs(a.d).getDay()],dt:a.d}});
@@ -704,8 +729,8 @@ function showDay(d){
 function daysPage(k,sw){
  let cum=0;const np=[];sw.days.forEach(x=>{if(x.e){cum+=x.e.dn-(x.e.tot-x.e.dn)-(S.acc!==false?x.e.ac.length:0);np.push({l:x.n,v:cum})}});
  const boxes=sw.days.map(x=>{const e=x.e,it=e?dayItems(e):null;
-  return `<div class="dbox" role="button" tabindex="0" onclick="showDay('${x.dt}')" onkeydown="if(event.key==='Enter')showDay('${x.dt}')"><div class="dh"><b>${x.n}</b><small>${fd(x.dt)}</small></div>${e?`<span class="sc10 dsc" dir="ltr">${e.sc}/10</span>`:''}<div>${it?it.done.map(t=>`<div class="dn2">✓ ${esc(t)}</div>`).join('')+it.und.map(t=>`<div>○ ${esc(t)}</div>`).join(''):'<span class="tg">'+(x.dt<=ymd(NOW())?'ما فتحتش التطبيق':'—')+'</span>'}</div></div>`}).join('');
- return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>أسبوع ${wn(k)} · ${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))} ${sw.pct==null?'':`<span class="sc10" dir="ltr">${sw.pct}%</span>`}</b><button class="ch" onclick="dV=null;draw()">رجوع ←</button></div><div class="dgrid">${boxes}</div><h3 style="margin:14px 0 4px">📈 رصيد الأسبوع</h3>${net(np)}<div class="row"><button class="ch ${S.acc!==false?'on':''}" onclick="S.acc=S.acc===false;save();draw()">🧱 راكمت في الرسم: ${S.acc!==false?'مضاف':'مشال'}</button></div>`;
+  return `<div class="dbox" role="button" tabindex="0" onclick="showDay('${x.dt}')" onkeydown="if(event.key==='Enter')showDay('${x.dt}')"><div class="dh"><b>${x.n}</b><small>${fd(x.dt)}</small>${(S.cups||{})[x.dt]?`<span style="font-size:22px">${CUPI[S.cups[x.dt]]}</span>`:''}</div>${e?`<span class="sc10 dsc" dir="ltr">${e.sc}/10</span>`:''}<div>${it?it.done.map(t=>`<div class="dn2">✓ ${esc(t)}</div>`).join('')+it.und.map(t=>`<div>○ ${esc(t)}</div>`).join(''):'<span class="tg">'+(x.dt<=ymd(NOW())?'ما فتحتش التطبيق':'—')+'</span>'}</div></div>`}).join('');
+ return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>أسبوع ${wn(k)} · ${fd(clp(k))} – ${fd(ymd(addD(prs(k),6)))} ${sw.pct==null?'':`<span class="sc10" dir="ltr">${sw.pct}%</span>`}</b><button class="ch" onclick="dV=null;draw()">رجوع ←</button></div><div style="text-align:center;margin:6px 0">${['g','s','b'].map(c=>CUPI[c]+' '+sw.days.filter(x=>(S.cups||{})[x.dt]===c).length).join(' · ')}</div><div class="dgrid">${boxes}</div><h3 style="margin:14px 0 4px">📈 رصيد الأسبوع</h3>${net(np)}<div class="row"><button class="ch ${S.acc!==false?'on':''}" onclick="S.acc=S.acc===false;save();draw()">🧱 راكمت في الرسم: ${S.acc!==false?'مضاف':'مشال'}</button></div>`;
 }
 function wkZq(k,sw){const wend=ymd(addD(prs(k),6)),prt=S.pp.filter(p=>p.d>=k&&p.d<=wend);
 const nid=new Set(sw.never.map(o=>o.id)),nta=new Set(sw.acl.map(o=>baseT(o.t))),nnt=new Set(sw.never.map(o=>baseT(o.t))),orph=prt.filter(p=>!nid.has(p.id)&&!nta.has(baseT(p.t))&&!nnt.has(baseT(p.t)));
@@ -1188,8 +1213,8 @@ function exStudyDays(it){const R=RD(),xd=it.xd||[],a=prs(it.start||it.show),due=
 function exPrev(it){const R=RD(),T=mid(NOW()),xd=it.xd||[];let d=addD(mid(prs(it.start||it.show)),-1);while(d>=T){if(d.getDay()!==R||xd.indexOf(ymd(d))>=0)return d;d=addD(d,-1)}return null}
 function eiSetSub(id,i,el){const it=find(id);if(!it||!it.subs[i])return;it.subs[i].t=el.value.trim();actMark();save();draw()}
 function eiDays(it){const L=exStudyDays(it),ok=it.subs.length>0,s0=ok?it.subs[0]:null,canDel=ok&&L.length>1&&!s0.t&&!s0.d&&!s0.ts&&!(s0.ac>0)&&!isRun(it.id,0,null),dl=daysLeft(it);
- const rows=it.subs.map((s,i)=>{const pp=L[i]?prs(L[i]):planned(it,i);return `<div class="sb"><span class="tg">${DN[pp.getDay()]} ${fd(ymd(pp))}</span><input type="text" style="flex:1" value="${esc(s.t||'')}" placeholder="جزء" onchange="eiSetSub('${it.id}',${i},this)">${i<L.length&&L.length>1&&!s.t&&!s.d&&!s.ts&&!(s.ac>0)?`<button class="dx" onclick="exDelDay('${it.id}',${i})" aria-label="شيل اليوم">×</button>`:''}</div>`}).reverse().join('');
- return `<div class="tg" style="margin-top:10px">فاضل ${dl} ${dl===1?'يوم':'أيام'} للامتحان</div>${rows}<div class="row"><button class="ch" ${ok&&(exPrev(it)||(it.xk&&it.xk.length))?'':'disabled'} onclick="exAddDay('${it.id}')">＋ يوم</button></div>${ok?'':'<div class="tg">الامتحان قريب، مفيش أيام تتقسم</div>'}`}
+ const rows=it.subs.map((s,i)=>{const pp=planned(it,i);return `<div class="sb"><span class="tg">${DN[pp.getDay()]} ${fd(ymd(pp))}</span><input type="text" style="flex:1" value="${esc(s.t||'')}" placeholder="جزء" onchange="eiSetSub('${it.id}',${i},this)">${i<L.length&&L.length>1&&!s.t&&!s.d&&!s.ts&&!(s.ac>0)?`<button class="dx" onclick="exDelDay('${it.id}',${i})" aria-label="شيل اليوم">×</button>`:''}</div>`}).join('');
+ return `<div class="tg" style="margin-top:10px">فاضل ${dl} ${dl===1?'يوم':'أيام'} للامتحان</div>${rows}<div class="row"><button class="ch" ${ok&&it.subs.length<subMax(it)?'':'disabled'} onclick="exAddDay('${it.id}')">＋ يوم</button></div>${ok?'':'<div class="tg">الامتحان قريب، مفيش أيام تتقسم</div>'}`}
 function hwMx(it){const n=diff(prs(it.due),mid(NOW()));return Math.max(1,n-(S.al.hwd||1)+1)}
 function eiBig(id,on){const it=find(id);if(!it||it.type!=='hw'||!!it.big===on)return;
  if(on){const n=diff(prs(it.due),mid(NOW()));if(n<2){toast('الواجب قرّب، مفيش وقت يتقسم');return}const mx=hwMx(it),f=S.al.learn===false?null:patFor('hw',it.title,it.sid,null),sg=f?(f.p.stable?f.p.days:mdn(f.p.samples)):0,k=Math.max(1,Math.min(mx,sg>0?sg:mx));it.big=true;it.created=ymd(NOW());it.subs=Array.from({length:k},()=>({t:'',d:false,on:null,a:1}))}
@@ -1212,8 +1237,9 @@ function eiDel(id){closeEI();delItem(id)}
 function exAddDay(id){const it=find(id);if(!it||!it.subs.length)return;if(it.xk&&it.xk.length){const k=it.xk.pop();const n=exStudyDays(it).indexOf(k);if(n>=0){it.subs.splice(n,0,{t:'',d:false,on:null,a:1});['run','brk','pz'].forEach(q=>{const x=S[q];if(x&&x.id===id&&x.i!=null&&x.i>=n)x.i++});actMark();save();tmSync();draw();eiDraw(id);return}}const d=exPrev(it);if(!d){toast('مفيش يوم قبل كده');return}
  it.start=ymd(d);if(prs(it.show)>d)it.show=ymd(d);it.subs.unshift({t:'',d:false,on:null,a:1});['run','brk','pz'].forEach(k=>{const x=S[k];if(x&&x.id===id&&x.i!=null)x.i++});
  actMark();save();tmSync();draw();eiDraw(id)}
-function exDelDay(id,i){const it=find(id);if(!it)return;i=i||0;const L=exStudyDays(it),x=it.subs[i];if(L.length<2||!x||i>=L.length)return;if(x.t||x.d||x.ts||(x.ac>0)||isRun(id,i,null)){toast('اليوم ده فيه جزء مكتوب. امسح الجزء الأول');return}
- it.subs.splice(i,1);tmShift(id,i,null);if(i===0){it.start=L[1];if(prs(it.show)<prs(L[1]))it.show=L[1]}else it.xk=(it.xk||[]).concat([L[i]]);actMark();save();tmSync();draw();eiDraw(id)}
+function exDelDay(id,i){const it=find(id);if(!it)return;const x=it.subs[i];if(it.subs.length<2||!x)return;if(x.t||x.d||x.ts||(x.ac>0)||isRun(id,i,null)){toast('اليوم ده فيه جزء مكتوب. امسح الجزء الأول');return}
+ const k=ymd(planned(it,i));it.subs.splice(i,1);tmShift(id,i,null);it.xk=(it.xk||[]).concat([k]);actMark();save();tmSync();draw();eiDraw(id)}
+
 let dpCb=null;
 function eiDate(id){dateSheet();dpCb=k=>exSetDue(id,k)}
 function hwSetDue(id,k){const it=find(id);if(!it)return;const due=prs(k),T=mid(NOW());if(due<T){toast('التاريخ فات');return}const hwd=S.al.hwd||1,mx=Math.max(1,diff(due,T)-hwd+1);
@@ -1225,7 +1251,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=173;
+const APP_VER=176;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -2067,25 +2093,27 @@ function ltEnd(){const t=ltS(),k=t.cur;if(!k)return;const old=Object.assign({},t
  t.prev=JSON.stringify({cur:'',since:0,done:old});save();
  if($('sdOv'))sdClose();if($('dyOv'))dyClose();hbOpen();toast('وقت '+LN[k]+' خلص')}
 function hbLists(){const T=mid(NOW()),ty=ymd(T),L={u:[],d:[],a:[],f:[]};
- (S.items||[]).forEach(i=>{if(i.m||i.dropped||(i.done&&i.done!==ty))return;const k=i.lst||(i.m||!i.due||vis(i,T)?'u':'d');L[k].push({it:i,done:!!i.done})});
+ (S.items||[]).forEach(i=>{if(i.m||i.dropped||i.done)return;const k=i.lst||(i.m||!i.due||vis(i,T)?'u':'d');L[k].push({it:i,done:!!i.done})});
  L.d.sort((a,b)=>String(a.it.due).localeCompare(String(b.it.due)));
  (S.urg=S.urg||[]).forEach((r,i)=>L.u.push({r,i,k:'u',done:r.d}));
  dyD().items.forEach((r,i)=>{if(r&&r.t)L.a.push({r,i,k:'a',done:r.d})});
  (S.fun=S.fun||[]).forEach((r,i)=>L.f.push({r,i,k:'f',done:r.d}));return L}
 function hbArr(k){return k==='u'?(S.urg=S.urg||[]):k==='a'?dyD().items:(S.fun=S.fun||[])}
-function hbChk(k,i,v){if(k==='a')dyChk(i,v);else{hbArr(k)[i].d=v;save()}hbDraw()}
+function hbChk(k,i,v){if(k==='a')dyChk(i,v);else{hbArr(k)[i].d=v;save()}if(v){const r=hbArr(k)[i];if(r){dlog(r.t);S.last={k,t:r.t}}}hbDraw()}
 function hbDel(k,i){hbArr(k).splice(i,1);save();hbDraw()}
 function hbMove(k,i,to){if(!to||to===k)return;const r=hbArr(k).splice(i,1)[0];hbArr(to).push({t:r.t,d:r.d});save();hbDraw()}
 function hbLst(id,v){const it=find(id);if(!it)return;if(v)it.lst=v;else delete it.lst;save();draw()}
 function hbAdd(k){const e=$('hbIn'+k),t=e.value.trim();if(!t)return;hbArr(k).push({t,d:false,on:ymd(NOW())});HBNOW=false;save();hbDraw()}
 function hbSel(opts,cur,on){return `<select class="ch" onchange="${on}">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>`}
-function hbCard(e,k){const T=mid(NOW()),it=e.it;
- if(!it){const key='h'+e.k+e.i;return `<div data-mv="f:${e.k}:${e.i}" style="position:relative">${e.r.td===ymd(NOW())?'<span class="tdM">★</span>':''}<details class="tk tkH${e.done?' dn':''}" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="hbChk('${e.k}',${e.i},this.checked)"><div class="bn">${esc(e.r.t)}</div></div></summary><div class="tkb"><div style="display:flex;justify-content:space-between"><button class="ch" onclick="tdFree('${e.k}',${e.i})">${e.r.td===ymd(NOW())?'★':'☆'} النهارده</button><button class="ch" style="color:var(--rd)" onclick="OP['${key}']=false;hbDel('${e.k}',${e.i})">حذف</button></div></div></details></div>`}
+let DLT=false;
+function hbCard(e,k){DLT=(k==='d'||k==='u')&&!S.dlAll&&!!e.it;const h=hbCard0(e,k);DLT=false;return cupMark(e,k,h)}
+function hbCard0(e,k){const T=mid(NOW()),it=e.it;
+ if(!it){const key='h'+e.k+e.i;return `<div data-mv="f:${e.k}:${e.i}" style="position:relative">${e.r.imp&&e.k!=='u'?'<span class="tdM">★</span>':''}<details class="tk tkH${e.done?' dn':''}" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="hbChk('${e.k}',${e.i},this.checked)"><div class="bn">${esc(e.r.t)}</div></div></summary><div class="tkb"><div style="display:flex;justify-content:space-between"><button class="ch" style="color:var(--rd)" onclick="OP['${key}']=false;hbDel('${e.k}',${e.i})">حذف</button></div></div></details></div>`}
  const dated=it.due&&!it.m,col=!dated?'':k==='u'?'var(--rd)':k==='d'&&diff(shw(it),T)<=3?'var(--yl)':'';
  
  const h=dated?card(it).replace('<div class="tkb">',`<div class="tkb"><button class="ch bdB" onclick="bdOpen('${it.id}')">التخطيط العكسي</button>`).replace('<div class="row tkx">','<div class="row tkx">'+tdB(it.id,null,null,it,' النهارده')):`<div class="tk tkH${e.done?' dn':''}" style="padding:10px"><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="toggle('${it.id}')"><div class="bn" onclick="editItem('${it.id}')">${esc(it.title)}</div></div></div>`;
  return `<div data-mv="i:${it.id}" style="position:relative;min-width:0;border-radius:13px;${col?'border:3px solid '+col:''}">${tdBadge(it)}${h}</div>`}
-function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists(),t=ltS(),y=o.scrollTop,f=o.querySelector('details.tk[open]'),fy=f?f.scrollTop:0;
+function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists();Object.keys(L).forEach(k=>L[k]=L[k].filter(e=>!e.done));const t=ltS(),y=o.scrollTop,f=o.querySelector('details.tk[open]'),fy=f?f.scrollTop:0;
  let h='';
  if(t.prev)h+=`<button class="ch" style="margin-bottom:8px" onclick="ltUndo()">↩ تراجع</button>`;
  [['u','🔥'],['d','📅'],['a','🗂'],['f','🎉']].forEach(([k,ic])=>{const lock=ltLock(k),op=HBO===k&&!lock,run=t.cur===k,n=L[k].filter(e=>!e.done).length;
@@ -2093,9 +2121,10 @@ function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists(),t=ltS(),y=o.s
   if(!op)return;
   h+=`<div style="display:flex;flex-wrap:wrap;align-items:center;margin-bottom:8px">${run?`<button class="ch" onclick="ltPause()">${t.pz?'▶ كمّل':'⏸ إيقاف مؤقت'}</button>`:hbWheel(k)+`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}</div>`;
   if(k==='u'&&HBNOW)h+=`<div style="display:flex;margin-bottom:8px"><input id="hbInu" style="flex:1;min-width:0;margin-left:8px" onkeydown="if(event.key==='Enter')hbAdd('u')"><button class="ch" onclick="hbAdd('u')">＋</button></div>`;
+  if(k==='d')h+=`<div style="text-align:left"><button class="ch" style="font-size:12px;padding:3px 10px" onclick="S.dlAll=!S.dlAll;save();hbDraw()">${S.dlAll?'مهام اليوم':'☰ الكل'}</button></div>`;
   h+='<div class="hbG">'+L[k].map(e=>hbCard(e,k)).join('')+'</div>';
 });
- o.innerHTML=h;hbBind(o);
+ o.innerHTML=cupTop(L)+h;hbBind(o);
  const g=o.querySelector('details.tk[open]');if(g)g.scrollTop=fy}
 function hbTab(k){if(ltLock(k)){toast('القايمة مقفولة');return}HBO=HBO===k?'':k;hbDraw()}
 function hbOpen(){draw();window.scrollTo(0,0)}
@@ -2169,12 +2198,12 @@ ltNote=function(){let e=$('ltNote');if(!e){e=document.createElement('div');e.id=
  togK=light(togK);addKid=light(addKid);
  const c=document.createElement('style');c.textContent='#hbOv .sb .stx{flex:1;min-width:0}#hbOv [data-mv] summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bdB{position:fixed;top:12px;left:12px;z-index:61}.hbNow{border:1px solid currentColor;border-radius:14px;padding:3px 10px;font-weight:400;font-size:13px}';document.head.appendChild(c)})();
 /* v172: علامة «هعملها النهارده» وحساب اليوم عليها */
-function tdB(id,i,j,o,txt){return `<button class="${txt?'ch':'del'} tdB" onclick="event.stopPropagation();tdTog('${id}',${i},${j})" aria-label="النهارده">${o.td===ymd(NOW())?'★':'☆'}${txt||''}</button>`}
+function tdB(id,i,j,o,txt){return '';return `<button class="${txt?'ch':'del'} tdB" onclick="event.stopPropagation();tdTog('${id}',${i},${j})" aria-label="النهارده">${o.td===ymd(NOW())?'★':'☆'}${txt||''}</button>`}
 function tdTog(id,i,j){const o=tmGet(id,i,j);if(!o)return;const d=ymd(NOW());if(o.td===d)delete o.td;else o.td=d;save();draw()}
 function tdFree(k,i){const r=hbArr(k)[i];if(!r)return;const d=ymd(NOW());if(r.td===d)delete r.td;else r.td=d;save();draw()}
 function tdPlan(d){const L=[];(S.items||[]).forEach(it=>{if(it.dropped)return;const n=it.title;if(it.td===d)L.push({id:it.id,t:n,ty:it.type,done:!!it.done});(it.subs||[]).forEach(s=>{if(s.td===d)L.push({id:it.id,t:n+' — '+s.t,ty:it.type,done:!!(s.d||it.done)});(s.c||[]).forEach(q=>{if(q.td===d)L.push({id:it.id,t:n+' — '+q.t,ty:it.type,done:!!(q.d||it.done)})})})});
  const F=[].concat(S.urg||[],S.fun||[],dyD().items);F.forEach(r=>{if(r&&r.td===d)L.push({id:'',t:r.t,ty:'free',done:!!r.d})});((S.tdX||{})[d]||[]).forEach(t=>{if(!F.some(r=>r&&r.t===t&&r.td===d))L.push({id:'',t,ty:'free',done:true})});return L}
-function tdBadge(it){const d=ymd(NOW()),n=(it.subs||[]).reduce((a,s)=>a+(s.td===d?1:0)+(s.c||[]).filter(q=>q.td===d).length,0),me=it.td===d;return me||n?`<span class="tdM">${me?'★':''}${n?'<i>☆ '+n+'</i>':''}</span>`:''}
+function tdBadge(it){return '';const d=ymd(NOW()),n=(it.subs||[]).reduce((a,s)=>a+(s.td===d?1:0)+(s.c||[]).filter(q=>q.td===d).length,0),me=it.td===d;return me||n?`<span class="tdM">${me?'★':''}${n?'<i>☆ '+n+'</i>':''}</span>`:''}
 (function(){
  const l0=logToday;logToday=function(act,dn,T,ty,xr){let g=l0(act,dn,T,ty,xr);const P=tdPlan(ty);if(!P.length||rdRest(T))return g;
   ((xr&&xr.p)||[]).forEach(x=>{if(!P.some(p=>p.id===x.id))P.push({id:x.id,t:x.t,ty:x.cat,done:false})});const n=P.filter(p=>p.done).length;g=g||{st:0,ac:[],us:[],ds:[],d:[]};
