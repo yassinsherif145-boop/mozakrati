@@ -1783,6 +1783,83 @@ jobs:
           git add app/src/main/assets/index.html START_HERE.md
           git commit -m "v170: list time by sessions, task estimates capped"
           git push
+      - name: Apply v171 - pause, time split, planning (runs once)
+        continue-on-error: true
+        run: |
+          if grep -Eq "const APP_VER=(17[1-9]|1[89][0-9])" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix171.py <<'ENDFIX'
+          ADD=r'''/* v171: إيقاف وقت القايمة بسبب، توزيع الوقت، التخطيط العكسي */
+          function tmEst0(s){return Math.max(s.est0||s.est||0,(s.c||[]).reduce((a,q)=>a+(q.est0||q.est||0),0))}
+          function ltClock(){const t=ltS();return t.pz&&S.al.pzUp!==false?'⏸ '+hbHM((Date.now()-t.pz.at)/60000):hbHM(ltLeft())}
+          function ltResume(){const t=ltS(),p=t.pz;if(!p)return;const ms=Date.now()-p.at;t.since+=ms;(S.ltLog=S.ltLog||[]).push({d:ymd(NOW()),at:p.at,k:t.cur,why:p.why,ms});if(S.ltLog.length>200)S.ltLog.shift();t.pz=null;save();hbDraw()}
+          function ltPauseGo(why){const t=ltS();if(!t.cur||t.pz)return;t.pz={at:Date.now(),why};const r=tmCur();if(r&&hbKey(r.id)===t.cur)tmPauseSilent();save();draw()}
+          function hbPop(id,html){const o=document.createElement('div');o.id=id;o.className='ov';o.style.cssText='align-items:flex-start;z-index:92;padding-top:40px';o.innerHTML=`<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:90%;max-width:420px">${html}</div>`;document.body.appendChild(o);return o}
+          function ltPause(){const t=ltS();if(t.pz){ltResume();return}if(S.al.pzWhy===false){ltPauseGo('');return}hbPop('pzW','<b>سبب التوقيف</b><textarea id="pzT" rows="3" style="width:100%;box-sizing:border-box;margin:10px 0;font:inherit"></textarea><button class="go" onclick="ltPauseOk()">وقّف</button> <button class="ch" onclick="hbShut(\'pzW\')">إلغاء</button>')}
+          function hbShut(id){const e=$(id);if(e)e.parentNode.removeChild(e)}
+          function ltPauseOk(){const v=$('pzT').value.trim();if(!v){toast('اكتب السبب');return}hbShut('pzW');ltPauseGo(v)}
+          function ltPzSettings(){const a=S.al;return sRow('سبب لما أوقف وقت القايمة','',tgl('pzWhy',a.pzWhy!==false))+sRow('عداد تصاعدي وقت التوقيف','',tgl('pzUp',a.pzUp!==false))+`<details><summary style="margin:8px 0;font-weight:700">سجل توقيف القوايم (${(S.ltLog||[]).length})</summary>${(S.ltLog||[]).slice().reverse().map(x=>`<div class="sd">${fd(x.d)} · <bdi>${LN[x.k]||''}</bdi> · ${fmtRm(Math.round(x.ms/60000))}${x.why?' · '+esc(x.why):''}</div>`).join('')}</details>`}
+          function bdOpen(id){const it=find(id);if(!it)return;const o=hbPop('bdW','<textarea id="bdT" style="width:100%;height:60vh;box-sizing:border-box;font:inherit"></textarea><button class="go" style="margin-top:8px" onclick="hbShut(\'bdW\')">خروج</button>');const t=$('bdT');t.value=it.bd||'';t.oninput=()=>{const x=find(id);if(x){x.bd=t.value;save()}}}
+          ltNote=function(){let e=$('ltNote');if(!e){e=document.createElement('div');e.id='ltNote';document.body.appendChild(e)}
+           const X=S.ltX=S.ltX||{},K=['u','d','a','f'],inc=K.filter(k=>!X[k]),fixed=inc.reduce((a,k)=>a+(S.ll[k]||0),0),open=inc.filter(k=>!S.ll[k]).length;let rem=0;try{const r=rmInfo();if(r)rem=Math.max(0,r.rem)}catch(x){}
+           const share=open?Math.floor(Math.max(0,rem-fixed)/open):0;
+           e.innerHTML=K.map(k=>`<div style="display:flex;justify-content:space-between;align-items:center;margin:3px 0;${X[k]?'opacity:.5':''}"><span><bdi>${LN[k]}</bdi>: <b>${X[k]?'—':fmtRm(S.ll[k]||share)}</b></span><button data-x="${k}" style="background:transparent;color:#fff;border:1px solid #fff;border-radius:10px;font:inherit;font-size:12px">${X[k]?'رجّع':'شيل'}</button></div>`).join('')+(fixed>rem?`<div>زيادة عن وقت النوم: <b>${fmtRm(fixed-rem)}</b></div>`:'');
+           e.onclick=ev=>{const k=ev.target.getAttribute('data-x');if(k){X[k]=!X[k];save();ltNote()}else hbShut('ltNote')}};
+          (function(){
+           ltLeft=function(){const t=ltS();return t.cur?(S.ll[t.cur]||0)-((t.pz?t.pz.at:Date.now())-t.since)/60000:0};
+           const sn=ltSnap;ltSnap=function(){return JSON.stringify(Object.assign(JSON.parse(sn()),{pz:ltS().pz||null}))};
+           const st=ltStart;ltStart=function(k){ltS().pz=null;st(k)};
+           const en=ltEnd;ltEnd=function(){ltS().pz=null;en()};
+           const d0=draw;draw=function(){const y=window.pageYOffset;(S.items||[]).forEach(i=>{if(i.bd&&(i.done||(i.due&&i.due<ymd(NOW()))))delete i.bd});d0();window.scrollTo(0,y)};
+           const s0=szUpdate;szUpdate=function(){s0();if(type==='exam'&&$('sqb'))$('sqb').hidden=true};
+           const t0=tmStart;tmStart=function(id,i,j,sk){const o=tmGet(id,i,j);if(o&&o.est>0&&!o.est0)o.est0=o.est;return t0(id,i,j,sk)};
+           const light=f=>function(){if(!document.querySelector('#hbOv details[open]'))return f.apply(this,arguments);const d=draw;draw=hbDraw;try{f.apply(this,arguments)}finally{draw=d}};
+           togK=light(togK);addKid=light(addKid);
+           const c=document.createElement('style');c.textContent='#hbOv .sb .stx{flex:1;min-width:0}#hbOv [data-mv] summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bdB{position:fixed;top:12px;left:12px;z-index:61}.hbNow{border:1px solid currentColor;border-radius:14px;padding:3px 10px;font-weight:400;font-size:13px}';document.head.appendChild(c)})();
+          '''
+          P='app/src/main/assets/index.html'
+          h=open(P,encoding='utf8').read()
+          def one(o,n,c=1):
+              global h
+              assert h.count(o)==c,(o,h.count(o)); h=h.replace(o,n)
+          # parts: no day labels, no accumulation grouping
+          s=h.index("let vis=0,grp='';"); e=h.index('else if(it.big)subs=bigSubs(it);',s)
+          assert e-s<1200
+          h=h[:s]+"if(ex||it.big){it.subs.forEach((s,i)=>{subs+=s.t?sr(it,s,i,''):pin(it,i,`جزء ${i+1}`)})}\n "+h[e+len('else if(it.big)subs=bigSubs(it);\n '):]
+          one("(a?` · متراكم ${a}`:'');","'';") if "(a?` · متراكم ${a}`:'');" in h else None
+          h=h.replace("+(a?` · متراكم ${a}`:'')","")
+          # first estimate is the one logged
+          one("est=it.est||","est=it.est0||it.est||")
+          one("a+tmPartEst(s),0),act=","a+tmEst0(s),0),act=")
+          one("({t:s.t,est:tmPartEst(s),","({t:s.t,est:tmEst0(s),")
+          one("({t:q.t,est:q.est||0,","({t:q.t,est:q.est0||q.est||0,")
+          # picker: no summary line
+          s=h.index('<div class="tg" style="margin-top:4px">جلسات ='); e=h.index('</div></div>`};',s)
+          h=h[:s]+h[e+len('</div>'):]
+          # pause button while running; quick task sits in the Urgent header
+          s=h.index('  h+=`<div style="display:flex;flex-wrap:wrap;'); e=h.index("  if(k==='u'&&HBNOW)",s)
+          h=h[:s]+"""  h+=`<div style="display:flex;flex-wrap:wrap;align-items:center;margin-bottom:8px">${run?`<button class="ch" onclick="ltPause()">${t.pz?'▶ كمّل':'⏸ إيقاف مؤقت'}</button>`:hbWheel(k)+`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}</div>`;
+          """+h[e:]
+          one("""${hbHM(ltLeft())}</bdi>`:n}</span>""","""${ltClock()}</bdi>`:k==='u'?`${n} <span class="hbNow" onclick="event.stopPropagation();HBO='u';hbNow()">مهمة الآن</span>`:n}</span>""")
+          one("textContent=hbHM(ltLeft())","textContent=ltClock()")
+          # reverse-planning button inside the opened task
+          one("const h=dated?card(it):","""const h=dated?card(it).replace('<div class="tkb">',`<div class="tkb"><button class="ch bdB" onclick="bdOpen('${it.id}')">التخطيط العكسي</button>`):""")
+          # settings
+          one("tgl('accRm',!!a.accRm));\n","tgl('accRm',!!a.accRm));\n",1) if False else None
+          one("}else if(stTab==='k'){\n","}else if(stTab==='k'){\n")
+          one("b+=sRow('كل قد إيه'","b+=ltPzSettings();\n b+=sRow('كل قد إيه'") if h.count("b+=sRow('كل قد إيه'")==1 else None
+          if 'b+=ltPzSettings()' not in h:
+              i=h.index("stTab==='t'"); j=h.index('{',i)+1; h=h[:j]+"b+=ltPzSettings();"+h[j:]
+          one("if(S.al&&!S.al.v167)",ADD+"if(S.al&&!S.al.v167)")
+          one('const APP_VER=170','const APP_VER=171')
+          open(P,'w',encoding='utf8').write(h)
+          open('START_HERE.md','a',encoding='utf8').write("- v171: إيقاف وقت القايمة بسبب (S.ltLog)، توزيع الوقت الفاضل على القوايم (S.ltX)، مهمة الآن في عنوان Urgent، التخطيط العكسي (it.bd)، شيل أيام الأجزاء والتراكم من الكارت، أول تقدير (est0).\n")
+          ENDFIX
+          python3 /tmp/fix171.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html START_HERE.md
+          git commit -m "v171: pause list timer with reason, time split, reverse planning note"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
