@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Studying Session</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Caveat:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 .pnC{margin-top:10px;padding:10px;background:rgba(127,127,127,.08);border-radius:12px}.pnC .sd{font-size:15px;opacity:1;line-height:1.8;padding:4px 0;border-top:1px solid rgba(127,127,127,.2)}
 body.alB>*:not(#alOv){-webkit-filter:blur(1.5px);filter:blur(1.5px)}
@@ -512,7 +512,7 @@ function kidsHtml(it,s,i){const k='k'+it.id+':'+i,open=OP[k]||(s.c&&s.c.length);
   return `<div class="kc ${q.d?'d':''} ${on?'on':''} "><input type="checkbox" ${q.d?'checked':''} onchange="togKid('${it.id}',${i},${j})" aria-label="خلصت"><span class="kt" onclick="kcTog('${it.id}',${i},${j})">${esc(q.t)}</span>${on?`<div class="kb"><button class="del" onclick="editKid('${it.id}',${i},${j})" aria-label="عدّل">✎</button><button class="del" onclick="tmTogP('${it.id}',${i},${j})" aria-label="الوقت">⏱</button><button class="del" onclick="togKA('${it.id}',${i})" aria-label="مهمة صغيرة كمان">＋</button><button class="del" onclick="delKid('${it.id}',${i},${j})" aria-label="احذف">×</button></div>${tmPanel(it,q,i,j)}`:''}</div>`}).join('');
  const inp=(!(s.c||[]).length||OP['ka'+it.id+':'+i])?`<div class="kc on kin"><input type="text" data-k="${it.id}:${i}" placeholder="مهمة صغيرة" onkeydown="if(event.key==='Enter'||event.keyCode===13)addKid('${it.id}',${i},this)"><button class="del" onclick="addKid('${it.id}',${i},this.previousElementSibling)" aria-label="أضف">＋</button></div>`:`<div class="kc kp" onclick="togKA('${it.id}',${i})">＋</div>`;
  return `<div class="kids">${ch}${inp}</div>`}
-function delSub(id,i){const s=find(id).subs[i];tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j));if(s.a||(find(id).big&&bigDay(find(id),s,i)<=mid(NOW()))){s.t='';s.d=false;s.on=null;s.c=[]}else{find(id).subs.splice(i,1);tmShift(id,i,null)}save();tmSync();draw()}
+function delSub(id,i){const s=find(id).subs[i];tmStopFor(id,i,null);(s.c||[]).forEach((q,j)=>tmStopFor(id,i,j));if(s.a||(find(id).big&&!s.ad&&bigDay(find(id),s,i)<=mid(NOW()))){s.t='';s.d=false;s.on=null;s.c=[]}else{find(id).subs.splice(i,1);tmShift(id,i,null)}save();tmSync();draw()}
 function addSubj(){const n=$('sn').value.trim();if(!n)return;S.subjects.push({id:uid(),name:n,code:$('sc').value.trim()||n[0],days:nd.slice()});nd=[];$('sn').value='';$('sc').value='';save();draw()}
 function setType(k){type=k;pd=null;pdT=false;pdE=false;sizeT=false;if(k==='exam'){size='s'}else{exDate='';kwSel=null;kwOff=false}draw()}
 function togDay(id,d){const s=S.subjects.find(x=>x.id===id);s.days=s.days.includes(d)?s.days.filter(x=>x!==d):s.days.concat(d);save();draw()}
@@ -543,7 +543,7 @@ function freeMark(){try{const e=document.querySelector('#addTab>summary');if(e)e
 function freeTog(id){const it=find(id);if(!it)return;it.free=!it.free;save();setOpen();draw()}
 function freeNew(){S.al.freeMode=!S.al.freeMode;save();freeMark();if(S.al.freeMode){setClose();const at=$('addTab');if(at){at.open=true;try{at.scrollIntoView()}catch(e){}}toast('وضع المهام المستثناة شغال')}else{setOpen();toast('وضع المهام المستثناة اتقفل')}}
 function nearOn(it){if(it.done||it.m)return false;const T=mid(NOW()),L=S.items.filter(i=>!i.done&&!i.m&&vis(i,T)&&prs(i.due)>=T).map(i=>({id:i.id,d:diff(prs(i.due),T)})).sort((a,b)=>a.d-b.d);return L.length>=2&&L[0].d<L[1].d&&L[0].id===it.id}
-function subMax(it){if(it.free)return 999;const n=it.type==='exam'?Math.min(S.al.exd||4,Math.max(1,exStudyDays(it).length)):hwMx(it);return Math.max(n,(it.subs||[]).length)}
+function subMax(it){if(it.free||!it.due)return 999;return Math.max(1,diff(prs(it.due),NOW()),(it.subs||[]).length)}
 function adderHtml(it){if((it.subs||[]).length>=subMax(it))return `<div class="tg" style="margin:6px 0">وصلت أقصى عدد أجزاء (${subMax(it)}) — زوّد في المهام الصغيرة تحت أي جزء</div>`;return `<div class="sb"><input type="text" data-i="${it.id}" data-dr="a${it.id}" placeholder="+ جزء إضافي" oninput="drIn(this)" onblur="adderBlur(event,'${it.id}',this)" onkeydown="if(event.key==='Enter')addSub('${it.id}',this)"><button class="del" onclick="addSub('${it.id}',this.previousElementSibling)" aria-label="أضف">＋</button></div>`}
 const UGL=['على المسار','من الأفضل أن تبدأ دلوقتي','لا يوجد وقت آخر'];
 const UGI=['<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.6v.4"/></svg>'];
@@ -1225,7 +1225,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=168;
+const APP_VER=169;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -1329,15 +1329,15 @@ function draw(){
  const exs=S.items.filter(i=>i.big&&!i.done&&!i.m&&prs(i.show)>T&&i.subs.filter(s=>!s.d).length>=2);rmCalc(list.filter(i=>!i.done).concat(exs));const pend=list.filter(i=>!i.done&&i.np!=='d'),dn=list.filter(i=>i.done).length/*pct-fix*/,mt=S.items.filter(i=>i.m&&i.mday===ty).map(i=>({id:i.id,t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),cat:i.type})),tot=pend.length+dn+mt.length;
  const lg=logToday(pend,dn,T,ty,{p:mt,d:[]}),sc=tot?Math.round(dn/tot*100)/10:0;
  let h=rdRest(T)?`<div class="ok" style="color:var(--mu);padding:8px">${DN[T.getDay()]} راحة</div>`:'';
- if(tot){h+=`<div class="scr"><span class="sc10" dir="ltr">${sc}/10</span><span class="tg">خلصت ${dn} من ${tot}</span>${lg&&lg.st?`<span class="stc"><i>${'★'.repeat(Math.min(lg.st,10))}</i></span>`:''}</div><div class="bar"><i style="width:${dn/tot*100}%;background:${scCol(sc)}"></i></div>${dn===tot?`<div class="ok" style="padding:6px">🎉 خلصت كل قايمة النهاردة${lg&&lg.st?' ومعاها نجوم من الإضافية':''}</div>`:''}`+'<div class="cgrid">'+list.map(i=>card(i)).join('')+'</div>'}
+ if(tot){h+=`<div class="scr"><span class="sc10" dir="ltr">${sc}/10</span><span class="tg">خلصت ${dn} من ${tot}</span>${lg&&lg.st?`<span class="stc"><i>${'★'.repeat(Math.min(lg.st,10))}</i></span>`:''}</div><div class="bar"><i style="width:${dn/tot*100}%;background:${scCol(sc)}"></i></div>${dn===tot?`<div class="ok" style="padding:6px">🎉 خلصت كل قايمة النهاردة${lg&&lg.st?' ومعاها نجوم من الإضافية':''}</div>`:''}`+''}
  else h+='<div class="ok">مفيش حاجة النهاردة</div>';
  $('today').innerHTML=h;
 
- $('exl').innerHTML=exs.length?`<div class="cgrid">${exs.map(extra).join('')}</div>`:'';
+ $('exl').innerHTML='';
  const far=S.items.filter(i=>!i.done&&!i.m&&!vis(i,T)&&!exs.includes(i)).sort((a,b)=>diff(shw(a),shw(b)));
- $('up').innerHTML=far.map(i=>card(i,true)).join('')||'<div class="tg">فاضي</div>';
+ $('up').innerHTML='';
  $('upl').textContent='القادم ('+far.length+')';
- $('types').innerHTML=[['hw','واجب (compito)'],['exam','امتحان (verifica)']].map(([k,v])=>`<button class="ch ${type===k?'on':''}" onclick="setType('${k}')">${v}</button>`).join('');
+ $('types').innerHTML=[['hw','واجب (compito)'],['exam','امتحان (verifica)'],['a','Admin'],['f','Fun']].map(([k,v])=>`<button class="ch ${type===k?'on':''}" onclick="setType('${k}')">${v}</button>`).join('');
  $('bk').innerHTML=runBanner()+brkBanner()+rmBar();
  $('tm').innerHTML=TM?`<div style="background:#7c3aed;color:#fff;border-radius:10px;padding:8px 12px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>🧪 وضع التجربة</b><span>التاريخ:</span><input type="date" value="${FAKE}" onchange="fakeSet(this.value)" style="flex:none"><button class="ch" style="background:#fff;color:#4c1d95" onclick="fakeNext()">+ يوم</button><button class="ch" style="background:#fff;color:#4c1d95" onclick="exitTest()">خروج</button></div>`:'';
  $('sqb').hidden=!(type==='hw'||(type==='exam'&&Object.keys(S.exLead||{}).length>0));$('dtb').hidden=type!=='exam';dateBtn();subjBtn();
@@ -1460,8 +1460,6 @@ function sdSet(i,v){const a=sdRowsOf();if(!a)return;while(a.length<=i)a.push({t:
 function sdDel(i){const a=sdRowsOf();if(!a||i>=a.length)return;a.splice(i,1);save();sdDraw()}
 function sdChk(i,c){const a=sdRowsOf();if(!a)return;while(a.length<=i)a.push({t:'',d:false});a[i].d=c;save()}
 let sdX0=null,sdY0=0;
-try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];sdX0=(sdOn()&&e.touches.length===1&&t.clientX>innerWidth-26)?t.clientX:null;sdY0=t.clientY}catch(x){}},{passive:true});
-document.addEventListener('touchend',e=>{try{if(sdX0==null)return;const t=e.changedTouches[0],dx=t.clientX-sdX0,dy=Math.abs(t.clientY-sdY0);sdX0=null;if(dx<-70&&dy<70&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))sdOpen()}catch(x){}},{passive:true})}catch(e){}
 
 
 
@@ -1540,8 +1538,6 @@ function dyAlarm(){if(!dyOn()||!dyN()){nat('reasoned');return}window.__dyAl=1;
  const c=CH('d'),qs=mkQsFor(c.ty,c.n,c.l,'dy'),ov=document.createElement('div');ov.id='dcOv';ov.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow:auto';document.body.appendChild(ov);
  chRun(ov,qs,'الحاجات اليومية',()=>{ov.remove();go()},()=>nat('silence',20))}
 let dyX0=null,dyY0=0;
-try{document.addEventListener('touchstart',e=>{try{const t=e.touches[0];dyY0=(dyOn()&&e.touches.length===1&&t.clientY>innerHeight-30)?t.clientY:null;dyX0=t.clientX}catch(x){}},{passive:true});
-document.addEventListener('touchend',e=>{try{if(dyY0==null)return;const t=e.changedTouches[0],dy=t.clientY-dyY0,dx=Math.abs(t.clientX-dyX0);dyY0=null;if(dy<-70&&dx<80&&!$('dyOv')&&!$('sdOv')&&!document.querySelector('.ov')&&!$('rsOv'))dyOpen()}catch(x){}},{passive:true})}catch(e){}
 
 /* ===== كل المهام (استرجاع أي مهمة مخفية) ===== */
 function allShow(){const o=$('alOv')||document.createElement('div');o.id='alOv';o.className='sdO';const T=mid(NOW());
@@ -2068,7 +2064,7 @@ function ltLeft(){const t=ltS();return t.cur?(S.ll[t.cur]||0)-(Date.now()-t.sinc
 function ltLock(k){const t=ltS();return k!=='u'&&(!!t.done[k]||(!!t.cur&&t.cur!==k))}
 function ltSnap(){const t=ltS();return JSON.stringify({cur:t.cur,since:t.since,done:t.done})}
 function ltSet(k,v){ltS();S.ll[k]=Math.max(0,parseInt(v,10)||0);save()}
-function ltStart(k){const t=ltS();if(ltLock(k))return;if(!S.ll[k]){toast('اكتب الدقايق');return}t.prev=ltSnap();t.cur=k;t.since=Date.now();save();hbDraw()}
+function ltStart(k){const t=ltS();if(ltLock(k))return;if(!S.ll[k]){toast('اختار الوقت');return}const nt=$('ltNote');if(nt)nt.parentNode.removeChild(nt);t.prev=ltSnap();t.cur=k;t.since=Date.now();save();hbDraw()}
 function ltUndo(){const t=ltS();if(!t.prev)return;Object.assign(t,JSON.parse(t.prev));t.prev=null;save();hbDraw()}
 function ltEnd(){const t=ltS(),k=t.cur;if(!k)return;const old=Object.assign({},t.done);t.cur='';
  if(k!=='u'){t.done[k]=1;const L=hbLists();if(CY.every(x=>t.done[x]||(x!==k&&!L[x].some(e=>!e.done))))t.done={}}
@@ -2085,24 +2081,25 @@ function hbChk(k,i,v){if(k==='a')dyChk(i,v);else{hbArr(k)[i].d=v;save()}hbDraw()
 function hbDel(k,i){hbArr(k).splice(i,1);save();hbDraw()}
 function hbMove(k,i,to){if(!to||to===k)return;const r=hbArr(k).splice(i,1)[0];hbArr(to).push({t:r.t,d:r.d});save();hbDraw()}
 function hbLst(id,v){const it=find(id);if(!it)return;if(v)it.lst=v;else delete it.lst;save();draw()}
-function hbAdd(k){const e=$('hbIn'+k),t=e.value.trim();if(!t)return;hbArr(k).push({t,d:false});save();hbDraw()}
+function hbAdd(k){const e=$('hbIn'+k),t=e.value.trim();if(!t)return;hbArr(k).push({t,d:false,on:ymd(NOW())});HBNOW=false;save();hbDraw()}
 function hbSel(opts,cur,on){return `<select class="ch" onchange="${on}">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>`}
 function hbCard(e,k){const T=mid(NOW()),it=e.it;
- if(!it){const key='h'+e.k+e.i;return `<details class="tk tkH${e.done?' dn':''}" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="hbChk('${e.k}',${e.i},this.checked)"><div class="bn">${esc(e.r.t)}</div></div></summary><div class="tkb"><div style="display:flex;justify-content:space-between">${hbSel([['u','Urgent'],['a','Admin'],['f','Fun']],e.k,`OP['${key}']=false;hbMove('${e.k}',${e.i},this.value)`)}<button class="ch" style="color:var(--rd)" onclick="OP['${key}']=false;hbDel('${e.k}',${e.i})">حذف</button></div></div></details>`}
+ if(!it){const key='h'+e.k+e.i;return `<div data-mv="f:${e.k}:${e.i}"><details class="tk tkH${e.done?' dn':''}" data-k="${key}" ${OP[key]?'open':''} ontoggle="OP[this.dataset.k]=this.open"><summary><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="hbChk('${e.k}',${e.i},this.checked)"><div class="bn">${esc(e.r.t)}</div></div></summary><div class="tkb"><div style="display:flex;justify-content:space-between"><span></span><button class="ch" style="color:var(--rd)" onclick="OP['${key}']=false;hbDel('${e.k}',${e.i})">حذف</button></div></div></details></div>`}
  const dated=it.due&&!it.m,col=!dated?'':k==='u'?'var(--rd)':k==='d'&&diff(shw(it),T)<=3?'var(--yl)':'';
- const mv=hbSel([['','تلقائي'],['u','Urgent'],['d','Deadline']],it.lst||'',`hbLst('${it.id}',this.value)`);
- const h=dated?card(it).replace('<div class="row tkx">','<div class="row tkx">'+mv):`<div class="tk tkH${e.done?' dn':''}" style="padding:10px"><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="toggle('${it.id}')"><div class="bn" onclick="editItem('${it.id}')">${esc(it.title)}</div></div></div>`;
- return `<div style="min-width:0;border-radius:13px;${col?'border:3px solid '+col:''}">${h}</div>`}
+ 
+ const h=dated?card(it):`<div class="tk tkH${e.done?' dn':''}" style="padding:10px"><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="toggle('${it.id}')"><div class="bn" onclick="editItem('${it.id}')">${esc(it.title)}</div></div></div>`;
+ return `<div data-mv="i:${it.id}" style="min-width:0;border-radius:13px;${col?'border:3px solid '+col:''}">${h}</div>`}
 function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists(),t=ltS(),y=o.scrollTop,f=o.querySelector('details.tk[open]'),fy=f?f.scrollTop:0;
  let h='';
  if(t.prev)h+=`<button class="ch" style="margin-bottom:8px" onclick="ltUndo()">↩ تراجع</button>`;
  [['u','🔥'],['d','📅'],['a','🗂'],['f','🎉']].forEach(([k,ic])=>{const lock=ltLock(k),op=HBO===k&&!lock,run=t.cur===k,n=L[k].filter(e=>!e.done).length;
-  h+=`<button class="hbT${op?' on':''}" style="${lock?'opacity:.45':''}" onclick="hbTab('${k}')"><span>${lock?'🔒':ic} ${LN[k]}</span><span>${run?fmtRm(Math.ceil(ltLeft())):n}</span></button>`;
+  h+=`<button class="hbT${op?' on':''}" style="${lock?'opacity:.45':''}" onclick="hbTab('${k}')"><span>${lock?'🔒':ic} ${LN[k]}</span><span>${run?`<bdi id="ltCd" dir="ltr">${hbHM(ltLeft())}</bdi>`:n}</span></button>`;
   if(!op)return;
-  h+=`<div style="display:flex;align-items:center;margin-bottom:8px"><input type="number" min="0" value="${S.ll[k]||''}" placeholder="دقيقة" style="width:80px;margin-left:8px" onchange="ltSet('${k}',this.value)">${run?'':`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}${k==='d'?'<button class="ch" style="margin-right:auto" onclick="sdOpen()">📚</button>':k==='a'?'<button class="ch" style="margin-right:auto" onclick="dyOpen()">📋</button>':''}</div>`;
+  h+=`<div style="display:flex;align-items:center;margin-bottom:8px">${run?'':hbWheel(k)+`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}${k==='u'?'<button class="ch" style="margin-right:auto;background:transparent" onclick="hbNow()">مهمة الآن</button>':''}</div>`;
+  if(k==='u'&&HBNOW)h+=`<div style="display:flex;margin-bottom:8px"><input id="hbInu" style="flex:1;min-width:0;margin-left:8px" onkeydown="if(event.key==='Enter')hbAdd('u')"><button class="ch" onclick="hbAdd('u')">＋</button></div>`;
   h+='<div class="hbG">'+L[k].map(e=>hbCard(e,k)).join('')+'</div>';
-  if(k!=='d')h+=`<div style="display:flex;margin-bottom:10px"><input id="hbIn${k}" style="flex:1;min-width:0;margin-left:8px" onkeydown="if(event.key==='Enter')hbAdd('${k}')"><button class="ch" onclick="hbAdd('${k}')">＋</button></div>`});
- o.innerHTML=h;
+});
+ o.innerHTML=h;hbBind(o);
  const g=o.querySelector('details.tk[open]');if(g)g.scrollTop=fy}
 function hbTab(k){if(ltLock(k)){toast('القايمة مقفولة');return}HBO=HBO===k?'':k;hbDraw()}
 function hbOpen(){draw();window.scrollTo(0,0)}
@@ -2114,7 +2111,31 @@ function hbMount(){const d=$('today');if(!d)return;[].slice.call(d.querySelector
 F+'{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;overflow:auto;margin:0;border:0;border-radius:0;background:var(--sf)}'+F+'>summary{position:relative;padding-top:58px}'+F+'>summary::before{content:"✕ إغلاق";position:absolute;top:12px;right:12px;border:1.5px solid var(--mu);border-radius:20px;padding:5px 14px;font-size:14px}';
  document.head.appendChild(st);
  const d0=draw;draw=function(){d0();hbMount()};
- setInterval(function(){const t=ltS();if(t.cur){if(ltLeft()<=0)ltEnd();else if($('hbOv')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))hbDraw()}},15000)})();
+ setInterval(function(){const t=ltS();if(!t.cur)return;if(ltLeft()<=0)ltEnd();else if($('ltCd'))$('ltCd').textContent=hbHM(ltLeft())},1000)})();
+/* v169: ضغطة مطولة للنقل، عداد وقت بالصباع، مهمة الآن، Admin/Fun من «مهمة جديدة» */
+var HBNOW=false;
+function hbHM(m){const s=Math.max(0,Math.round(m*60)),p=n=>(n<10?'0':'')+n;return `${Math.floor(s/3600)}:${p(Math.floor(s/60)%60)}:${p(s%60)}`}
+function hbWheel(k){const col=(u,n)=>`<div class="twc" data-k="${k}" data-u="${u}"><i></i>${Array.from({length:n},(_,i)=>`<i>${i<10?'0':''}${i}</i>`).join('')}<i></i></div>`;return `<div class="tmwh" dir="ltr">${col('h',9)}<b>:</b>${col('m',60)}</div><span class="tg" style="margin:0 8px">س : د</span>`}
+function hbBind(o){[].slice.call(o.querySelectorAll('.twc')).forEach(c=>{const k=c.dataset.k,h=c.dataset.u==='h',v=S.ll[k]||0;c.scrollTop=(h?Math.floor(v/60):v%60)*30;
+ c.addEventListener('scroll',()=>{clearTimeout(c.tm);c.tm=setTimeout(()=>{if(!document.body.contains(c)||!c.offsetHeight)return;const n=Math.round(c.scrollTop/30),cur=S.ll[k]||0,nv=h?n*60+cur%60:Math.floor(cur/60)*60+n;if(nv===cur)return;S.ll[k]=nv;save();ltNote()},90)})})}
+function ltNote(){let e=$('ltNote');if(!e){e=document.createElement('div');e.id='ltNote';e.onclick=()=>e.parentNode.removeChild(e);document.body.appendChild(e)}
+ let sum=0,h='';['u','d','a','f'].forEach(k=>{const v=S.ll[k]||0;if(v){sum+=v;h+=`<div><bdi>${LN[k]}</bdi>: <b>${fmtRm(v)}</b></div>`}});
+ try{const r=rmInfo();if(r){const l=r.rem-sum;h+=`<div>${l>=0?'فاضل لحد النوم بعدهم':'زيادة عن وقت النوم'}: <b>${fmtRm(Math.abs(l))}</b></div>`}}catch(x){}e.innerHTML=h}
+function hbNow(){HBNOW=!HBNOW;hbDraw();const e=$('hbInu');if(e)e.focus()}
+function hbMenu(key){const p=key.split(':'),free=p[0]==='f',o=document.createElement('div');o.className='ov';o.id='mvOv';o.style.cssText='align-items:center;z-index:90';
+ const ks=free?['u','a','f'].filter(k=>k!==p[1]):['u','d','a','f'];
+ o.innerHTML=`<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:80%;max-width:320px">${ks.map(k=>`<button class="hbT" data-to="${k}">${LN[k]}</button>`).join('')}</div>`;
+ o.onclick=e=>{const to=e.target.getAttribute('data-to');if(!to&&e.target!==o)return;o.parentNode.removeChild(o);if(!to)return;if(free)hbMove(p[1],+p[2],to);else hbLst(p[1],to)};document.body.appendChild(o)}
+(function(){let tm=0,sx=0,sy=0,held=0;
+ document.addEventListener('touchstart',e=>{held=0;clearTimeout(tm);const w=e.target.closest&&e.target.closest('#hbOv [data-mv]');if(!w||/INPUT|SELECT|BUTTON/.test(e.target.tagName)||w.querySelector('details[open]'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;tm=setTimeout(()=>{held=Date.now();hbMenu(w.getAttribute('data-mv'))},550)},{passive:true});
+ document.addEventListener('touchmove',e=>{if(Math.abs(e.touches[0].clientX-sx)>10||Math.abs(e.touches[0].clientY-sy)>10)clearTimeout(tm)},{passive:true});
+ document.addEventListener('touchend',e=>{clearTimeout(tm);if(held&&e.cancelable)e.preventDefault()});
+ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#hbOv [data-mv]'))e.preventDefault()});
+ const a0=addItem;addItem=function(){if(type!=='a'&&type!=='f')return a0();const e=$('title'),t=e.value.trim();if(!t)return msg('اكتب اسم المهمة');hbArr(type).push({t,d:false});e.value='';HBO=type;$('addTab').open=false;save();draw()};
+ const s0=szUpdate;szUpdate=function(){const x=type==='a'||type==='f';if($('sqb'))$('sqb').hidden=x;if(x){['sz','kwr'].forEach(i=>{if($(i))$(i).innerHTML=''});if($('dtb'))$('dtb').hidden=true;return}s0()};
+ let st=0;const n0=nativeSync;nativeSync=function(){clearTimeout(st);st=setTimeout(n0,700)};
+ const c=document.createElement('style');c.textContent='.tmwh{display:flex;align-items:center;height:90px;padding:0 6px;margin-left:8px;border:1.5px solid var(--mu);border-radius:12px;background:var(--sf)}.twc{height:90px;width:42px;overflow-y:scroll;-webkit-overflow-scrolling:touch;text-align:center}.twc::-webkit-scrollbar{display:none}.twc{border:0;margin:0;padding:0;background:none}.twc i{display:block;height:30px;line-height:30px;font-style:normal;font-size:18px;font-weight:700}'+
+ '#ltNote{position:fixed;left:12px;right:12px;bottom:14px;z-index:85;background:#1b4f72;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px}';document.head.appendChild(c)})();
 if(S.al&&!S.al.v167){S.al.v167=1;S.al.dyRing=false;save()}
 setTimeout(function(){try{draw()}catch(e){}},0);
 /* v160: مسافات flex على WebView القديم (مفيش gap) */
@@ -2140,9 +2161,10 @@ var add=function(p,v){var m=k[j],key='g'+p;if(m[key])return;if(v&&!(parseFloat(g
 if(col){if(!last)add(c.flexDirection==='column-reverse'?'marginTop':'marginBottom',y);}
 else{if(!last)add(side,x);if(wrap)add('marginBottom',y);}
 }}}
+var SEL=['[style*="flex"]'];try{[].slice.call(document.styleSheets).forEach(function(sh){try{[].slice.call(sh.cssRules).forEach(function(r){if(r.style&&/flex/.test(r.style.display))SEL.push(r.selectorText)})}catch(x){}})}catch(x){}SEL=SEL.join(',');
 var q=new Set(),busy=0;
 function addTree(n){if(n.nodeType!==1)return;q.add(n);var d=n.getElementsByTagName('*');for(var i=0;i<d.length;i++)if(d[i].children.length)q.add(d[i]);}
-function run(){busy=0;var l=Array.from(q);q.clear();try{fix(l)}catch(e){}}
+function run(){busy=0;var l=Array.from(q).filter(function(e){try{return e.matches(SEL)}catch(x){return true}});q.clear();try{fix(l)}catch(e){}}
 function later(){if(!busy){busy=1;requestAnimationFrame(run);}}
 new MutationObserver(function(M){for(var i=0;i<M.length;i++){var m=M[i];if(!m.addedNodes.length)continue;q.add(m.target);for(var j=0;j<m.addedNodes.length;j++)addTree(m.addedNodes[j]);}if(q.size)later();}).observe(document.body,{childList:true,subtree:true});
 addTree(document.body);later();
