@@ -1860,6 +1860,64 @@ jobs:
           git add app/src/main/assets/index.html START_HERE.md
           git commit -m "v171: pause list timer with reason, time split, reverse planning note"
           git push
+      - name: Apply v172 - today marks (runs once)
+        continue-on-error: true
+        run: |
+          if grep -Eq "const APP_VER=(17[2-9]|1[89][0-9])" app/src/main/assets/index.html; then echo "already applied"; exit 0; fi
+          cat > /tmp/fix172.py <<'ENDFIX'
+          ADD=r'''/* v172: علامة «هعملها النهارده» وحساب اليوم عليها */
+          function tdB(id,i,j,o,txt){return `<button class="${txt?'ch':'del'} tdB" onclick="event.stopPropagation();tdTog('${id}',${i},${j})" aria-label="النهارده">${o.td===ymd(NOW())?'★':'☆'}${txt||''}</button>`}
+          function tdTog(id,i,j){const o=tmGet(id,i,j);if(!o)return;const d=ymd(NOW());if(o.td===d)delete o.td;else o.td=d;save();draw()}
+          function tdFree(k,i){const r=hbArr(k)[i];if(!r)return;const d=ymd(NOW());if(r.td===d)delete r.td;else r.td=d;save();draw()}
+          function tdPlan(d){const L=[];(S.items||[]).forEach(it=>{if(it.dropped)return;const n=it.title;if(it.td===d)L.push({id:it.id,t:n,ty:it.type,done:!!it.done});(it.subs||[]).forEach(s=>{if(s.td===d)L.push({id:it.id,t:n+' — '+s.t,ty:it.type,done:!!(s.d||it.done)});(s.c||[]).forEach(q=>{if(q.td===d)L.push({id:it.id,t:n+' — '+q.t,ty:it.type,done:!!(q.d||it.done)})})})});
+           const F=[].concat(S.urg||[],S.fun||[],dyD().items);F.forEach(r=>{if(r&&r.td===d)L.push({id:'',t:r.t,ty:'free',done:!!r.d})});((S.tdX||{})[d]||[]).forEach(t=>{if(!F.some(r=>r&&r.t===t&&r.td===d))L.push({id:'',t,ty:'free',done:true})});return L}
+          function tdBadge(it){const d=ymd(NOW()),n=(it.subs||[]).reduce((a,s)=>a+(s.td===d?1:0)+(s.c||[]).filter(q=>q.td===d).length,0),me=it.td===d;return me||n?`<span class="tdM">${me?'★':''}${n?'<i>☆ '+n+'</i>':''}</span>`:''}
+          (function(){
+           const l0=logToday;logToday=function(act,dn,T,ty,xr){let g=l0(act,dn,T,ty,xr);const P=tdPlan(ty);if(!P.length||rdRest(T))return g;
+            ((xr&&xr.p)||[]).forEach(x=>{if(!P.some(p=>p.id===x.id))P.push({id:x.id,t:x.t,ty:x.cat,done:false})});const n=P.filter(p=>p.done).length;g=g||{st:0,ac:[],us:[],ds:[],d:[]};
+            Object.assign(g,{plan:1,tot:P.length,dn:n,sc:Math.round(n/P.length*100)/10,u:P.filter(p=>!p.done).map(p=>({id:p.id,t:p.t,ty:p.ty})),dl:P.filter(p=>p.done).map(p=>p.t)});S.log[ty]=g;save();return g};
+           const dc=dyChk;dyChk=function(i,v){const r=dyD().items[i],d=ymd(NOW());if(r&&r.td===d){S.tdX=S.tdX||{};const a=(S.tdX[d]||[]).filter(t=>t!==r.t);if(v)a.push(r.t);S.tdX={[d]:a}}return dc.apply(this,arguments)};
+           const c=document.createElement('style');c.textContent='.tdM{position:absolute;z-index:2;top:-7px;left:-4px;background:var(--sf);border:1px solid currentColor;border-radius:10px;padding:0 5px;font-size:15px;color:#b7860b;font-weight:700;pointer-events:none}.tdM i{font-style:normal;font-size:12px;margin-right:3px}.cmx{opacity:.6;font-size:12px;margin-top:6px}';document.head.appendChild(c)})();
+          '''
+          P='app/src/main/assets/index.html'
+          h=open(P,encoding='utf8').read()
+          def one(o,n,c=1):
+              global h
+              assert h.count(o)==c,(o,h.count(o)); h=h.replace(o,n)
+          # score follows the marked tasks
+          one("const lg=logToday(pend,dn,T,ty,{p:mt,d:[]}),sc=tot?Math.round(dn/tot*100)/10:0;","const lg=logToday(pend,dn,T,ty,{p:mt,d:[]}),DN2=lg&&lg.plan?lg.dn:dn,TOT2=lg&&lg.plan?lg.tot:tot,sc=TOT2?Math.round(DN2/TOT2*100)/10:0;")
+          s=h.index('if(tot){h+=`<div class="scr">'); e=h.index('\n',s)
+          h=h[:s]+h[s:e].replace('if(tot){','if(TOT2){').replace('خلصت ${dn} من ${tot}','خلصت ${DN2} من ${TOT2}').replace('dn/tot*100','DN2/TOT2*100').replace('dn===tot','DN2===TOT2')+h[e:]
+          # star buttons: parts, small tasks, the task itself, quick tasks
+          one("""${nodel?'':`<button class="del" onclick="tmTogP('${it.id}',${i},null)\"""","""${nodel?'':`${tdB(it.id,i,null,s)}<button class="del" onclick="tmTogP('${it.id}',${i},null)\"""")
+          one("""onclick="kcTog('${it.id}',${i},${j})">${esc(q.t)}</span>""","""onclick="kcTog('${it.id}',${i},${j})">${esc(q.t)}</span>${tdB(it.id,i,j,q)}""")
+          one("""<button class="ch bdB" onclick="bdOpen('${it.id}')">التخطيط العكسي</button>`)""","""<button class="ch bdB" onclick="bdOpen('${it.id}')">التخطيط العكسي</button>`).replace('<div class="row tkx">','<div class="row tkx">'+tdB(it.id,null,null,it,' النهارده'))""")
+          one("""<div class="tkb"><div style="display:flex;justify-content:space-between"><span></span>""","""<div class="tkb"><div style="display:flex;justify-content:space-between"><button class="ch" onclick="tdFree('${e.k}',${e.i})">${e.r.td===ymd(NOW())?'★':'☆'} النهارده</button>""")
+          one("""<div data-mv="f:${e.k}:${e.i}">""","""<div data-mv="f:${e.k}:${e.i}" style="position:relative">${e.r.td===ymd(NOW())?'<span class="tdM">★</span>':''}""")
+          one("""return `<div data-mv="i:${it.id}" style="min-width:0;""","""return `<div data-mv="i:${it.id}" style="position:relative;min-width:0;""")
+          one("""${col?'border:3px solid '+col:''}">${h}</div>`}""","""${col?'border:3px solid '+col:''}">${tdBadge(it)}${h}</div>`}""")
+          # day popup: accumulated only if asked for
+          one("+(e.ac.length?'<h3","+(S.al.dayAc&&e.ac.length?'<h3")
+          one("}else if(stTab==='k'){\n","}else if(stTab==='k'){\n  b+=sRow('المتراكم يظهر في أيام السجل','',tgl('dayAc',!!a.dayAc));\n")
+          # no month circle in the yearly view
+          one("if(yrSel!=null){const m=yr+","if(false){const m=yr+")
+          # short faded explanations
+          RULE="""<div class="cmx">اليوم بيتحسب التزام لو ${S.al.rule==='all'?'خلصت كل مهامه':S.al.rule==='half'?'خلصت نصها على الأقل':'خلصت فيه أي مهمة أو جزء'}. يوم الراحة واليوم اللي مفيهوش مهام مش بيتحسبوا غياب.</div>"""
+          LOG="""<div class="cmx">بيتحسب في يوم المراجعة بس: «التزمت» لو كتبت في السجل، و«ما التزمتش» لو اليوم عدى من غير كتابة. أسبوع فاضي مش بيتحسب.</div>"""
+          import re
+          h,n=re.subn(r'(<summary>📊 الالتزام</summary>)',lambda m:m.group(1)+RULE,h); assert n>=1
+          h,n=re.subn(r'(<summary>📝 مراجعة السجل</summary>)',lambda m:m.group(1)+LOG,h); assert n>=1
+          one("if(S.al&&!S.al.v167)",ADD+"if(S.al&&!S.al.v167)")
+          one('const APP_VER=171','const APP_VER=172')
+          open(P,'w',encoding='utf8').write(h)
+          open('START_HERE.md','a',encoding='utf8').write("- v172: علامة ☆ النهارده (o.td) على المهمة والأجزاء والصغيرة والسريعة، تقييم اليوم عليها + المتفوتة، المتراكم في أيام السجل اختياري (al.dayAc)، شيل دايرة الشهر، شرح الالتزام.\n")
+          ENDFIX
+          python3 /tmp/fix172.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add app/src/main/assets/index.html START_HERE.md
+          git commit -m "v172: today marks and daily score, simpler day log, short explanations"
+          git push
       - name: Write light AI context files (every build)
         continue-on-error: true
         run: |
