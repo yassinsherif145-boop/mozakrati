@@ -1,8 +1,8 @@
 # AI_CODE — الكود المهم (اتولّد تلقائي). افتح القسم اللي تحتاجه بس.
-بصمة الكود 8800c569. الدوال مضغوطة (مسافات)، والكود الأصلي في الملفات.
+بصمة الكود 59d57690. الدوال مضغوطة (مسافات)، والكود الأصلي في الملفات.
 
 ## index.html
-### sweep (سطر 902)
+### sweep (سطر 916)
 ```js
 function sweep(T){ let ch=false; S.items.forEach(it=>{ if(!it.done&&!it.m&&diff(prs(it.due),T)===0&&preSchool(T)&&Array.isArray(it.subs)&&!it.subs.some(q=>q.t&&!q.d)&&it.subs.length<subMax(it)){it.subs.push({t:'🌙 مهام صغيرة',d:false,on:null,ad:ymd(T)});ch=true}
  if(it.keep){if(it.done||it.m){delete it.keep;ch=true}else if(it.due!==ymd(T)){it.due=ymd(T);if(prs(it.show)>T)it.show=ymd(T);ch=true}}
@@ -13,11 +13,11 @@ function sweep(T){ let ch=false; S.items.forEach(it=>{ if(!it.done&&!it.m&&diff(
  if(ch)save();
 }
 ```
-### preSchool (سطر 901)
+### preSchool (سطر 915)
 ```js
 function preSchool(T){try{const n=NOW(),nm=n.getHours()*60+n.getMinutes(),a=firstStart(T.getDay());return a!=null&&nm<a}catch(e){return false}}
 ```
-### todayTasks (سطر 949)
+### todayTasks (سطر 963)
 ```js
 function todayTasks(){const T=mid(NOW());
  return S.items.filter(i=>!i.m&&!i.done&&!exD(i,T)&&(vis(i,T)||(i.big&&i.subs.some(s=>!s.d)))).map(i=>{
@@ -27,7 +27,7 @@ function todayTasks(){const T=mid(NOW());
  else i.subs.forEach(s=>{if(s.t&&!s.d)parts.push(s.t)});
  return{id:i.id,t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),ty:i.type,n:n0,parts,acc:acc(i),kw:i.kw||'',lv:(urg(i)||{lv:0}).lv}}).sort((a,b)=>b.lv-a.lv||a.n-b.n||(a.ty==='exam'?-1:1))}
 ```
-### tmStart (سطر 1716)
+### tmStart (سطر 1730)
 ```js
 function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
  if(i!=null&&j==null&&o.c&&o.c.length){const k=o.c.findIndex(q=>!q.d);if(k>=0){tmStart(id,i,k,sk);return}}
@@ -39,23 +39,23 @@ function tmStart(id,i,j,sk){const o=tmGet(id,i,j);if(!o)return;
  if(S.run)tmPauseSilent();
  if(o.ss==null){o.ss=o.ac||0;o.s0=Date.now();o.rs0=o.rs||0}o.ts=Date.now();S.run={id,i:i==null?null:i,j:j==null?null:j};trEns(id);save();tmSync();draw();trOpen()}
 ```
-### tmRem (سطر 1696)
+### tmRem (سطر 1710)
 ```js
 const tmRem=o=>o&&o.ses&&o.sd!=null&&o.sd<o.ses.n?(o.sb||0)+(o.sd+1)*o.ses.len*60000-tmElapsed(o):(o&&o.est>0?(o.est+(o.xt||0))*60000-tmElapsed(o):null);
 ```
-### tmTxt (سطر 1697)
+### tmTxt (سطر 1711)
 ```js
 const tmTxt=o=>{const r=tmRem(o);return r==null?fmtMS(tmElapsed(o)):fmtRem(r)}
 ```
-### tmElapsed (سطر 1698)
+### tmElapsed (سطر 1712)
 ```js
 function tmElapsed(o){return (o.ac||0)+(o.ts?Date.now()-o.ts:0)}
 ```
-### tmPause (سطر 1726)
+### tmPause (سطر 1740)
 ```js
 function tmPause(){const r=S.run;if(!r)return;tmPauseSilent();S.pz={id:r.id,i:r.i,j:r.j};save();tmSync();pzShow();draw()}
 ```
-### tmStop (سطر 1735)
+### tmStop (سطر 1749)
 ```js
 function tmStop(){const r=tmCur();if(!r){S.stopPend=0;return}if($('saOv'))return;
  const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&tmElapsed(o)>=o.est*60000){stopAsk({id:r.id,i:r.i==null?null:r.i,j:r.j==null?null:r.j});return}
@@ -64,20 +64,20 @@ function tmStop(){const r=tmCur();if(!r){S.stopPend=0;return}if($('saOv'))return
  const ov=document.createElement('div');ov.id='tsOv';ov.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:#1e1b4b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;overflow:auto';document.body.appendChild(ov);
  chRun(ov,qs,'عشان تلغي العداد',()=>{ov.remove();ringOn(false);S.stopPend=0;tmStopDo(r,true)},()=>{if(window.__ringing){ringOn(false);clearTimeout(window.__rsT);window.__rsT=setTimeout(()=>{if($('tsOv'))ringOn(true)},20000)}})}
 ```
-### tmEndBreak (سطر 1729)
+### tmEndBreak (سطر 1743)
 ```js
 function tmEndBreak(){const b=S.brk;if(!b)return;ringOn(false);const it=find(b.id),o=tmGet(b.id,b.i,b.j);if(o)o.rs=(o.rs||0)+Math.max(0,brkMs(b));
  S.brl=S.brl||[];S.brl.push({id:String(b.t0),t0:b.t0,d:ymd(NOW()),what:b.what,ms:Math.max(0,brkMs(b)),task:it?it.title:'',part:(o&&o!==it&&o.t)?o.t:''});if(S.brl.length>400)S.brl.shift();S.brk=null}
 ```
-### sesNext (سطر 1513)
+### sesNext (سطر 1527)
 ```js
 function sesNext(o,r){if(o&&o.ses&&o.sd!=null){const k=o.sd+1;if(k<=o.ses.n)return Date.now()+Math.max(1000,(o.sb||0)+k*o.ses.len*60000-tmElapsed(o))}return(r!=null&&r>0)?Date.now()+r:0}
 ```
-### sesCheck (سطر 1517)
+### sesCheck (سطر 1531)
 ```js
 function sesCheck(){const r=S.run;if(!r||$('ssE')||$('ssW')||$('saOv')||$('tsOv'))return;const o=tmGet(r.id,r.i,r.j);if(!o||!o.ses||o.sd==null)return;const k=o.sd+1;if(k>o.ses.n)return;if(tmElapsed(o)-(o.sb||0)>=k*o.ses.len*60000)sesEnd({id:r.id,i:r.i,j:r.j},o,k)}
 ```
-### sesEnd (سطر 1518)
+### sesEnd (سطر 1532)
 ```js
 function sesEnd(r,o,k){tmPauseSilent();o.sd=k;if(k<o.ses.n||o.ses.rest>0/*brk-last*/)S.brk={id:r.id,i:r.i,j:r.j,what:'راحة بعد الجلسة '+k,t0:Date.now(),cap:o.ses.rest*60000,ses:1};save();tmSync();draw();ringOn(true);const what=(o.sw&&o.sw[k])||'',it=find(r.id);
  trOpen();['txOv','ssE'].forEach(x=>{if($(x))$(x).remove()});const v=document.createElement('div');v.id='ssE';v.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:97;text-align:center';v.innerHTML='<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:12px;margin:0 16px 10px"><small style="opacity:.6">جلسة '+k+'</small><br>«'+esc((S.items.find(x=>x.id===r.id)||{}).title||'')+'» خلصت؟</div><button class="go" id="ssY" style="font-size:20px;padding:12px 28px">✅ خلصت</button> <button class="ch" id="ssN" style="font-size:20px;padding:12px 28px">⏳ لسه</button>';document.body.appendChild(v);
@@ -85,13 +85,13 @@ function sesEnd(r,o,k){tmPauseSilent();o.sd=k;if(k<o.ses.n||o.ses.rest>0/*brk-la
  tmSync();draw()};
  $('ssY').onclick=()=>{nat('reasoned');fin(true)};$('ssN').onclick=()=>{nat('reasoned');fin(false)}}
 ```
-### trLoop (سطر 1909)
+### trLoop (سطر 1923)
 ```js
 function trLoop(){try{trTick();trSweep();sesCheck();{const t0=Date.now();if(!window.__swT||t0-window.__swT>60000){window.__swT=t0;const n0=S.miss.length;sweep(mid(NOW()));if(S.miss.length!==n0)draw()}}const b=S.brk;if(b&&b.ses&&!b.pzAt&&!b.al&&brkMs(b)>=(b.cap||900000)){b.al=1;save();ringOn(true);trOpen();trDraw()}
  const r=S.run;if(r){const o=tmGet(r.id,r.i,r.j);if(o&&o.est>0&&!o.ses&&tmRem(o)<=0&&!o.alr&&!$('txOv')&&!$('saOv')&&!$('tsOv')){o.alr=1;save();trEnd()}}
  trUpd()}catch(e){}}
 ```
-### notifPayload (سطر 1207)
+### notifPayload (سطر 1221)
 ```js
 function notifPayload(force){const T=mid(NOW()),ty=ymd(T);const w=n=>n<=0?'النهاردة':n===1?'بكرة':n===2?'بعد يومين':'بعد '+n+' أيام';
  const all=S.items.filter(i=>!i.m&&!i.done).map(i=>({n:diff(prs(i.due),T),t:i.title+(i.sid&&sname(i.sid)?' ('+sname(i.sid)+')':''),d:DN[prs(i.due).getDay()],ty:i.type})).sort((a,b)=>a.n-b.n).map(x=>({t:x.t,w:w(x.n)+' · '+x.d,ty:x.ty}));
@@ -99,7 +99,7 @@ function notifPayload(force){const T=mid(NOW()),ty=ymd(T);const w=n=>n<=0?'ال�
  const hush=!force&&(S.al.ntOff===ty||schoolNow(T,nm0));
  return{tasks:hush?[]:tk,hush,all,rest:T.getDay()===RD()&&!tk.length,nm:S.al.ntMode||'g',dn:S.items.filter(i=>i.done===ty).length}}
 ```
-### scheduleList (سطر 1344)
+### scheduleList (سطر 1358)
 ```js
 function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[],dy:[],te:[]},now=Date.now(),T=mid(NOW());
  try{if(S.run){const o=tmGet(S.run.id,S.run.i,S.run.j);if(o&&o.est>0&&o.ts&&!o.alr){const r=tmRem(o);if(r>1000)out.te.push(now+r)}}}catch(e){}
@@ -114,29 +114,29 @@ function scheduleList(){const out={rings:[],cuts:[],rsn:[],wk:[],dy:[],te:[]},no
  try{const G=300000,pl=[],put=t=>{let m=true,g=0;while(m&&g++<60){m=false;for(const p of pl){if(Math.abs(t-p)<G){t=p+G;m=true;bre
 …(مقطوع، اقرا الباقي من الملف)
 ```
-### nativeSync (سطر 1358)
+### nativeSync (سطر 1372)
 ```js
 function nativeSync(){try{if(window.Android&&!TM){if(Android.setTasks)Android.setTasks(JSON.stringify(notifPayload()));if(Android.setSchedule)Android.setSchedule(JSON.stringify(scheduleList()));tmSync();wtSync()}}catch(e){}}
 ```
-### showAlarm (سطر 982)
+### showAlarm (سطر 996)
 ```js
 function showAlarm(force){if(S.al&&S.al.chOn===false){alBanner();return}if($('alOv')&&!force){alDraw();return}closeAlarm();const none=!alarmTasks().length;AL={step:'q',qs:mkQs(),ok:0,wr:[],wi:0,none:false,after:false};fetchQuotes();
  const o=document.createElement('div');o.id='alOv';o.style.cssText='position:fixed;top:8px;right:8px;left:8px;max-height:62%;z-index:90;background:#1e1b4b;color:#fff;border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;overflow:auto';
  document.body.appendChild(o);document.body.classList.add('alB');const h=document.createElement('div');h.textContent='👀 بص على المهام اللي عليك';h.style.cssText='font-weight:800';o.appendChild(h);alDraw()}
 ```
-### alBanner (سطر 978)
+### alBanner (سطر 992)
 ```js
 function alBanner(){closeAlarm();if($('alBn'))return;const o=document.createElement('div');o.id='alBn';o.style.cssText='position:fixed;top:0;left:0;right:0;z-index:98;background:#1e1b4b;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px';o.innerHTML='<div style="flex:1;font-weight:800">⏰ وقت المذاكرة · المهام اللي عليك قدامك</div><button class="go" id="alBd" style="font-size:18px;padding:10px 26px">تم</button>';document.body.appendChild(o);document.body.style.paddingTop='64px';$('alBd').onclick=()=>{const a=alState();a.st='started';save();o.remove();document.body.style.paddingTop='';nat('started');nat('openmain');draw()}}
 ```
-### alStart (سطر 985)
+### alStart (سطر 999)
 ```js
 function alStart(){const a=alState();a.st='started';save();closeAlarm();nat('started');nat('openmain');draw()}
 ```
-### route (سطر 1103)
+### route (سطر 1117)
 ```js
 function route(){nat('ready');const h=(location.hash||'').replace('#','');if(h==='alarm'){if(alState().st==='started'){location.hash='';nat('started')}else showAlarm()}else if(h==='stop'){tmStop();if(!$('tsOv')){ringOn(false);location.hash='';nat('closeui')}}else if(h==='reason')reasonScreen([]);else if(h==='warn')showWarn();else if(h==='pend')pendScreen();else if(h==='wk')weeklyScreen();else if(h==='daily')dyAlarm();else if(h==='tend')tendRoute();else if(h==='pz')pzRoute()}
 ```
-### weekData (سطر 670)
+### weekData (سطر 684)
 ```js
 function weekData(k){
  const days=FD.map((n,i)=>{const d=ymd(addD(prs(k),i));return{n,dt:d,e:S.log[d]||null}});
@@ -149,7 +149,7 @@ function weekData(k){
  return{days,pct,never:mr.map(r=>({id:r.id,t:r.t,ty:r.ty,n:dnm(r),dt:r.due})),nsubs:mr.flatMap(r=>r.subs.map((x,j)=>({id:r.id,j,p:r.t,t:x,ty:r.ty,n:dnm(r),dt:r.due}))),acl:Object.values(acm)};
 }
 ```
-### restoreMiss0 (سطر 913)
+### restoreMiss0 (سطر 927)
 ```js
 function restoreMiss0(id){
  const i=S.miss.findIndex(r=>r.id===id);if(i<0)return;S.miss.splice(i,1);
@@ -158,12 +158,12 @@ function restoreMiss0(id){
  save();draw();
 }
 ```
-### dyDraw (سطر 1552)
+### dyDraw (سطر 1566)
 ```js
 function dyDraw(){const o=$('dyOv');if(!o)return;const n=dyD().items.length+3;let r='';for(let i=0;i<n;i++)r+=dyRow(i);
  o.innerHTML=`<div class="row" style="justify-content:space-between"><button class="ch" onclick="dyClose()">✕ إغلاق</button></div><h2>📝 <input type="text" value="${esc(S.al.dyName||'الحاجات اليومية')}" oninput="S.al.dyName=this.value;save()" style="border:0;background:transparent;color:inherit;font:inherit;width:80%"></h2><div id="dyRows" style="padding-bottom:50vh">${r}</div>`}
 ```
-### stDraw (سطر 1016)
+### stDraw (سطر 1030)
 ```js
 function stDraw(){const p=$('stPanel');if(!p)return;const a=S.al,T=ymd(mid(NOW())),off=a.skip===T,tom=addD(mid(NOW()),1);
  const tabs=[['t','⏰ التوقيت'],['c','🧩 التحدي'],['n','🔔 الصوت والإشعارات'],['w','📱 التطبيقات'],['y','🗂 سجل Admin'],['u','🔄 التحديثات'],['k','🧱 راكمت كم مرة'],['q','⏳ وقت المهام'],['p','🔁 نمط المهام'],['x','🗑 المحذوف'],['l','🗒 باقي اللي الـ AI شايفه'],['d','💾 البيانات']];
@@ -715,6 +715,6 @@ const save=()=>{trPurge();S.ts=Date.now();let js='';try{js=JSON.stringify(S);loc
 …(مقطوع، اقرا الباقي من الملف)
 ```
 ## فهرس كل الدوال
-index.html: showErr@389 sf@390 safeS@391 load@395 norm@397 nextClass@420 lbl@422 sname@423 pick@426 dueOf@427 closeSheet@428 subjSheet@429 pickSubj@433 dateBtn@434 dateSheet@436 dpDraw@437 dpNav@440 dpPick@441 subjBtn@442 msg@444 find@446 toggle@447 accClean@448 trPurge@449 trPush@450 trPushDy@451 trRestore@452 ttFmt@453 ttItemMs@454 taskTimes@455 ttText@462 pnTok@465 pnLev@467 pnSim@468 pnGroups@471 pnIcon@483 pnText@484 agFmt@486 wGoalSet@487 wGoalFor@488 agDay@489 agWeeks@490 agText@491 alChk@493 delItem@502 addSub@503 setSub@504 chkDone@505 togSub@506 kidSync@507 togK@508 togKA@509 addKid@510 togKid@511 delKid@512 kcTog@513 kidsHtml@514 delSub@519 addSubj@520 setType@521 togDay@522 expo@523 impo@524 delSubj@525 wdays@528 restDates@529 xdOpts@531 daysLeft@532 xdAdd@533 exFit@534 xdDel@535 xdChip@536 xdBtns@537 backWd@538 pinOpen@543 bigDay@544 bigSubs@545 freeMark@546 freeTog@547 freeNew@548 nearOn@549 subMax@550 adderHtml@551 urg@554 ugHtml@565 dyHtml@566 pcB@568 boxHtml@569 card@571 extra@583 refresh@586 mv@608 attHtml@609 attDraw@610 rdWork@611 rdRest@612 RD@613 rvHist@614 rvOn@615 rvDay@616 hadT@617 noteAny@618 lgStat@619 lgCount@620 appCount@621 rvWeek@623 wkTopOn@624 place@625 note@631 logToday@632 clp@641 dlog@644 cupKey@645 cupNow@646 cupSet@647 cupMark@648 cupEval@653 gamePct@663 cupTop@664 cupUndo@667 weekData@669 weeksAll@679 mInfo@685 ring@692 lab2@694 bars@695 line@703 net@711 dayItems@720 closeDay@721 showDay@723 daysPage@736 wkZq@742 wkDetail@746 accDiff@767 accTag@768 wkRender@769 moDetail@776 moRender@783 yrList@785 yrCal@786 yrPick@787 tlStats@788 avgRows@789 moAvg@790 allAvg@791 avgNote@792 avgOk@793 yrRender@794 yeSound@801 yEnd@802 yeClose@806 goWeek@807 commitStats@808 newCode@811 setCode@812 syncDays@813 demoData@814 resetUI@815 enterTest@816 fakeSet@818 fakeNext@819 subjIn@820 actMark@823 activeSet@824 calStats@825 calNav@827 calGrid@828 calRender@833 ycNav@839 mkCode@844 loadSchool@845 ttNm@855 ttOpen@856 ttClose@860 askDlg@862 ttDraw@863 ttAfter@875 ttPaintTog@876 ttCell@877 ttSheet@878 ttSet@880 ttMove@881 ttGhost@882 ttBind@883 ttTimes@888 ttTimesDraw@889 ttSetT@893 ttShift@894 ttPhoto@895 ttLoad@896 fsQueue@897 vis@898 shw@899 preSchool@900 sweep@901 ntToggle@909 restoreMiss0@912 redoDone@918 prevLessons@928 lsBody@929 lsPop@931 lsDone@935 isLate@938 lastEnd@941 wkAft@943 wkStartMin@944 alarmMinD@945 todayTasks@948 readiness@955 examsWeek@964 closeWarn@965 hwRate@966 ringW@967 warnRows@969 showWarn@970 alState@975 closeAlarm@976 alBanner@977 featShow@978 showAlarm@981 alStart@984 toast@985 alLater@986 closeReason@989 reasonScreen@990 rsChk@994 rsSave@995 setClose@998 setOpen@999 setAl@1002 toneSet@1006 aiMore@1008 stTabSet@1014 stDraw@1015 route@1102 alarmTasks@1110 togPick@1112 alTap@1113 QALL@1121 qShort@1122 qSel@1123 pickFrom@1125 pickQuotes@1128 fetchQuotes@1129 mkMath@1133 mk1@1138 chMig@1146 chCtxSet@1150 chSet@1151 chTogT@1152 chPage@1153 mkQsFor@1164 mkQs@1167 chRun@1168 draw@1169 alInfo@1187 drIn@1193 softDraw@1194 drRestore@1195 reSync@1196 alReg@1198 alNone@1199 partIn@1201 partDone@1202 ttMig@1203 firstStart@1204 schoolNow@1205 notifPayload@1206 editDlg@1211 editSub@1214 editKid@1215 closeEI@1216 editItem@1217 exStudyDays@1219 exPrev@1220 eiSetSub@1221 eiDays@1222 hwMx@1225 eiBig@1226 eiK@1230 eiDraw@1234 eiSave@1241 eiDel@1243 exAddDay@1244 exDelDay@1247 eiDate@1251 hwSetDue@1252 exSetDue@1255 updApply@1262 updInstall@1265 updFile@1266 updCheck@1267 updBack@1268 updReset@1269 partBlur@1271 adderBlur@1272 accList@1275 pendFor@1281 hardConfirm@1288 testRun@1291 testMenu@1292 testPend@1305 testTasks@1306 testNotif@1307 wlogShow@1308 testPrompt@1309 restoreMiss@1310 kwList@1312 kwUpdate@1313 kwTog@1317 setLead@1318 kwSet@1319 kwDel@1320 kwAdd@1321 alDraw@1322 alCheck@1334 alNew@1337 alGo@1338 wrAct@1339 wrCheck@1340 warnOk@1342 scheduleList@1343 spread@1356 nativeSync@1357 draw@1358 patKeys@1393 patFor@1396 patLearn@1397 patVal@1398 patRate@1399 patUnlearn@1400 patEval@1401 patAsk@1405 patFix@1407 patLbl@1408 patName@1409 ask2@1410 exDayList@1411 exEdit@1413 szUpdate@1416 pdAdj@1431 addItem@1432 rsDays@1450 rsRec@1455 rsTidy@1456 rsNo@1457 pendList@1458 sdOn@1463 sdKey@1464 sdNm@1465 sdElig@1466 sdAuto@1467 sdDay@1471 sdTasks@1474 sdOpen@1477 sdClose@1478 sdDraw@1479 sdPick@1490 sdRowsOf@1491 sdSet@1492 sdDel@1493 sdChk@1494 sesDur@1501 sesRow@1502 sesSet@1506 sesOff@1510 sesNeedWhat@1511 sesNext@1512 sesBox@1513 sesWhat@1514 sesCheck@1516 sesEnd@1517 tmStopChoice@1522 sesAsk@1524 sesAuto@1525 sesDist@1526 sesSettings@1532 sesPath@1534 sesWk@1535 sesLDel@1539 dyD@1544 dyOn@1545 dyN@1546 dyImp@1547 dyRow@1548 dyOpen@1549 dyClose@1550 dyDraw@1551 dySet@1553 dyDel@1555 dyChk@1556 dyBack@1558 dyHDel@1559 dySettings@1560 dyAlarm@1564 allShow@1572 allBack@1577 purgeItem@1578 missPartDel@1579 missDel@1580 rsDel@1581 pendScreen@1584 pendAsk@1588 pendGo@1592 pendLater@1593 pendForm@1594 rsChk2@1600 pendSave@1601 sentGate@1605 pendCheck@1608 wkMig@1610 closeWkS@1611 wkNeed@1612 weeklyScreen@1613 tabSeen@1619 wkAutoSoon@1620 wkAllOk@1621 wkIsDone@1627 wkAuto@1628 wkFin@1631 wkLater@1632 wkCheck@1633 tmAvg@1634 moStab@1635 wrSet@1638 ppEdit@1639 ppDel@1640 wrDel@1641 agr@1642 agAll@1643 spanTxt@1645 rrow@1648 patSet@1652 patClear@1653 patDel@1654 patRun@1655 stPat@1656 stRsn@1668 tmGet@1692 tmElapsed@1697 tmPartMs@1699 tmPartEst@1700 tmTaskMs@1701 tmTogP@1703 tmEst@1704 tmSumEst@1705 brMs@1706 brTog@1707 estBad@1708 estGate@1709 tmPanel@1710 tmHtml@1714 tmStart@1715 tmPauseSilent@1724 tmPause@1725 brkTog@1727 tmEndBreak@1728 ringOn@1731 tmCur@1733 tmStop@1734 stopAsk@1740 tmMarkDone@1745 tmRestart@1746 tmDiscard@1747 tmStopDo@1748 tmResume@1749 tmStopFor@1750 tmFin@1754 pzShow@1762 pzChk@1765 pzOk@1766 pzCheck@1767 pzRoute@1768 tmSync@1769 runBanner@1774 brkBanner@1775 trSvg@1779 trParts@1878 trWork@1879 trTot@1880 trNew@1881 trEns@1882 trCur@1883 trHealth@1885 trProg@1886 trPlant@1887 trSweep@1891 trTick@1892 trOpen@1895 trClose@1896 trDots@1897 trDraw@1898 trBarW@1903 trMore@1904 trUpd@1905 trLoop@1908 trEnd@1911 tendRoute@1912 trExt@1913 rmInfo@1915 rmPop@1917 fmtRm@1921 hhmm@1922 rmBar@1923 rmCalc@1925 rmTog@1926 rmTag@1927 forOpen@1929 delTl@1940 delBrl@1941 tlBars@1942 wkTime@1943 usageData@1950 subjOf@1951 wkEst@1955 wkAdd@1960 apxEdit@1962 appsInline@1964 appsRefresh@1972 appsLoad@1973 wtSync@1975 wSet@1976 wApp@1977 wList@1978 stWatch@1981 pzPoll@1992 tmShift@1999 tmClean@2000 stSync@2007 stRange@2008 stLabel@2014 iconsFor@2015 stAgg@2017 barChart@2022 stOpts@2029 stHtml@2033 stRender@2054 stMode@2055 stNav@2056 stN@2057 stPick@2058 stDay@2059 apkJ@2069 apkTxt@2070 aiCopy@2071 aiCp2@2077 apkWatch@2078 apkCheck@2081 apkAct@2082 apkBanner@2083 ltS@2091 ltLeft@2092 ltLock@2093 ltSnap@2094 ltSet@2095 ltStart@2096 ltUndo@2097 ltEnd@2098 hbLists@2102 hbArr@2108 hbChk@2109 hbDel@2110 hbMove@2111 hbLst@2112 hbAdd@2113 hbSel@2114 dueNow@2116 hbCard@2117 hbCard0@2118 hbDraw@2124 hbTab@2137 hbOpen@2138 hbMount@2139 hbHM@2150 hbWheel@2151 hbBind@2152 ltNote@2154 hbNow@2157 hbMenu@2158 hbKey@2173 hbUsed@2174 hbSes@2175 tmEst0@2182 ltClock@2183 ltResume@2184 ltPauseGo@2185 hbPop@2186 ltPause@2187 hbShut@2188 ltPauseOk@2189 ltPzSettings@2190 bdOpen@2191 tdB@2209 tdTog@2210 tdFree@2211 tdPlan@2212 tdBadge@2214 aiQs@2223 aiQ@2224 aiFabVis@2225 fix@2238 addTree@2256 run@2257 later@2258
+index.html: showErr@389 sf@390 safeS@391 load@395 norm@397 nextClass@420 lbl@422 sname@423 pick@426 dueOf@427 closeSheet@428 subjSheet@429 pickSubj@433 dateBtn@434 dateSheet@436 dpDraw@437 dpNav@440 dpPick@441 subjBtn@442 msg@444 find@446 toggle@447 accClean@448 trPurge@449 trPush@450 trPushDy@451 trRestore@452 ttFmt@453 ttItemMs@454 taskTimes@455 ttText@462 pnTok@465 pnLev@467 pnSim@468 pnGroups@471 pnIcon@483 pnText@484 agFmt@486 wGoalSet@487 wGoalFor@488 agDay@489 agWeeks@490 agText@491 alChk@493 delItem@502 addSub@503 setSub@504 chkDone@505 togSub@506 kidSync@507 togK@508 togKA@509 addKid@510 togKid@511 delKid@512 kcTog@513 kidsHtml@514 delSub@519 addSubj@520 setType@521 togDay@522 expo@523 impo@524 delSubj@525 wdays@528 restDates@529 xdOpts@531 daysLeft@532 xdAdd@533 exFit@534 xdDel@535 xdW@536 xdChip@537 xdBtns@538 backWd@539 pinOpen@544 bigDay@545 bigSubs@546 freeMark@547 freeTog@548 freeNew@549 nearOn@550 subMax@551 adderHtml@552 urg@555 ugHtml@566 dyHtml@567 pcB@569 boxHtml@570 card@572 extra@584 refresh@587 mv@609 attHtml@610 attDraw@611 rdWork@612 rdRest@613 RD@614 rvHist@615 rvOn@616 rvDay@617 hadT@618 noteAny@619 lgStat@620 lgCount@621 appCount@622 rvWeek@624 wkTopOn@625 place@626 note@632 logToday@633 clp@642 dlog@645 cupKey@646 cupNow@647 cupSet@648 cupMark@649 cupEval@654 gamePct@664 cupTop@665 cupUndo@668 hbEdit@671 subMove@682 weekData@683 weeksAll@693 mInfo@699 ring@706 lab2@708 bars@709 line@717 net@725 dayItems@734 closeDay@735 showDay@737 daysPage@750 wkZq@756 wkDetail@760 accDiff@781 accTag@782 wkRender@783 moDetail@790 moRender@797 yrList@799 yrCal@800 yrPick@801 tlStats@802 avgRows@803 moAvg@804 allAvg@805 avgNote@806 avgOk@807 yrRender@808 yeSound@815 yEnd@816 yeClose@820 goWeek@821 commitStats@822 newCode@825 setCode@826 syncDays@827 demoData@828 resetUI@829 enterTest@830 fakeSet@832 fakeNext@833 subjIn@834 actMark@837 activeSet@838 calStats@839 calNav@841 calGrid@842 calRender@847 ycNav@853 mkCode@858 loadSchool@859 ttNm@869 ttOpen@870 ttClose@874 askDlg@876 ttDraw@877 ttAfter@889 ttPaintTog@890 ttCell@891 ttSheet@892 ttSet@894 ttMove@895 ttGhost@896 ttBind@897 ttTimes@902 ttTimesDraw@903 ttSetT@907 ttShift@908 ttPhoto@909 ttLoad@910 fsQueue@911 vis@912 shw@913 preSchool@914 sweep@915 ntToggle@923 restoreMiss0@926 redoDone@932 prevLessons@942 lsBody@943 lsPop@945 lsDone@949 isLate@952 lastEnd@955 wkAft@957 wkStartMin@958 alarmMinD@959 todayTasks@962 readiness@969 examsWeek@978 closeWarn@979 hwRate@980 ringW@981 warnRows@983 showWarn@984 alState@989 closeAlarm@990 alBanner@991 featShow@992 showAlarm@995 alStart@998 toast@999 alLater@1000 closeReason@1003 reasonScreen@1004 rsChk@1008 rsSave@1009 setClose@1012 setOpen@1013 setAl@1016 toneSet@1020 aiMore@1022 stTabSet@1028 stDraw@1029 route@1116 alarmTasks@1124 togPick@1126 alTap@1127 QALL@1135 qShort@1136 qSel@1137 pickFrom@1139 pickQuotes@1142 fetchQuotes@1143 mkMath@1147 mk1@1152 chMig@1160 chCtxSet@1164 chSet@1165 chTogT@1166 chPage@1167 mkQsFor@1178 mkQs@1181 chRun@1182 draw@1183 alInfo@1201 drIn@1207 softDraw@1208 drRestore@1209 reSync@1210 alReg@1212 alNone@1213 partIn@1215 partDone@1216 ttMig@1217 firstStart@1218 schoolNow@1219 notifPayload@1220 editDlg@1225 editSub@1228 editKid@1229 closeEI@1230 editItem@1231 exStudyDays@1233 exPrev@1234 eiSetSub@1235 eiDays@1236 hwMx@1239 eiBig@1240 eiK@1244 eiDraw@1248 eiSave@1255 eiDel@1257 exAddDay@1258 exDelDay@1261 eiDate@1265 hwSetDue@1266 exSetDue@1269 updApply@1276 updInstall@1279 updFile@1280 updCheck@1281 updBack@1282 updReset@1283 partBlur@1285 adderBlur@1286 accList@1289 pendFor@1295 hardConfirm@1302 testRun@1305 testMenu@1306 testPend@1319 testTasks@1320 testNotif@1321 wlogShow@1322 testPrompt@1323 restoreMiss@1324 kwList@1326 kwUpdate@1327 kwTog@1331 setLead@1332 kwSet@1333 kwDel@1334 kwAdd@1335 alDraw@1336 alCheck@1348 alNew@1351 alGo@1352 wrAct@1353 wrCheck@1354 warnOk@1356 scheduleList@1357 spread@1370 nativeSync@1371 draw@1372 patKeys@1407 patFor@1410 patLearn@1411 patVal@1412 patRate@1413 patUnlearn@1414 patEval@1415 patAsk@1419 patFix@1421 patLbl@1422 patName@1423 ask2@1424 exDayList@1425 exEdit@1427 szUpdate@1430 pdAdj@1445 addItem@1446 rsDays@1464 rsRec@1469 rsTidy@1470 rsNo@1471 pendList@1472 sdOn@1477 sdKey@1478 sdNm@1479 sdElig@1480 sdAuto@1481 sdDay@1485 sdTasks@1488 sdOpen@1491 sdClose@1492 sdDraw@1493 sdPick@1504 sdRowsOf@1505 sdSet@1506 sdDel@1507 sdChk@1508 sesDur@1515 sesRow@1516 sesSet@1520 sesOff@1524 sesNeedWhat@1525 sesNext@1526 sesBox@1527 sesWhat@1528 sesCheck@1530 sesEnd@1531 tmStopChoice@1536 sesAsk@1538 sesAuto@1539 sesDist@1540 sesSettings@1546 sesPath@1548 sesWk@1549 sesLDel@1553 dyD@1558 dyOn@1559 dyN@1560 dyImp@1561 dyRow@1562 dyOpen@1563 dyClose@1564 dyDraw@1565 dySet@1567 dyDel@1569 dyChk@1570 dyBack@1572 dyHDel@1573 dySettings@1574 dyAlarm@1578 allShow@1586 allBack@1591 purgeItem@1592 missPartDel@1593 missDel@1594 rsDel@1595 pendScreen@1598 pendAsk@1602 pendGo@1606 pendLater@1607 pendForm@1608 rsChk2@1614 pendSave@1615 sentGate@1619 pendCheck@1622 wkMig@1624 closeWkS@1625 wkNeed@1626 weeklyScreen@1627 tabSeen@1633 wkAutoSoon@1634 wkAllOk@1635 wkIsDone@1641 wkAuto@1642 wkFin@1645 wkLater@1646 wkCheck@1647 tmAvg@1648 moStab@1649 wrSet@1652 ppEdit@1653 ppDel@1654 wrDel@1655 agr@1656 agAll@1657 spanTxt@1659 rrow@1662 patSet@1666 patClear@1667 patDel@1668 patRun@1669 stPat@1670 stRsn@1682 tmGet@1706 tmElapsed@1711 tmPartMs@1713 tmPartEst@1714 tmTaskMs@1715 tmTogP@1717 tmEst@1718 tmSumEst@1719 brMs@1720 brTog@1721 estBad@1722 estGate@1723 tmPanel@1724 tmHtml@1728 tmStart@1729 tmPauseSilent@1738 tmPause@1739 brkTog@1741 tmEndBreak@1742 ringOn@1745 tmCur@1747 tmStop@1748 stopAsk@1754 tmMarkDone@1759 tmRestart@1760 tmDiscard@1761 tmStopDo@1762 tmResume@1763 tmStopFor@1764 tmFin@1768 pzShow@1776 pzChk@1779 pzOk@1780 pzCheck@1781 pzRoute@1782 tmSync@1783 runBanner@1788 brkBanner@1789 trSvg@1793 trParts@1892 trWork@1893 trTot@1894 trNew@1895 trEns@1896 trCur@1897 trHealth@1899 trProg@1900 trPlant@1901 trSweep@1905 trTick@1906 trOpen@1909 trClose@1910 trDots@1911 trDraw@1912 trBarW@1917 trMore@1918 trUpd@1919 trLoop@1922 trEnd@1925 tendRoute@1926 trExt@1927 rmInfo@1929 rmPop@1931 fmtRm@1935 hhmm@1936 rmBar@1937 rmCalc@1939 rmTog@1940 rmTag@1941 forOpen@1943 delTl@1954 delBrl@1955 tlBars@1956 wkTime@1957 usageData@1964 subjOf@1965 wkEst@1969 wkAdd@1974 apxEdit@1976 appsInline@1978 appsRefresh@1986 appsLoad@1987 wtSync@1989 wSet@1990 wApp@1991 wList@1992 stWatch@1995 pzPoll@2006 tmShift@2013 tmClean@2014 stSync@2021 stRange@2022 stLabel@2028 iconsFor@2029 stAgg@2031 barChart@2036 stOpts@2043 stHtml@2047 stRender@2068 stMode@2069 stNav@2070 stN@2071 stPick@2072 stDay@2073 apkJ@2083 apkTxt@2084 aiCopy@2085 aiCp2@2091 apkWatch@2092 apkCheck@2095 apkAct@2096 apkBanner@2097 ltS@2105 ltLeft@2106 ltLock@2107 ltSnap@2108 ltSet@2109 ltStart@2110 ltUndo@2111 ltEnd@2112 hbLists@2116 hbArr@2122 hbChk@2123 hbDel@2124 hbMove@2125 hbLst@2126 hbAdd@2127 hbSel@2128 dueNow@2130 hbCard@2131 hbCard0@2132 hbDraw@2138 hbTab@2151 hbOpen@2152 hbMount@2153 hbHM@2164 hbWheel@2165 hbBind@2166 ltNote@2168 hbNow@2171 hbMenu@2172 hbKey@2187 hbUsed@2188 hbSes@2189 tmEst0@2196 ltClock@2197 ltResume@2198 ltPauseGo@2199 hbPop@2200 ltPause@2201 hbShut@2202 ltPauseOk@2203 ltPzSettings@2204 bdOpen@2205 tdB@2223 tdTog@2224 tdFree@2225 tdPlan@2226 tdBadge@2228 aiQs@2237 aiQ@2238 aiFabVis@2239 fix@2252 addTree@2270 run@2271 later@2272
 ai.js: pad@6 stamp@7 E@8 digits@9 flush@15 dayFlush@29 dayRec@39 lg@59 dig@74 ar@84 snap@120 wrap@130 logText@172 closeOv@179 logOpen@180 cp@187 today@197 iso@198 validIso@199 parseDMY@203 fmtDMY@213 subjNames@214 sysPrompt@215 thinkMode@225 nfList@226 markNF@227 freeOk@228 selRaw@230 realSel@231 freeList@232 strongModel@233 fastModel@234 needStrong@235 gem@242 errMsg@273 parseJson@280 nz@287 matchSubj@288 dupOf@295 openPreview@301 dist@331 addOne@332 applyRows@350 digest@368 sumSys@395 aiSum@402 run@413 shrink@430 hasKey@446 chSave@450 star@458 md@459 jsn@465 errLines@473 timesTxt@478 patTxt@479 goalTxt@480 nativeTxt@481 appCtx@482 g@484 sl@485 dstr@518 evLoad@519 evDiff@520 statsTxt@554 wkOf@557 avg@558 trendTxt@580 bk@582 sj@583 coachTxt@599 histTxt@612 chatSys@631 buildReport@644 getModels@657 fetchModels@666 gCss@678 setSt@684 gGrow@685 gImUi@686 gBusyUi@687 gAct@688 gTabs@694 modelRank@701 probe@705 bestFree@716 gModelUi@733 gCopy@741 gRender@746 gDrawer@771 up@780 gReport@794 codeFor@814 greet@823 sttLang@827 sttName@829 gemMic@830 sttErr@851 micUi@856 sttOff@866 gMic@867 sysMsg@877 verifyAdd@878 opRef@887 preOp@893 verifyOp@894 showVerify@906 clean@917 applyOp@922 restore@933 confirmActs@934 aiActs@950 taskSend@959 get@973 loadReport@975 loadHead@978 ciTxt@983 ciShort@1003 ciSum@1007 loadSrc@1015 block@1024 chunks@1029 ask@1045 norm@1058 locate@1059 twoPass@1069 pickCode@1078 review@1102 end@1106 add@1107 report@1116 codeAsk@1162 gSend@1173 aiOpen@1208 fab@1247 thkTxt@1253 setBlock@1254 hookSettings@1263 rmLive@1287 rmIdleDraw@1297
 java: ActionActivity.java[1KB] AlarmActivity.java[4KB] AlarmReceiver.java[1KB] AlarmService.java[7KB] AppWatch.java[17KB] BootReceiver.java[0KB] Bridge.java[22KB] CheckActivity.java[7KB] EvLog.java[4KB] MainActivity.java[10KB] Notifs.java[21KB] OverlayUi.java[54KB] Sched.java[3KB] Speak.java[1KB] TimerReceiver.java[0KB] Updater.java[7KB] UsageCalc.java[9KB] Util.java[4KB]
