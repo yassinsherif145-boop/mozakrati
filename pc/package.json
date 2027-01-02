@@ -1,0 +1,4 @@
+{"name":"mozakrati","productName":"Mozakrati","version":"1.0.0","main":"main.js","description":"My Studying Session","author":"yassin",
+"scripts":{"dist":"electron-builder --win --publish never"},
+"devDependencies":{"electron":"33.2.1","electron-builder":"25.1.8"},
+"build":{"appId":"com.mzk.pc","files":["main.js","index.html","package.json"],"win":{"target":"nsis"},"nsis":{"artifactName":"mozakrati-setup.exe","oneClick":true}}}

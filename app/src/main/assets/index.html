@@ -407,7 +407,7 @@ function norm(){S.subjects=S.subjects||[];S.items=S.items||[];S.log=S.log||{};S.
  S.items.forEach(i=>{if(i.type==='exam'&&i.start&&i.show&&!i.done){const f=[i.start].concat(i.xd||[]).sort()[0];if(f>i.show)i.show=f}});
  S.subjects.forEach((s,i)=>{if(!s.color)s.color=PAL[i%PAL.length]});syncDays()}
 const NOW=()=>FAKE?prs(FAKE):new window.Date();
-const save=()=>{trPurge();S.ts=Date.now();let js='';try{js=JSON.stringify(S);localStorage.setItem(K,js)}catch(e){};try{if(!TM&&window.Android&&Android.saveState)Android.saveState(js)}catch(e){};fsQueue()};
+let save=()=>{trPurge();S.ts=Date.now();let js='';try{js=JSON.stringify(S);localStorage.setItem(K,js)}catch(e){};try{if(!TM&&window.Android&&Android.saveState)Android.saveState(js)}catch(e){};fsQueue()};
 const $=i=>document.getElementById(i);
 const mid=d=>{if(!(d instanceof Date))d=new Date(d);return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const ymd=d=>{if(!(d instanceof Date))d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -650,8 +650,9 @@ function cupSet(key,t){S.cup=cupNow()&&S.cup.key===key?null:{d:ymd(NOW()),key,t}
 function cupMark(e,k,h){const key=cupKey(e),c=cupNow(),on=!!c&&c.key===key,q=x=>esc(JSON.stringify(x)),t=e.it?e.it.title:e.r.t,st='background:none;border:0;padding:2px 4px;font-size:15px;line-height:1;';
  const done=c&&((S.items||[]).some(i=>i.id===c.key&&i.done)||((S.dlog||{})[ymd(NOW())]||[]).indexOf(c.t)>=0);
  const cup=on||!c?`<button style="${st}opacity:${on?1:.22}" onclick="cupSet(${q(key)},${q(t)})">🏆</button>`:'';
- const star=e.r&&k!=='u'?`<button style="${st}color:inherit;opacity:${e.r.imp?1:.22}" onclick="const r=hbArr('${k}')[${e.i}];r.imp=!r.imp;save();hbDraw()">${e.r.imp?'★':'☆'}</button>`:'';
+ const sv=e.it?e.it.star:e.r.imp;const star=`<button style="background:none;border:0;padding:4px;line-height:1;font-size:14px;color:${sv?'#d4a017':'var(--mu)'};opacity:${sv?1:.45}" onclick="hbStar(${q(e.it?e.it.id:'')},'${k}',${e.it?-1:e.i})" aria-label="شغال عليها">${sv?'★':'☆'}</button>`;
  return `<div style="position:relative">${h}<div style="position:absolute;top:6px;left:9px;z-index:1">${cup}</div><div style="position:absolute;bottom:6px;left:9px;z-index:1">${star}</div></div>`}
+function hbStar(id,k,i){const o=id?find(id):hbArr(k)[i];if(!o)return;if(id)o.star=!o.star;else o.imp=!o.imp;save();hbDraw()}
 function cupEval(){const T=mid(NOW()),d=ymd(T),c=cupNow(),its=(S.items||[]).filter(i=>!i.dropped&&i.due);
  let left=(S.urg||[]).filter(r=>!r.d).length,has=left>0||!!c;
  its.forEach(i=>{if(i.done)return;const n=(i.subs||[]).filter((x,j)=>x.t&&planned(i,j)<=T);if(n.length){has=true;left+=n.filter(x=>!x.d).length}else if(!(i.subs||[]).some(x=>x.t)&&vis(i,T)){has=true;left++}});
@@ -665,7 +666,7 @@ function cupEval(){const T=mid(NOW()),d=ymd(T),c=cupNow(),its=(S.items||[]).filt
 function gamePct(k){const v=[];for(let i=0;i<7;i++){const x=(S.cups||{})[ymd(addD(prs(k),i))];if(x!=null)v.push(CUPV[x])}if(!v.length)return null;const a=v.reduce((p,q)=>p+q,0)/v.length,f=(S.wkAF||{})[k];return Math.round(f==null?a:a*.9+f*10)}
 function cupTop(){cupEval();const k=ymd(wkStart(NOW())),t=(S.cups||{})[ymd(NOW())],n={g:0,s:0,b:0};for(let i=0;i<7;i++){const x=(S.cups||{})[ymd(addD(prs(k),i))];if(x)n[x]++}
  save();
- return S.last?`<div style="text-align:center;margin-bottom:8px"><button class="ch" style="font-size:12px" onclick="cupUndo()">↩ رجّع «${esc(S.last.t)}»</button></div>`:''}
+ return ''}
 function cupUndo(){const u=S.last;if(!u)return;const r=hbArr(u.k).find(x=>x.t===u.t&&x.d);if(r)r.d=false;const l=(S.dlog||{})[ymd(NOW())],j=l?l.lastIndexOf(u.t):-1;if(j>=0)l.splice(j,1);S.last=null;save();hbDraw()}
 (function(){const sd=stDraw;stDraw=function(){const r=sd.apply(this,arguments),p=$('stPanel');if(p){const e=document.createElement('details');e.innerHTML=`<summary style="font-weight:700;padding:10px 0">🏆 قواعد اللعبة</summary><div style="line-height:1.9">اختار كل يوم «مهمة كاس» واحدة. من غير ما تخلصها مفيش كاس.<br>🥉 مهمة الكاس بس = 70<br>🥈 مهمة الكاس + حاجة كمان = 85<br>🏆 مهمة الكاس + كل Urgent وDeadline بتوع اليوم = 100<br>الأسبوع = متوسط أيامك اللي فيها مهام (90%) + Admin وFun (10%).<br>${Object.keys(S.dlog||{}).sort().reverse().slice(0,14).map(d=>`<b>${fd(d)}</b>: ${S.dlog[d].map(esc).join('، ')}`).join('<br>')}</div>`;p.appendChild(e)}return r}})();
 /* v178 */
@@ -1273,7 +1274,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=181;
+const APP_VER=183;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -2101,7 +2102,7 @@ function apkBanner(j){const d=document.createElement('div');d.id='apkBn';d.style
 setTimeout(()=>{if(S.al&&S.al.updAuto!==false&&!location.hash)apkCheck(true)},6000);
 ;
 /* v167: صفحة القوايم: تبويبات بعرض الشاشة، وقت لكل قايمة ودورة قفل */
-var HBO='u';
+var HBO='';
 const LN={u:'Urgent',d:'Deadline',a:'Admin',f:'Fun'},CY=['d','a','f'];
 function ltS(){const d=ymd(NOW());S.ll=S.ll||{};if(!S.lt||S.lt.d!==d||!S.lt.done)S.lt={d,cur:'',since:0,done:{},prev:null};return S.lt}
 function ltLeft(){const t=ltS();return t.cur?(S.ll[t.cur]||0)-(Date.now()-t.since)/60000:0}
@@ -2123,7 +2124,7 @@ function hbLists(){const T=mid(NOW()),ty=ymd(T),L={u:[],d:[],a:[],f:[]};
 function hbArr(k){return k==='u'?(S.urg=S.urg||[]):k==='a'?dyD().items:(S.fun=S.fun||[])}
 function hbChk(k,i,v){if(k==='a')dyChk(i,v);else{hbArr(k)[i].d=v;save()}if(v){const r=hbArr(k)[i];if(r){dlog(r.t);S.last={k,t:r.t}}}hbDraw()}
 function hbDel(k,i){hbArr(k).splice(i,1);save();hbDraw()}
-function hbMove(k,i,to){if(!to||to===k)return;const r=hbArr(k).splice(i,1)[0];hbArr(to).push({t:r.t,d:r.d});save();hbDraw()}
+function hbMove(k,i,to){if(!to||to===k)return;const r=hbArr(k).splice(i,1)[0];hbArr(to).push({t:r.t,d:r.d,imp:r.imp});save();hbDraw()}
 function hbLst(id,v){const it=find(id);if(!it)return;if(v)it.lst=v;else delete it.lst;save();draw()}
 function hbAdd(k){const e=$('hbIn'+k),t=e.value.trim();if(!t)return;hbArr(k).push({t,d:false,on:ymd(NOW())});HBNOW=false;save();hbDraw()}
 function hbSel(opts,cur,on){return `<select class="ch" onchange="${on}">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>`}
@@ -2136,10 +2137,10 @@ function hbCard0(e,k){const T=mid(NOW()),it=e.it;
  
  const h=dated?card(it).replace('<div class="tkb">',`<div class="tkb"><button class="ch bdB" onclick="bdOpen('${it.id}')">التخطيط العكسي</button>`).replace('<div class="row tkx">','<div class="row tkx">'+tdB(it.id,null,null,it,' النهارده')):`<div class="tk tkH${e.done?' dn':''}" style="padding:10px"><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="toggle('${it.id}')"><div class="bn" onclick="editItem('${it.id}')">${esc(it.title)}</div></div></div>`;
  return `<div data-mv="i:${it.id}" style="position:relative;min-width:0;border-radius:13px;${col?'border:3px solid '+col:''}">${tdBadge(it)}${h}</div>`}
-function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists();Object.keys(L).forEach(k=>L[k]=L[k].filter(e=>!e.done));if(!S.dlAll&&L.d)L.d=L.d.filter(e=>!e.it||dueNow(e.it));const t=ltS(),y=o.scrollTop,f=o.querySelector('details.tk[open]'),fy=f?f.scrollTop:0;
+function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists();Object.keys(L).forEach(k=>L[k]=hbSort(k,L[k].filter(e=>!e.done)));if(!S.dlAll&&L.d)L.d=L.d.filter(e=>!e.it||dueNow(e.it));const t=ltS(),y=o.scrollTop,f=o.querySelector('details.tk[open]'),fy=f?f.scrollTop:0;
  let h='';
  if(t.prev)h+=`<button class="ch" style="margin-bottom:8px" onclick="ltUndo()">↩ تراجع</button>`;
- [['u','🔥'],['d','📅'],['a','🗂'],['f','🎉']].forEach(([k,ic])=>{const lock=ltLock(k),op=HBO===k&&!lock,run=t.cur===k,n=L[k].filter(e=>!e.done).length;
+ [['u','🔥'],['d','📅'],['a','🗂'],['f','🎉']].filter(x=>x[0]!=='f'||!S.noFun).forEach(([k,ic])=>{const lock=ltLock(k),op=HBO===k&&!lock,run=t.cur===k,n=L[k].filter(e=>!e.done).length;
   h+=`<button class="hbT${op?' on':''}" style="${lock?'opacity:.45':''}" onclick="hbTab('${k}')"><span>${lock?'🔒':ic} ${LN[k]}</span><span>${run?`<bdi id="ltCd" dir="ltr">${ltClock()}</bdi>`:k==='u'?`${n} <span class="hbNow" onclick="event.stopPropagation();HBO='u';hbNow()">مهمة الآن</span>`:n}</span></button>`;
   if(!op)return;
   h+=`<div style="display:flex;flex-wrap:wrap;align-items:center;margin-bottom:8px">${run?`<button class="ch" onclick="ltPause()">${t.pz?'▶ كمّل':'⏸ إيقاف مؤقت'}</button>`:hbWheel(k)+`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}</div>`;
@@ -2174,16 +2175,25 @@ function hbMenu(key){const p=key.split(':'),free=p[0]==='f',o=document.createEle
  const ks=free?['u','a','f'].filter(k=>k!==p[1]):['u','d','a','f'];
  o.innerHTML=`<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:80%;max-width:320px">${ks.map(k=>`<button class="hbT" data-to="${k}">${LN[k]}</button>`).join('')}</div>`;
  o.onclick=e=>{const to=e.target.getAttribute('data-to');if(!to&&e.target!==o)return;o.parentNode.removeChild(o);if(!to)return;if(free)hbMove(p[1],+p[2],to);else hbLst(p[1],to)};document.body.appendChild(o)}
-(function(){let tm=0,sx=0,sy=0,held=0;
- document.addEventListener('touchstart',e=>{held=0;clearTimeout(tm);const w=e.target.closest&&e.target.closest('#hbOv [data-mv]');if(!w||/INPUT|SELECT|BUTTON/.test(e.target.tagName)||w.querySelector('details[open]'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;tm=setTimeout(()=>{held=Date.now();hbMenu(w.getAttribute('data-mv'))},550)},{passive:true});
- document.addEventListener('touchmove',e=>{if(Math.abs(e.touches[0].clientX-sx)>10||Math.abs(e.touches[0].clientY-sy)>10)clearTimeout(tm)},{passive:true});
- document.addEventListener('touchend',e=>{clearTimeout(tm);if(held&&e.cancelable)e.preventDefault()});
+/* v183: سحب المهام بحرية */
+(function(){let tm=0,sx=0,sy=0,d=null;
+ const stop=()=>{clearTimeout(tm);if(!d)return;if(d.g.parentNode)d.g.parentNode.removeChild(d.g);d.w.style.opacity='';if(d.over)d.over.style.outline='';d=null};
+ document.addEventListener('touchstart',e=>{stop();const w=e.target.closest&&e.target.closest('#hbOv [data-mv]');if(!w||/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)||w.querySelector('details[open]'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+  tm=setTimeout(()=>{const r=w.getBoundingClientRect(),g=w.cloneNode(true);g.removeAttribute('data-mv');g.style.cssText+=';position:fixed;z-index:97;pointer-events:none;opacity:.9;width:'+r.width+'px;left:'+r.left+'px;top:'+r.top+'px;box-shadow:0 8px 24px rgba(0,0,0,.35)';w.parentNode.parentNode.appendChild(g);w.style.opacity='.3';d={w,g,dx:sx-r.left,dy:sy-r.top,over:null};try{navigator.vibrate(25)}catch(x){}},450)},{passive:true});
+ document.addEventListener('touchmove',e=>{const t=e.touches[0];if(!d){if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)clearTimeout(tm);return}e.preventDefault();d.g.style.left=(t.clientX-d.dx)+'px';d.g.style.top=(t.clientY-d.dy)+'px';
+  const o=$('hbOv');if(o){if(t.clientY<70)o.scrollTop-=14;else if(t.clientY>innerHeight-70)o.scrollTop+=14}
+  const h=document.elementFromPoint(t.clientX,t.clientY),x=h&&h.closest&&(h.closest('#hbOv [data-mv]')||h.closest('#hbOv .hbT'));if(d.over)d.over.style.outline='';d.over=x&&x!==d.w?x:null;if(d.over)d.over.style.outline='2px dashed var(--ac)';d.y=t.clientY;d.x=t.clientX},{passive:false});
+ document.addEventListener('touchend',e=>{if(!d){clearTimeout(tm);return}if(e.cancelable)e.preventDefault();const w=d.w,to=d.over;stop();if(to)hbDrop(w,to)});
+ document.addEventListener('touchcancel',stop);
  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#hbOv [data-mv]'))e.preventDefault()});
- const a0=addItem;addItem=function(){if(type!=='a'&&type!=='f')return a0();const e=$('title'),t=e.value.trim();if(!t)return msg('اكتب اسم المهمة');hbArr(type).push({t,d:false});e.value='';HBO=type;$('addTab').open=false;save();draw()};
- const s0=szUpdate;szUpdate=function(){const x=type==='a'||type==='f';if($('sqb'))$('sqb').hidden=x;if(x){['sz','kwr'].forEach(i=>{if($(i))$(i).innerHTML=''});if($('dtb'))$('dtb').hidden=true;return}s0()};
- let st=0;const n0=nativeSync;nativeSync=function(){clearTimeout(st);st=setTimeout(n0,700)};
- const c=document.createElement('style');c.textContent='.tmwh{display:flex;align-items:center;height:90px;padding:0 6px;margin-left:8px;border:1.5px solid var(--mu);border-radius:12px;background:var(--sf)}.twc{height:90px;width:42px;overflow-y:scroll;-webkit-overflow-scrolling:touch;text-align:center}.twc::-webkit-scrollbar{display:none}.twc{border:0;margin:0;padding:0;background:none}.twc i{display:block;height:30px;line-height:30px;font-style:normal;font-size:18px;font-weight:700}'+
- '#ltNote{position:fixed;left:12px;right:12px;bottom:14px;z-index:85;background:#1b4f72;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px}';document.head.appendChild(c)})();
+ const c=document.createElement('style');c.textContent='#hbOv [data-mv]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}';document.head.appendChild(c)})();
+function hbOk(e){return e.it?'i:'+e.it.id:'t:'+e.r.t}
+function hbSort(k,a){const o=(S.ord||{})[k]||[],n=e=>{const i=o.indexOf(hbOk(e));return i<0?1e6:i};return a.map((e,i)=>[e,i]).sort((x,y)=>n(x[0])-n(y[0])||x[1]-y[1]).map(x=>x[0])}
+function hbDrop(w,to){const p=w.getAttribute('data-mv').split(':'),free=p[0]==='f';
+ if(to.className.indexOf('hbT')>=0){const m=/hbTab\('(\w)'\)/.exec(to.getAttribute('onclick'));if(!m)return;const k=m[1];if(!free){hbLst(p[1],k);hbDraw()}else if(k==='d')toast('Deadline للمهام اللي ليها ميعاد بس');else hbMove(p[1],+p[2],k);return}
+ const q=to.getAttribute('data-mv').split(':'),k=HBO,L=hbSort(k,hbLists()[k]),find1=a=>L.findIndex(e=>a[0]==='f'?!e.it&&e.i===+a[2]:e.it&&e.it.id===a[1]),i=find1(p),j=find1(q);if(i<0||j<0||i===j)return;
+ L.splice(j,0,L.splice(i,1)[0]);(S.ord=S.ord||{})[k]=L.map(hbOk);save();hbDraw()}
+
 /* v170: وقت القايمة بعدد الجلسات بالبريك، ومهام القايمة متعديش وقتها */
 function hbKey(id){const L=hbLists();return Object.keys(L).find(k=>L[k].some(e=>e.it&&e.it.id===id))}
 function hbUsed(k){const leaf=o=>o.ses&&!o.d&&!o.done?o.ses.n*(o.ses.len+o.ses.rest):0;return hbLists()[k].reduce((a,e)=>{const it=e.it;if(!it||e.done)return a;return a+leaf(it)+(it.subs||[]).reduce((b,s)=>b+(s.d?0:(s.c&&s.c.length?s.c.reduce((z,q)=>z+leaf(q),0):leaf(s))),0)},0)}
@@ -2252,11 +2262,12 @@ function wpOpen(title,min,tree,note,ok,go){wpClose();const o=document.createElem
  o.innerHTML=`<div style="text-align:right"><button class="ch" id="wpX" style="color:inherit">✕ رجوع</button></div><h3>${esc(title)}</h3>${pic}<div style="position:relative;display:flex;justify-content:center;direction:ltr;margin:14px 0"><div style="position:absolute;top:56px;height:56px;width:230px;border-radius:30px;background:rgba(127,127,127,.18);pointer-events:none"></div>${col('wpH',23,'س')}<div style="line-height:168px;font-size:34px">:</div>${col('wpM',59,'د')}</div><div id="wpN" style="font-size:14px;line-height:1.9;margin-bottom:12px"></div><button class="go" id="wpOk">حفظ</button>${go?' <button class="go" id="wpGo">▶ ابدأ</button>':''}`;
  document.body.appendChild(o);const H=$('wpH'),M=$('wpM'),val=()=>Math.round(H.scrollTop/56)*60+Math.round(M.scrollTop/56);
  H.scrollTop=Math.floor(min/60)*56;M.scrollTop=(min%60)*56;let tm=0;
- const up=()=>{if(note)$('wpN').innerHTML=note(val())};up();[H,M].forEach(c=>c.onscroll=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!c.offsetHeight)return;const t=Math.round(c.scrollTop/56)*56;if(Math.abs(c.scrollTop-t)>1)c.scrollTop=t;up()},120)});
+ const up=()=>{if(note)$('wpN').innerHTML=note(val())};window.wpUp=up;up();[H,M].forEach(c=>c.onscroll=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!c.offsetHeight)return;const t=Math.round(c.scrollTop/56)*56;if(Math.abs(c.scrollTop-t)>1)c.scrollTop=t;up()},120)});
  const done=f=>{const v=val();if(!v){toast('حدد الوقت');return}wpClose();f(v)};$('wpX').onclick=wpClose;$('wpOk').onclick=()=>done(ok);if(go)$('wpGo').onclick=()=>done(v=>{ok(v);go()})}
 function wpTask(id,i,j){const o=tmGet(id,i,j),it=find(id);if(!o||!it)return;
  wpOpen(it.title,o.est||0,true,null,v=>{const x=tmGet(id,i,j),old={ses:x.ses,est:x.est,sd:x.sd,sw:x.sw};delete x.ses;x.sd=null;x.sw=null;x.est=v;const k=hbKey(id);if(k&&S.ll[k]>0&&hbUsed(k)>S.ll[k]){Object.assign(x,old);toast('أكتر من وقت القايمة')}save();draw()},()=>tmStart(id,i,j))}
-function wpList(k){wpOpen(LN[k],S.ll[k]||0,false,v=>{let h='';['u','d','a','f'].forEach(x=>{if(x===k)return;const m=S.ll[x]||0;h+=`<div><bdi>${LN[x]}</bdi>: <b>${m?fmtRm(m):'—'}</b></div>`});return h},v=>{S.ll[k]=v;(S.ls=S.ls||{})[k]={len:((S.ls||{})[k]||{}).len||25,n:0};save();hbDraw()})}
+function wpList(k){wpOpen(LN[k],S.ll[k]||0,false,v=>{const X=S.wpx=S.wpx||{};let sum=v,h='';['u','d','a','f'].forEach(x=>{if(x===k||(x==='f'&&S.noFun))return;const m=S.ll[x]||0;if(!X[x])sum+=m;h+=`<label style="display:flex;justify-content:center;align-items:center;opacity:${X[x]?.45:1}"><input type="checkbox" ${X[x]?'':'checked'} onchange="S.wpx['${x}']=!this.checked;save();wpUp()"><span style="margin:0 8px"><bdi>${LN[x]}</bdi>: <b>${m?fmtRm(m):'—'}</b></span></label>`});
+ try{const r=rmInfo();if(r){const l=r.rem-sum;h=`<div style="font-size:18px;margin-bottom:8px">${l>=0?'فاضل':'زيادة'}: <b style="color:${l>=0?'#16a34a':'#dc2626'}">${fmtRm(Math.abs(l))}</b></div>`+h}}catch(e){}return h},v=>{S.ll[k]=v;(S.ls=S.ls||{})[k]={len:((S.ls||{})[k]||{}).len||25,n:0};save();hbDraw()})}
 sesRow=function(it,o,i,j,a){return `<button class="ch" onclick="wpTask(${a})">إضافة وقت</button>${o.est>0?` <b class="tg">${hm(o.est)}</b>`:''}`};
 hbWheel=function(k){const T=S.ll[k]||0;return `<button class="ch" style="margin:0 0 8px 8px" onclick="wpList('${k}')" aria-label="وقت القايمة">⏱${T?' '+fmtRm(T):''}</button>`};
 
@@ -2291,6 +2302,46 @@ function later(){if(!busy){busy=1;requestAnimationFrame(run);}}
 new MutationObserver(function(M){for(var i=0;i<M.length;i++){var m=M[i];if(!m.addedNodes.length)continue;q.add(m.target);for(var j=0;j<m.addedNodes.length;j++)addTree(m.addedNodes[j]);}if(q.size)later();}).observe(document.body,{childList:true,subtree:true});
 addTree(document.body);later();
 })();
+
+;/* v182: مزامنة Firebase + نسخة الكمبيوتر */
+const SY_LOCAL='run brk pz lt stopPend ts watch updUrl apkSkip lastBackup apx'.split(' ');
+const syJ=x=>x&&typeof x==='object'?Array.isArray(x)?'['+x.map(syJ).join()+']':'{'+Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>JSON.stringify(k)+':'+syJ(x[k])).join()+'}':JSON.stringify(x===undefined?null:x);
+const syEq=(a,b)=>a===undefined||b===undefined?a===b:syJ(a)===syJ(b);
+function syMerge(b,l,r){if(syEq(l,r))return l;if(b!==undefined&&syEq(l,b))return r;if(b!==undefined&&syEq(r,b))return l;if(l===undefined)return r;if(r===undefined)return l;
+ const ob=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ if(ob(l)&&ob(r)){const o={};Object.keys(Object.assign({},l,r)).forEach(k=>{const v=syMerge(ob(b)?b[k]:undefined,l[k],r[k]);if(v!==undefined)o[k]=v});return o}
+ if(Array.isArray(l)&&Array.isArray(r)){const B=Array.isArray(b)?b:[],hasId=l.concat(r).every(x=>ob(x)&&x.id!=null);
+  if(!hasId&&b!==undefined&&B.length===l.length&&l.length===r.length)return l.map((x,i)=>syMerge(B[i],x,r[i]));
+  const map=a=>{const m=new Map(),n={};a.forEach(x=>{let k=ob(x)?(x.id!=null?'i'+x.id:x.t!=null?'t'+x.t:syJ(x)):syJ(x);n[k]=(n[k]||0)+1;m.set(k+'#'+n[k],x)});return m};
+  const mb=map(B),ml=map(l),mr=map(r),out=[];new Set([...ml.keys(),...mr.keys()]).forEach(k=>{const x=ml.get(k),y=mr.get(k),z=mb.get(k);let v;
+   if(x===undefined)v=z!==undefined&&syEq(y,z)?undefined:y;else if(y===undefined)v=z!==undefined&&syEq(x,z)?undefined:x;else v=syMerge(z,x,y);if(v!==undefined)out.push(v)});return out}
+ return b===undefined?r:l}
+const syGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const syShared=()=>{const o=JSON.parse(JSON.stringify(S));SY_LOCAL.forEach(k=>delete o[k]);return o};
+let syBusy=false,syTm=0,syTok=null,syMsg='';
+function syStat(t){syMsg=t;const e=$('syS');if(e)e.textContent=t}
+async function syReq(url,opt){const r=await fetch(url,opt),j=await r.json().catch(()=>null);if(!r.ok){const e=new Error((j&&j.error&&(j.error.message||j.error))||r.status);e.st=r.status;throw e}return {j,r}}
+async function syToken(c){if(syTok&&syTok.exp>Date.now())return syTok.t;const {j}=await syReq('https://securetoken.googleapis.com/v1/token?key='+c.k,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(c.rt)});syTok={t:j.id_token,exp:Date.now()+3e6};return j.id_token}
+async function syNow(n){const c=syGet('mzkSync',null);if(!c||syBusy)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=='checkbox'){sySoon();return}
+ syBusy=true;try{const u=c.u+'/users/'+c.uid+'.json?auth='+(await syToken(c));const g=await syReq(u,{headers:{'X-Firebase-ETag':'true'}});
+  const remote=g.j&&g.j.d?JSON.parse(g.j.d):undefined,start=syShared(),base=syGet('mzkBase',undefined),m=remote===undefined?start:syMerge(base,start,remote);
+  if(!syEq(m,remote)){const tag=g.r.headers.get('ETag'),h={'Content-Type':'application/json'};if(tag)h['if-match']=tag;await syReq(u,{method:'PUT',headers:h,body:JSON.stringify({d:JSON.stringify(m)})})}
+  localStorage.setItem('mzkBase',JSON.stringify(m));const now=syShared(),fin=syMerge(start,now,m);
+  if(!syEq(fin,now)){Object.keys(now).forEach(k=>{if(fin[k]===undefined)delete S[k]});Object.assign(S,fin);save();draw();if($('hbOv'))hbDraw()}
+  syStat('✅ اتزامن '+new Date().toLocaleTimeString('ar-EG'))}
+ catch(e){if(e.st===412&&!n){syBusy=false;return syNow(1)}syStat('⚠️ '+e.message)}syBusy=false}
+function sySoon(){clearTimeout(syTm);syTm=setTimeout(syNow,3000)}
+async function syConnect(){const v=id=>$(id).value.trim(),k=v('syK'),u=v('syU').replace(/\/+$/,''),mail=v('syE'),pw=v('syP');if(!k||!u||!mail||!pw){toast('املا الأربع خانات');return}
+ try{const {j}=await syReq('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:mail,password:pw,returnSecureToken:true})});
+  localStorage.setItem('mzkBeforeSync',JSON.stringify(S));localStorage.removeItem('mzkBase');localStorage.setItem('mzkSync',JSON.stringify({k,u,rt:j.refreshToken,uid:j.localId,e:mail}));syTok=null;await syNow();stDraw()}catch(e){syStat('⚠️ '+e.message)}}
+function syOff(){localStorage.removeItem('mzkSync');localStorage.removeItem('mzkBase');syTok=null;syMsg='';stDraw()}
+(function(){const s1=stDraw;stDraw=function(){const r=s1.apply(this,arguments),p=$('stPanel');if(p&&!$('funB')){const b=document.createElement('button');b.id='funB';b.className='ch';b.textContent=S.noFun?'إظهار قايمة Fun':'إخفاء قايمة Fun';b.onclick=()=>{S.noFun=!S.noFun;if(HBO==='f')HBO='';save();if($('hbOv'))hbDraw();stDraw()};p.appendChild(b)}return r}})();
+(function(){const sd=stDraw;stDraw=function(){const r=sd.apply(this,arguments),p=$('stPanel');if(p&&!$('syBox')){const c=syGet('mzkSync',null),d=document.createElement('details');d.id='syBox';
+ const inp=(id,ph,t)=>`<input id="${id}" type="${t||'text'}" dir="ltr" placeholder="${ph}" style="width:100%;box-sizing:border-box;margin-bottom:8px">`;
+ d.innerHTML=`<summary style="font-weight:700;padding:10px 0">☁️ المزامنة</summary>${c?`<div class="tg" dir="ltr">${esc(c.e)}</div><button class="go" onclick="syNow()">زامن دلوقتي</button> <button class="ch" onclick="syOff()">فصل</button>`:`${inp('syK','API key')}${inp('syU','Database URL')}${inp('syE','Email')}${inp('syP','Password','password')}<button class="go" onclick="syConnect()">اتصال</button>`}<div id="syS" class="tg">${esc(syMsg)}</div>`;p.appendChild(d)}return r};
+ const sv=save;save=function(){const r=sv.apply(this,arguments);if(!syBusy)sySoon();return r};
+ setInterval(()=>{if(!document.hidden)syNow()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syNow()});setTimeout(syNow,2000);
+ if(/Electron/.test(navigator.userAgent)){const s=document.createElement('style');s.textContent='#hbOv{display:flex;flex-wrap:wrap;align-content:flex-start}#hbOv>*{order:2;width:100%}#hbOv>.hbT{order:1;flex:1 1 0;width:auto;min-width:0;margin-left:5px;margin-right:5px}#hbOv .hbG{grid-template-columns:repeat(4,minmax(0,1fr))!important}';document.head.appendChild(s);let e=$('today');while(e&&e!==document.body){e.style.maxWidth='1200px';e=e.parentElement}}})();
 </script>
 
 </body></html>
