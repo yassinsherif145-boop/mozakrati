@@ -1274,7 +1274,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=185;
+const APP_VER=186;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
@@ -2137,20 +2137,21 @@ function hbCard0(e,k){const T=mid(NOW()),it=e.it;
  
  const h=dated?card(it).replace('<div class="tkb">',`<div class="tkb"><button class="ch bdB" onclick="bdOpen('${it.id}')">التخطيط العكسي</button>`).replace('<div class="row tkx">','<div class="row tkx">'+tdB(it.id,null,null,it,' النهارده')):`<div class="tk tkH${e.done?' dn':''}" style="padding:10px"><div class="bt"><input type="checkbox" ${e.done?'checked':''} onchange="toggle('${it.id}')"><div class="bn" onclick="editItem('${it.id}')">${esc(it.title)}</div></div></div>`;
  return `<div data-mv="i:${it.id}" style="position:relative;min-width:0;border-radius:13px;${col?'border:3px solid '+col:''}">${tdBadge(it)}${h}</div>`}
-function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists();Object.keys(L).forEach(k=>L[k]=hbSort(k,L[k].filter(e=>!e.done)));if(!S.dlAll&&L.d)L.d=L.d.filter(e=>!e.it||dueNow(e.it));const t=ltS(),y=o.scrollTop,f=o.querySelector('details.tk[open]'),fy=f?f.scrollTop:0;
+var HBPC=/Electron/.test(navigator.userAgent);
+function hbDraw(){const o=$('hbOv');if(!o)return;const L=hbLists(),ALL=hbLists();Object.keys(L).forEach(k=>L[k]=hbSort(k,L[k].filter(e=>!e.done)));if(!S.dlAll&&L.d)L.d=L.d.filter(e=>!e.it||dueNow(e.it));const t=ltS(),y=o.scrollTop,f=o.querySelector('details.tk[open]'),fy=f?f.scrollTop:0;
  let h='';
  if(t.prev)h+=`<button class="ch" style="margin-bottom:8px" onclick="ltUndo()">↩ تراجع</button>`;
- [['u','🔥'],['d','📅'],['a','🗂'],['f','🎉']].filter(x=>x[0]!=='f'||!S.noFun).forEach(([k,ic])=>{const lock=ltLock(k),op=HBO===k&&!lock,run=t.cur===k,n=L[k].filter(e=>!e.done).length;
-  h+=`<button class="hbT${op?' on':''}" style="${lock?'opacity:.45':''}" onclick="hbTab('${k}')"><span>${lock?'🔒':ic} ${LN[k]}</span><span>${run?`<bdi id="ltCd" dir="ltr">${ltClock()}</bdi>`:k==='u'?`${n} <span class="hbNow" onclick="event.stopPropagation();HBO='u';hbNow()">مهمة الآن</span>`:n}</span></button>`;
+ [['u','🔥'],['d','📅'],['a','🗂'],['f','🎉']].filter(x=>x[0]!=='f'||!S.noFun).forEach(([k,ic])=>{const lock=ltLock(k),has=k==='u'||ALL[k].some(e=>!e.done),op=(HBPC?!(S.pcC||{})[k]:HBO===k)&&!lock&&has,run=t.cur===k,n=L[k].filter(e=>!e.done).length;
+  h+=`<button class="hbT${op?' on':''}${has?'':' hbE'}" style="${lock?'opacity:.45':''}" onclick="hbTab('${k}')"><span>${lock?'🔒':ic} ${LN[k]}</span><span>${run?`<bdi id="ltCd" dir="ltr">${ltClock()}</bdi>`:k==='u'?`${n} <span class="hbNow" onclick="event.stopPropagation();HBO='u';hbNow()">مهمة الآن</span>`:n}</span></button>`;
   if(!op)return;
   h+=`<div style="display:flex;flex-wrap:wrap;align-items:center;margin-bottom:8px">${run?`<button class="ch" onclick="ltPause()">${t.pz?'▶ كمّل':'⏸ إيقاف مؤقت'}</button>`:hbWheel(k)+`<button class="go" onclick="ltStart('${k}')">ابدأ</button>`}</div>`;
   if(k==='u'&&HBNOW)h+=`<div style="display:flex;margin-bottom:8px"><input id="hbInu" style="flex:1;min-width:0;margin-left:8px" onkeydown="if(event.key==='Enter')hbAdd('u')"><button class="ch" onclick="hbAdd('u')">＋</button></div>`;
   if(k==='d')h+=`<div style="display:flex;justify-content:flex-end;margin:4px 0 14px">${[['مهام اليوم',false],['الكل',true]].map(([x,v])=>`<button style="background:none;border:0;border-bottom:2px solid ${!!S.dlAll===v?'var(--ac)':'transparent'};color:inherit;opacity:${!!S.dlAll===v?1:.5};font:inherit;font-size:13px;padding:4px 10px" onclick="S.dlAll=${v};save();hbDraw()">${x}</button>`).join('')}</div>`;
    h+='<div class="hbG">'+L[k].map(e=>hbCard(e,k)).join('')+'</div>';
 });
- o.innerHTML=cupTop(L)+h;hbBind(o);
+ o.innerHTML=cupTop(L)+h;if(HBPC)hbCols(o);hbBind(o);
  const g=o.querySelector('details.tk[open]');if(g)g.scrollTop=fy}
-function hbTab(k){if(ltLock(k)){toast('القايمة مقفولة');return}HBO=HBO===k?'':k;hbDraw()}
+function hbTab(k){if(HBPC){(S.pcC=S.pcC||{})[k]=!S.pcC[k];save();hbDraw();return}if(ltLock(k)){toast('القايمة مقفولة');return}HBO=HBO===k?'':k;hbDraw()}
 function hbOpen(){draw();window.scrollTo(0,0)}
 function hbMount(){const d=$('today');if(!d)return;[].slice.call(d.querySelectorAll('.cgrid,:scope>.ok')).forEach(x=>x.parentNode.removeChild(x));const o=document.createElement('div');o.id='hbOv';d.appendChild(o);$('exl').innerHTML='';const u=$('up').parentNode;u.style.display='none';hbDraw()}
 (function(){const st=document.createElement('style'),F='#hbOv details.tk[open]';st.textContent=
@@ -2175,24 +2176,35 @@ function hbMenu(key){const p=key.split(':'),free=p[0]==='f',o=document.createEle
  const ks=free?['u','a','f'].filter(k=>k!==p[1]):['u','d','a','f'];
  o.innerHTML=`<div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:14px;width:80%;max-width:320px">${ks.map(k=>`<button class="hbT" data-to="${k}">${LN[k]}</button>`).join('')}</div>`;
  o.onclick=e=>{const to=e.target.getAttribute('data-to');if(!to&&e.target!==o)return;o.parentNode.removeChild(o);if(!to)return;if(free)hbMove(p[1],+p[2],to);else hbLst(p[1],to)};document.body.appendChild(o)}
+/* v186: جداول الكمبيوتر + سحب بالماوس */
+(function(){const c=document.createElement('style');c.textContent='.hbT.hbE,.col.hbE{display:none!important}body.hbDr .hbT.hbE{display:flex!important}body.hbDr .col.hbE{display:block!important}';
+ if(HBPC){c.textContent+='#hbOv .cols{display:flex;align-items:flex-start;width:100%;order:3}#hbOv .col{flex:1 1 0;min-width:0;margin:0 5px;padding:0 6px 10px;border-radius:12px;background:rgba(127,127,127,.08);min-height:80px}#hbOv .col>.hbT{width:100%;margin-left:0;margin-right:0}#hbOv .col .hbG{grid-template-columns:1fr!important}';
+  let down=null;const fire=(type,e,el)=>{const t=new Touch({identifier:1,target:el,clientX:e.clientX,clientY:e.clientY});const v=new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[t],changedTouches:[t]});el.dispatchEvent(v);return v};
+  document.addEventListener('mousedown',e=>{if(e.button!==0||/INPUT|BUTTON|SELECT|TEXTAREA/.test(e.target.tagName))return;down=e.target;fire('touchstart',e,down)},true);
+  document.addEventListener('mousemove',e=>{if(down)fire('touchmove',e,down)},true);
+  document.addEventListener('mouseup',e=>{if(!down)return;const v=fire('touchend',e,down);down=null;if(v.defaultPrevented){const no=x=>{x.stopPropagation();x.preventDefault()};window.addEventListener('click',no,true);setTimeout(()=>window.removeEventListener('click',no,true),50)}},true);
+  document.addEventListener('dragstart',e=>e.preventDefault())}
+ document.head.appendChild(c)})();
 /* v183: سحب المهام بحرية */
 (function(){let tm=0,sx=0,sy=0,d=null;
- const stop=()=>{clearTimeout(tm);if(!d)return;if(d.g.parentNode)d.g.parentNode.removeChild(d.g);d.w.style.opacity='';if(d.over)d.over.style.outline='';d=null};
+ const stop=()=>{clearTimeout(tm);document.body.classList.remove('hbDr');if(!d)return;if(d.g.parentNode)d.g.parentNode.removeChild(d.g);d.w.style.opacity='';if(d.over)d.over.style.outline='';d=null};
  document.addEventListener('touchstart',e=>{stop();const w=e.target.closest&&e.target.closest('#hbOv [data-mv]');if(!w||/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)||w.querySelector('details[open]'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;
-  tm=setTimeout(()=>{const r=w.getBoundingClientRect(),g=w.cloneNode(true);g.removeAttribute('data-mv');g.style.cssText+=';position:fixed;z-index:97;pointer-events:none;opacity:.9;width:'+r.width+'px;left:'+r.left+'px;top:'+r.top+'px;box-shadow:0 8px 24px rgba(0,0,0,.35)';w.parentNode.parentNode.appendChild(g);w.style.opacity='.3';d={w,g,dx:sx-r.left,dy:sy-r.top,over:null};try{navigator.vibrate(25)}catch(x){}},450)},{passive:true});
+  tm=setTimeout(()=>{const r=w.getBoundingClientRect(),g=w.cloneNode(true);g.removeAttribute('data-mv');g.style.cssText+=';position:fixed;z-index:97;pointer-events:none;opacity:.9;width:'+r.width+'px;left:'+r.left+'px;top:'+r.top+'px;box-shadow:0 8px 24px rgba(0,0,0,.35)';w.parentNode.parentNode.appendChild(g);w.style.opacity='.3';document.body.classList.add('hbDr');d={w,g,dx:sx-r.left,dy:sy-r.top,over:null};try{navigator.vibrate(25)}catch(x){}},450)},{passive:true});
  document.addEventListener('touchmove',e=>{const t=e.touches[0];if(!d){if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10)clearTimeout(tm);return}e.preventDefault();d.g.style.left=(t.clientX-d.dx)+'px';d.g.style.top=(t.clientY-d.dy)+'px';
   const o=$('hbOv');if(o){if(t.clientY<70)o.scrollTop-=14;else if(t.clientY>innerHeight-70)o.scrollTop+=14}
-  const h=document.elementFromPoint(t.clientX,t.clientY),x=h&&h.closest&&(h.closest('#hbOv [data-mv]')||h.closest('#hbOv .hbT'));if(d.over)d.over.style.outline='';d.over=x&&x!==d.w?x:null;if(d.over)d.over.style.outline='2px dashed var(--ac)';d.y=t.clientY;d.x=t.clientX},{passive:false});
+  const h=document.elementFromPoint(t.clientX,t.clientY),x=h&&h.closest&&(h.closest('#hbOv [data-mv]')||h.closest('#hbOv .hbT')||h.closest('#hbOv .col'));if(d.over)d.over.style.outline='';d.over=x&&x!==d.w?x:null;if(d.over)d.over.style.outline='2px dashed var(--ac)';d.y=t.clientY;d.x=t.clientX},{passive:false});
  document.addEventListener('touchend',e=>{if(!d){clearTimeout(tm);return}if(e.cancelable)e.preventDefault();const w=d.w,to=d.over;stop();if(to)hbDrop(w,to)});
  document.addEventListener('touchcancel',stop);
  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#hbOv [data-mv]'))e.preventDefault()});
  const c=document.createElement('style');c.textContent='#hbOv [data-mv]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}';document.head.appendChild(c)})();
 function hbOk(e){return e.it?'i:'+e.it.id:'t:'+e.r.t}
 function hbSort(k,a){const o=(S.ord||{})[k]||[],n=e=>{const i=o.indexOf(hbOk(e));return i<0?1e6:i};return a.map((e,i)=>[e,i]).sort((x,y)=>n(x[0])-n(y[0])||x[1]-y[1]).map(x=>x[0])}
-function hbDrop(w,to){const p=w.getAttribute('data-mv').split(':'),free=p[0]==='f';
- if(to.className.indexOf('hbT')>=0){const m=/hbTab\('(\w)'\)/.exec(to.getAttribute('onclick'));if(!m)return;const k=m[1];if(!free){hbLst(p[1],k);hbDraw()}else if(k==='d')toast('Deadline للمهام اللي ليها ميعاد بس');else hbMove(p[1],+p[2],k);return}
- const q=to.getAttribute('data-mv').split(':'),k=HBO,L=hbSort(k,hbLists()[k]),find1=a=>L.findIndex(e=>a[0]==='f'?!e.it&&e.i===+a[2]:e.it&&e.it.id===a[1]),i=find1(p),j=find1(q);if(i<0||j<0||i===j)return;
- L.splice(j,0,L.splice(i,1)[0]);(S.ord=S.ord||{})[k]=L.map(hbOk);save();hbDraw()}
+function hbKeyOf(el){const c=el.closest('.col'),h=c?c.querySelector('.hbT'):el.closest('.hbT'),m=h&&/hbTab\('(\w)'\)/.exec(h.getAttribute('onclick'));return m?m[1]:HBO}
+function hbDrop(w,to){const p=w.getAttribute('data-mv').split(':'),free=p[0]==='f',from=hbKeyOf(w),k=hbKeyOf(to),card=to.getAttribute('data-mv'),q=card&&card.split(':');
+ const name=a=>{if(a[0]!=='f')return'i:'+a[1];const r=hbArr(a[1])[+a[2]];return r?'t:'+r.t:''},me=name(p),at=q?name(q):'';if(!k)return;
+ if(from!==k){if(!free)hbLst(p[1],k);else if(k==='d'){toast('Deadline للمهام اللي ليها ميعاد بس');return}else hbMove(p[1],+p[2],k)}
+ if(at&&at!==me){const L=hbSort(k,hbLists()[k]).map(hbOk),i=L.indexOf(me),j=L.indexOf(at);if(i>=0&&j>=0){L.splice(j,0,L.splice(i,1)[0]);(S.ord=S.ord||{})[k]=L;save()}}hbDraw()}
+function hbCols(o){const row=document.createElement('div');row.className='cols';let col=null;[].slice.call(o.childNodes).forEach(n=>{if(n.classList&&n.classList.contains('hbT')){col=document.createElement('div');col.className='col'+(n.classList.contains('hbE')?' hbE':'');row.appendChild(col)}if(col)col.appendChild(n)});o.appendChild(row)}
 
 /* v170: وقت القايمة بعدد الجلسات بالبريك، ومهام القايمة متعديش وقتها */
 function hbKey(id){const L=hbLists();return Object.keys(L).find(k=>L[k].some(e=>e.it&&e.it.id===id))}
