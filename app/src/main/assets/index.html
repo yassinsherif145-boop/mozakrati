@@ -349,7 +349,7 @@ textarea.ag{overflow:hidden;resize:none}
 .tgrp{display:flex;flex-direction:column;gap:7px;border-right:3px solid #3b82f6;background:rgba(59,130,246,.07);border-radius:8px;padding:3px 6px}.tgrp .sb{border:0!important;background:none!important;padding:0!important;border-radius:0}
 .tgrp{gap:2px;padding:2px 6px}.tgrp>.tg{font-size:11px;line-height:1.1}.tgrp .stx{flex:1;min-width:0}/*ui85*/
 .hbG .bn{display:block;-webkit-line-clamp:unset}
-.hbG summary{padding-top:22px}
+.hbG summary{padding-top:22px;padding-bottom:30px!important}
 .run,.brk{position:fixed!important;right:14px;bottom:90px;z-index:60;width:56px;height:56px;padding:0!important;margin:0!important;border-radius:50%!important;justify-content:center;overflow:hidden}
 .run>*,.brk>*{display:none!important}
 .run>[onclick="trOpen()"],.brk>[onclick="trOpen()"]{display:block!important;width:56px;height:56px;border:0;border-radius:50%;font-size:24px;padding:0}
@@ -650,8 +650,8 @@ function cupSet(key,t){S.cup=cupNow()&&S.cup.key===key?null:{d:ymd(NOW()),key,t}
 function cupMark(e,k,h){const key=cupKey(e),c=cupNow(),on=!!c&&c.key===key,q=x=>esc(JSON.stringify(x)),t=e.it?e.it.title:e.r.t,st='background:none;border:0;padding:2px 4px;font-size:15px;line-height:1;';
  const done=c&&((S.items||[]).some(i=>i.id===c.key&&i.done)||((S.dlog||{})[ymd(NOW())]||[]).indexOf(c.t)>=0);
  const cup=on||!c?`<button style="${st}opacity:${on?1:.22}" onclick="cupSet(${q(key)},${q(t)})">🏆</button>`:'';
- const sv=e.it?e.it.star:e.r.imp;const star=`<button style="background:none;border:0;padding:4px;line-height:1;font-size:14px;color:${sv?'#d4a017':'var(--mu)'};opacity:${sv?1:.45}" onclick="hbStar(${q(e.it?e.it.id:'')},'${k}',${e.it?-1:e.i})" aria-label="شغال عليها">${sv?'★':'☆'}</button>`;
- return `<div style="position:relative">${h}<div style="position:absolute;top:6px;left:9px;z-index:1">${cup}</div><div style="position:absolute;bottom:6px;left:9px;z-index:1">${star}</div></div>`}
+ const sv=e.it?e.it.star:e.r.imp;const star=`<button style="display:block;background:none;border:0;outline:0;padding:6px;line-height:0;-webkit-tap-highlight-color:transparent;color:${sv?'#e0a100':'var(--mu)'}" onclick="hbStar(${q(e.it?e.it.id:'')},'${k}',${e.it?-1:e.i})" aria-label="شغال عليها"><svg width="16" height="16" viewBox="0 0 24 24" fill="${sv?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" style="opacity:${sv?1:.55}"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>`;
+ return `<div style="position:relative">${h}<div style="position:absolute;top:6px;left:9px;z-index:1">${cup}</div><div style="position:absolute;bottom:4px;left:5px;z-index:1">${star}</div></div>`}
 function hbStar(id,k,i){const o=id?find(id):hbArr(k)[i];if(!o)return;if(id)o.star=!o.star;else o.imp=!o.imp;save();hbDraw()}
 function cupEval(){const T=mid(NOW()),d=ymd(T),c=cupNow(),its=(S.items||[]).filter(i=>!i.dropped&&i.due);
  let left=(S.urg||[]).filter(r=>!r.d).length,has=left>0||!!c;
@@ -1274,7 +1274,7 @@ function exSetDue(id,k){const it=find(id);if(!it)return;if(it.type==='hw')return
  if(!exFit(it)){Object.assign(it,old);toast('فيه أجزاء مكتوبة أكتر من الأيام. امسح الأجزاء الأقدم الأول');return}
  const n=exStudyDays(it).length;while(it.subs.length&&it.subs.length<n)it.subs.unshift({t:'',d:false,on:null,a:1});
  actMark();save();tmSync();draw();eiDraw(id)}
-const APP_VER=183;
+const APP_VER=185;
 function updApply(html){const m=/APP_VER\s*=\s*(\d+)/.exec(html),v=m?+m[1]:0,sm=/<script>([\s\S]*)<\/script>/.exec(html);
  try{if(!sm||!v)throw 0;new Function(sm[1])}catch(e){toast('الملف ده مش تحديث صالح');return 0}
  return v}
