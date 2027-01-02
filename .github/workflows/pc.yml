@@ -1,0 +1,24 @@
+name: PC app
+on:
+  push:
+    branches: [main]
+    paths: ['pc/**', 'app/src/main/assets/index.html', '.github/workflows/pc.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: cp app/src/main/assets/index.html pc/index.html
+        shell: bash
+      - run: npm install && npm run dist
+        working-directory: pc
+      - run: gh release create "pc-${{ github.run_number }}" pc/dist/mozakrati-setup.exe --title "PC ${{ github.run_number }}" --notes "PC app" --latest=false
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
